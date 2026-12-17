@@ -1,0 +1,9 @@
+[build]
+builder = "nixpacks"
+
+[deploy]
+startCommand = "python relay.py"
+healthcheckPath = "/health"
+healthcheckTimeout = 60
+restartPolicyType = "always"
+restartPolicyMaxRetries = 10
