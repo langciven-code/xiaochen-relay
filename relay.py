@@ -25,7 +25,7 @@ OFFLINE_QUEUE = defaultdict(lambda: defaultdict(lambda: deque(maxlen=500)))
 
 async def process_request(path, request_headers):
     """HTTP 健康检查端点 — 给 Railway 和 UptimeRobot 用。"""
-    if path in ("/health", "/", "/healthz"):
+    if path in ("/health", "/healthz"):
         return (
             http.HTTPStatus.OK,
             [("Content-Type", "text/plain; charset=utf-8")],
