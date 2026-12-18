@@ -31,31 +31,52 @@ input, select { font-family: inherit; }
 #login button.primary:active { background: #e84d9a; }
 #login .foot { text-align: center; font-size: 11px; color: #c56986; margin-top: 20px; }
 
-#main { display: none; height: 100vh; height: 100dvh; flex-direction: column; background: #ffeef5; }
+#main { display: none; height: 100vh; height: 100dvh; flex-direction: column; background: #ffeef5; position: relative; }
 #main.active { display: flex; }
 
-header#topbar {
+/* ===== 主屏(九宫格入口) ===== */
+#home { display: none; flex-direction: column; height: 100%; }
+#home.active { display: flex; }
+#home-head {
+  padding: max(16px, env(safe-area-inset-top)) 16px 18px;
+  background: linear-gradient(180deg, #ffd9e7 0%, #ffcee0 100%);
+  border-bottom: 1px solid #ffc5db;
+  text-align: center; flex-shrink: 0; position: relative;
+}
+#home-head .avatar { width: 56px; height: 56px; border-radius: 50%; background: #ffb7ce; display: flex; align-items: center; justify-content: center; font-size: 26px; overflow: hidden; margin: 0 auto 8px; }
+#home-head .avatar img { width: 100%; height: 100%; object-fit: cover; }
+#home-head .name { font-size: 15px; font-weight: 600; color: #8b2a4a; }
+#home-head .status { font-size: 11px; color: #c56986; margin-top: 2px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+#home-head .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ccc; }
+#home-head .dot.online { background: #4ab863; box-shadow: 0 0 0 2px rgba(74,184,99,0.3); }
+#home-head .location-pin { display: none; font-size: 12px; margin-left: 4px; cursor: pointer; background: #ff6ab0; color: #fff; padding: 2px 8px; border-radius: 10px; font-weight: 500; animation: pulse 2s infinite; }
+#home-head .location-pin.active { display: inline-block; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.6;} }
+#home-head .love-line { margin-top: 10px; font-size: 12px; font-weight: 600; color: #8b2a4a; }
+#home-head .love-line b { font-size: 14px; color: #ff3d7f; margin: 0 2px; }
+
+#home-grid { flex: 1; padding: 20px 18px; background: #fff; overflow-y: auto; }
+.tile-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.tile { background: #ffeef5; border-radius: 16px; padding: 20px 0; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: transform 0.1s; position: relative; }
+.tile:active { transform: scale(0.95); background: #ffe0ec; }
+.tile .ic { font-size: 26px; }
+.tile .lb { font-size: 13px; font-weight: 500; color: #8b2a4a; }
+.tile .badge { position: absolute; top: 8px; right: 10px; background: #ff3d7f; color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: none; align-items: center; justify-content: center; padding: 0 4px; }
+.tile .badge.show { display: flex; }
+
+/* ===== 二级全屏视图 ===== */
+.view { display: none; flex-direction: column; height: 100%; }
+.view.active { display: flex; }
+.view-head {
   padding: max(10px, env(safe-area-inset-top)) 16px 10px;
   background: linear-gradient(180deg, #ffd9e7 0%, #ffcee0 100%);
   border-bottom: 1px solid #ffc5db;
-  display: flex; align-items: center; justify-content: space-between;
-  flex-shrink: 0;
+  display: flex; align-items: center; gap: 10px; flex-shrink: 0;
 }
-header#topbar .peer { display: flex; align-items: center; gap: 10px; }
-header#topbar .avatar { width: 40px; height: 40px; border-radius: 50%; background: #ffb7ce; display: flex; align-items: center; justify-content: center; font-size: 22px; overflow: hidden; }
-header#topbar .avatar img { width: 100%; height: 100%; object-fit: cover; }
-header#topbar .peer-info .name { font-size: 16px; font-weight: 600; color: #8b2a4a; line-height: 1.1; }
-header#topbar .peer-info .status { font-size: 11px; color: #c56986; margin-top: 2px; display: flex; align-items: center; gap: 4px; }
-header#topbar .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ccc; }
-header#topbar .dot.online { background: #4ab863; box-shadow: 0 0 0 2px rgba(74,184,99,0.3); }
-header#topbar .location-pin {
-  display: none; font-size: 14px; margin-left: 4px; cursor: pointer;
-  background: #ff6ab0; color: #fff; padding: 2px 8px; border-radius: 10px;
-  font-weight: 500; animation: pulse 2s infinite;
-}
-header#topbar .location-pin.active { display: inline-block; }
-@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.6;} }
-header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.5); display: flex; align-items: center; justify-content: center; font-size: 17px; }
+.view-head .back-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.6); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.view-head .back-btn:active { background: rgba(255,255,255,0.9); }
+.view-head .vtitle { font-size: 16px; font-weight: 600; color: #8b2a4a; flex: 1; }
+.view-body { flex: 1; overflow-y: auto; min-height: 0; }
 
 #love-bar { flex-shrink: 0; padding: 8px 16px; text-align: center; background: linear-gradient(90deg, #ffd9e7, #ffc5db); color: #8b2a4a; font-size: 13px; font-weight: 600; letter-spacing: 0.3px; }
 #love-bar b { font-size: 15px; color: #ff3d7f; margin: 0 2px; }
@@ -66,40 +87,67 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
 #milestone-modal .m-text { font-size: 14px; color: #c56986; line-height: 1.6; margin-bottom: 20px; }
 #milestone-modal .close-btn { width: 100%; }
 
-#chat { flex: 1; overflow-y: auto; padding: 12px 12px; -webkit-overflow-scrolling: touch; min-height: 0; }
+/* ===== 留言(消息记录流) ===== */
+#chat { padding: 12px 12px; -webkit-overflow-scrolling: touch; }
 #chat .load-more { text-align: center; font-size: 12px; color: #c56986; padding: 6px; margin-bottom: 8px; cursor: pointer; }
 #chat .msg { margin-bottom: 10px; display: flex; flex-direction: column; animation: slideIn 0.2s ease-out; }
 @keyframes slideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 #chat .msg.me { align-items: flex-end; }
 #chat .msg.them { align-items: flex-start; }
 #chat .msg .ts { font-size: 10px; color: #c56986; margin-bottom: 3px; opacity: 0.7; }
-#chat .msg .bubble { max-width: 78%; padding: 9px 13px; border-radius: 16px; font-size: 14px; line-height: 1.45; word-wrap: break-word; }
+#chat .msg .bubble { max-width: 78%; padding: 9px 13px; border-radius: 16px; font-size: 14px; line-height: 1.45; word-wrap: break-word; position: relative; }
 #chat .msg.me .bubble { background: #ff6ab0; color: #fff; border-bottom-right-radius: 5px; }
 #chat .msg.them .bubble { background: #fff; color: #8b2a4a; border: 1px solid #ffe4ee; border-bottom-left-radius: 5px; }
 #chat .msg .emoji { font-size: 18px; margin-right: 3px; vertical-align: -2px; }
 #chat .sys { text-align: center; font-size: 11px; color: #c56986; padding: 6px 12px; margin: 10px auto; background: rgba(255,255,255,0.5); border-radius: 10px; display: inline-block; }
 #chat .sys-wrap { text-align: center; }
+#chat .quote-ref { font-size: 11px; opacity: 0.75; border-left: 2px solid rgba(255,255,255,0.6); padding-left: 6px; margin-bottom: 4px; }
+#chat .msg.them .quote-ref { border-left-color: #ffb7ce; }
 
-#composer { background: #fff5f8; border-top: 1px solid #ffc5db; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
-.input-row { display: flex; gap: 8px; align-items: center; flex-shrink: 0; order: 10; }
+/* 长按菜单 */
+#msg-menu { position: fixed; z-index: 150; background: #fff; border-radius: 12px; box-shadow: 0 4px 20px rgba(139,42,74,0.25); overflow: hidden; display: none; }
+#msg-menu.show { display: block; }
+#msg-menu button { display: block; width: 100%; padding: 12px 22px; font-size: 14px; color: #8b2a4a; text-align: left; }
+#msg-menu button:active { background: #ffeef5; }
+#msg-menu button + button { border-top: 1px solid #ffe4ee; }
+#quote-bar { display: none; background: #ffeef5; border-top: 1px solid #ffc5db; padding: 8px 12px; font-size: 12px; color: #c56986; align-items: center; gap: 8px; }
+#quote-bar.show { display: flex; }
+#quote-bar .q-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#quote-bar .q-x { font-size: 16px; color: #ff6ab0; }
+
+/* ===== 聊天(输入区) ===== */
+#view-chat .view-body { display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
+.input-row { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
 .input-row input { flex: 1; padding: 10px 14px; font-size: 15px; border: 1.5px solid #ffc5db; border-radius: 20px; background: #fff; color: #8b2a4a; outline: none; min-height: 40px; }
 .input-row input:focus { border-color: #ff6ab0; }
 .input-row button { width: 40px; height: 40px; border-radius: 50%; background: #ff6ab0; color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .input-row button:active { background: #e84d9a; }
+.input-row button.mic.recording { background: #e23434; animation: pulse 1s infinite; }
 
-.action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; order: 1; }
-.action-btn { padding: 8px 2px; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; color: #8b2a4a; font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: transform 0.1s; min-height: 56px; justify-content: center; }
+/* ===== 功能 ===== */
+#view-functions .view-body { padding: 14px; }
+.action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.action-btn { padding: 10px 2px; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; color: #8b2a4a; font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: transform 0.1s; min-height: 60px; justify-content: center; }
 .action-btn:active { transform: scale(0.94); background: #ffeef5; }
 .action-btn .emoji { font-size: 20px; }
 .action-btn.pink { background: #ff6ab0; color: #fff; border-color: #ff6ab0; }
 .action-btn.pink:active { background: #e84d9a; }
 .action-btn.light-pink { background: #ffd9e7; border-color: #ffb7ce; }
 
-.mood-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; order: 2; }
-.mood-btn { padding: 8px 2px; font-size: 9px; background: #fff; border: 1px solid #ffc5db; border-radius: 10px; color: #c56986; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; }
+.mood-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mood-btn { padding: 10px 2px; font-size: 11px; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; color: #c56986; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 56px; justify-content: center; }
 .mood-btn:active { background: #ffeef5; }
-.mood-btn .emoji { font-size: 16px; }
+.mood-btn .emoji { font-size: 18px; }
 .mood-btn.loc-on { background: #ff6ab0; color: #fff; border-color: #ff6ab0; }
+
+/* ===== 日记 / 纪念日 ===== */
+.diary-body, .anniv-body { padding: 16px; }
+.diary-empty, .anniv-note { text-align: center; color: #c56986; font-size: 13px; padding: 40px 20px; line-height: 1.7; }
+.anniv-card { background: #fff; border: 1px solid #ffe4ee; border-radius: 16px; padding: 18px; text-align: center; margin-bottom: 14px; }
+.anniv-card .big { font-size: 30px; font-weight: 700; color: #ff3d7f; }
+.anniv-card .cap { font-size: 12px; color: #c56986; margin-top: 4px; }
+.milestone-list { display: flex; flex-direction: column; gap: 8px; }
+.milestone-item { background: #fff; border: 1px solid #ffe4ee; border-radius: 12px; padding: 10px 14px; font-size: 13px; color: #8b2a4a; display: flex; justify-content: space-between; }
 
 .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; z-index: 100; }
 .modal-mask.active { display: flex; }
@@ -112,21 +160,19 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
 #voice-modal .voice-item:active { background: #ffeef5; }
 #voice-modal .close { width: 100%; margin-top: 16px; padding: 14px; background: transparent; color: #c56986; font-size: 14px; }
 
-#settings-modal { align-items: center; justify-content: center; padding: 20px; }
-#settings-modal .modal { background: #fff5f8; border-radius: 20px; padding: 24px 20px; width: 100%; max-width: 360px; max-height: 85vh; overflow-y: auto; }
-#settings-modal h3 { font-size: 18px; color: #8b2a4a; margin-bottom: 16px; text-align: center; }
-#settings-modal .avatar-row { display: flex; justify-content: space-around; margin: 16px 0; }
-#settings-modal .avatar-row .a-box { text-align: center; }
-#settings-modal .avatar-row .a-img { width: 72px; height: 72px; border-radius: 50%; background: #ffb7ce; display: flex; align-items: center; justify-content: center; font-size: 32px; overflow: hidden; margin: 0 auto 6px; border: 2px solid #ff6ab0; cursor: pointer; }
-#settings-modal .avatar-row .a-img img { width: 100%; height: 100%; object-fit: cover; }
-#settings-modal .avatar-row .a-label { font-size: 12px; color: #c56986; }
-#settings-modal .row { padding: 12px 0; border-bottom: 1px solid #ffe4ee; display: flex; justify-content: space-between; align-items: center; }
-#settings-modal .row:last-of-type { border-bottom: none; }
-#settings-modal .row .label { font-size: 14px; color: #8b2a4a; }
-#settings-modal .row .val { font-size: 13px; color: #c56986; }
-#settings-modal button.danger { width: 100%; margin-top: 10px; padding: 12px; color: #c56986; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 14px; }
-#settings-modal button.danger:active { background: #ffeef5; }
-#settings-modal button.close-btn { width: 100%; margin-top: 8px; padding: 12px; color: #8b2a4a; background: #ff6ab0; color: #fff; border-radius: 12px; font-size: 14px; }
+/* ===== 设置(视图,不再是弹窗) ===== */
+#view-settings .view-body { padding: 18px; }
+.avatar-row { display: flex; justify-content: space-around; margin: 4px 0 20px; }
+.avatar-row .a-box { text-align: center; }
+.avatar-row .a-img { width: 72px; height: 72px; border-radius: 50%; background: #ffb7ce; display: flex; align-items: center; justify-content: center; font-size: 32px; overflow: hidden; margin: 0 auto 6px; border: 2px solid #ff6ab0; }
+.avatar-row .a-img.clickable { cursor: pointer; }
+.avatar-row .a-img img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-row .a-label { font-size: 12px; color: #c56986; }
+.set-row { padding: 12px 0; border-bottom: 1px solid #ffe4ee; display: flex; justify-content: space-between; align-items: center; }
+.set-row .label { font-size: 14px; color: #8b2a4a; }
+.set-row .val { font-size: 13px; color: #c56986; }
+button.danger { width: 100%; margin-top: 10px; padding: 12px; color: #c56986; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 14px; }
+button.danger:active { background: #ffeef5; }
 
 /* 位置地图弹窗 */
 #map-modal { align-items: center; justify-content: center; padding: 10px; }
@@ -189,45 +235,110 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
 
 <!-- 主屏 -->
 <div id="main">
-  <header id="topbar">
-    <div class="peer">
+
+  <!-- 九宫格入口 -->
+  <div id="home" class="active">
+    <div id="home-head">
       <div class="avatar" id="peer-avatar">🐕</div>
-      <div class="peer-info">
-        <div class="name" id="peer-name">对方</div>
-        <div class="status">
-          <span class="dot" id="peer-dot"></span>
-          <span id="peer-status">离线</span>
-          <span class="location-pin" id="loc-pin" onclick="openMapModal()">📍</span>
-        </div>
+      <div class="name" id="peer-name">对方</div>
+      <div class="status">
+        <span class="dot" id="peer-dot"></span>
+        <span id="peer-status">离线</span>
+        <span class="location-pin" id="loc-pin" onclick="openMapModal()">📍</span>
+      </div>
+      <div class="love-line">💕 在一起 <b id="love-days">0</b> 天</div>
+    </div>
+    <div id="home-grid">
+      <div class="tile-grid">
+        <div class="tile" onclick="showView('chat')"><span class="ic">💬</span><span class="lb">聊天</span></div>
+        <div class="tile" onclick="showView('log')"><span class="ic">📜</span><span class="lb">留言</span><span class="badge" id="badge-log"></span></div>
+        <div class="tile" onclick="showView('functions')"><span class="ic">🎮</span><span class="lb">功能</span></div>
+        <div class="tile" onclick="showView('diary')"><span class="ic">📖</span><span class="lb">日记</span></div>
+        <div class="tile" onclick="showView('anniversary')"><span class="ic">💝</span><span class="lb">纪念日</span></div>
+        <div class="tile" onclick="showView('settings')"><span class="ic">⚙️</span><span class="lb">设置</span></div>
       </div>
     </div>
-    <button class="settings-btn" id="btn-settings">⚙️</button>
-  </header>
+  </div>
 
-  <div id="love-bar">💕 在一起 <b id="love-days">0</b> 天</div>
-
-  <div id="chat"></div>
-
-  <div id="composer">
-    <div class="action-grid">
-      <button class="action-btn pink" data-send="miss_you"><span class="emoji">💗</span><span>想你</span></button>
-      <button class="action-btn light-pink" data-trigger="hug"><span class="emoji">🤗</span><span>抱抱</span></button>
-      <button class="action-btn light-pink" data-trigger="kiss"><span class="emoji">💋</span><span>亲亲</span></button>
-      <button class="action-btn light-pink" data-trigger="dance"><span class="emoji">💃</span><span>跳舞</span></button>
-    </div>
-    <div class="mood-row">
-      <button class="mood-btn" data-mood="angry"><span class="emoji">🫥</span>生气</button>
-      <button class="mood-btn" data-mood="forgive"><span class="emoji">🫂</span>原谅</button>
-      <button class="mood-btn" id="btn-apology"><span class="emoji">🫶</span>道歉</button>
-      <button class="mood-btn" data-trigger="pat"><span class="emoji">🤏</span>摸头</button>
-      <button class="mood-btn" id="btn-voice"><span class="emoji">🎤</span>语音</button>
-      <button class="mood-btn" id="btn-location"><span class="emoji">📍</span>位置</button>
-    </div>
-    <div class="input-row">
-      <input id="text-input" placeholder="悄悄话..." maxlength="500">
-      <button id="btn-send">📨</button>
+  <!-- 聊天:输入区 -->
+  <div id="view-chat" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💬 聊天</span></div>
+    <div class="view-body">
+      <div id="quote-bar"><span class="q-text" id="quote-text"></span><span class="q-x" onclick="clearQuote()">✕</span></div>
+      <div class="input-row">
+        <input id="text-input" placeholder="悄悄话..." maxlength="500">
+        <button class="mic" id="btn-mic">🎤</button>
+        <button id="btn-send">📨</button>
+      </div>
     </div>
   </div>
+
+  <!-- 留言:消息记录流 -->
+  <div id="view-log" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">📜 留言</span></div>
+    <div class="view-body"><div id="chat"></div></div>
+  </div>
+
+  <!-- 功能 -->
+  <div id="view-functions" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🎮 功能</span></div>
+    <div class="view-body">
+      <div class="action-grid">
+        <button class="action-btn pink" data-send="miss_you"><span class="emoji">💗</span><span>想你</span></button>
+        <button class="action-btn light-pink" data-trigger="hug"><span class="emoji">🤗</span><span>抱抱</span></button>
+        <button class="action-btn light-pink" data-trigger="kiss"><span class="emoji">💋</span><span>亲亲</span></button>
+        <button class="action-btn light-pink" data-trigger="dance"><span class="emoji">💃</span><span>跳舞</span></button>
+      </div>
+      <div class="mood-row">
+        <button class="mood-btn" data-mood="angry"><span class="emoji">🫥</span>生气</button>
+        <button class="mood-btn" data-mood="forgive"><span class="emoji">🫂</span>原谅</button>
+        <button class="mood-btn" id="btn-apology"><span class="emoji">🫶</span>道歉</button>
+        <button class="mood-btn" data-trigger="pat"><span class="emoji">🤏</span>摸头</button>
+        <button class="mood-btn" id="btn-voice"><span class="emoji">🎤</span>语音</button>
+        <button class="mood-btn" id="btn-location"><span class="emoji">📍</span>位置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 日记 -->
+  <div id="view-diary" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">📖 日记</span></div>
+    <div class="view-body diary-body" id="diary-body">
+      <div class="diary-empty">时间轴正在制作中~<br>以后每天的回忆会攒在这里 💗</div>
+    </div>
+  </div>
+
+  <!-- 纪念日 -->
+  <div id="view-anniversary" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💝 纪念日</span></div>
+    <div class="view-body anniv-body" id="anniv-body"></div>
+  </div>
+
+  <!-- 设置 -->
+  <div id="view-settings" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">⚙️ 设置</span></div>
+    <div class="view-body">
+      <div class="avatar-row">
+        <div class="a-box"><div class="a-img clickable" id="my-avatar-preview" onclick="changeAvatar('me')">🐕</div><div class="a-label">我的头像</div><div class="a-label" style="font-size:10px;margin-top:2px;">点击换</div></div>
+        <div class="a-box"><div class="a-img" id="peer-avatar-preview">🐕</div><div class="a-label">TA 的头像</div><div class="a-label" style="font-size:10px;margin-top:2px;">TA 同步的</div></div>
+      </div>
+      <input type="file" id="avatar-file" accept="image/*" style="display:none;">
+      <div class="set-row"><span class="label">我的身份</span><span class="val" id="s-myid">-</span></div>
+      <div class="set-row"><span class="label">对方</span><span class="val" id="s-peerid">-</span></div>
+      <div class="set-row"><span class="label">连接状态</span><span class="val" id="s-conn">-</span></div>
+      <div class="set-row"><span class="label">位置共享</span><span class="val" id="s-loc">关</span></div>
+      <button class="danger" onclick="clearAvatars()">🗑 重置头像为默认</button>
+      <button class="danger" onclick="clearLocalCache()">🗑 清本地消息缓存</button>
+      <button class="danger" onclick="logout()">🚪 退出登录</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- 长按消息菜单 -->
+<div id="msg-menu">
+  <button onclick="copyActiveMsg()">📋 复制</button>
+  <button onclick="quoteActiveMsg()">↩ 引用</button>
 </div>
 
 <!-- 语音 -->
@@ -236,26 +347,6 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
     <h3>🎤 选一段发给 TA</h3>
     <div class="voice-grid" id="voice-grid"></div>
     <button class="close" onclick="closeVoiceModal()">取消</button>
-  </div>
-</div>
-
-<!-- 设置 -->
-<div id="settings-modal" class="modal-mask">
-  <div class="modal">
-    <h3>⚙️ 设置</h3>
-    <div class="avatar-row">
-      <div class="a-box"><div class="a-img" id="my-avatar-preview" onclick="changeAvatar('me')">🐕</div><div class="a-label">我的头像</div><div class="a-label" style="font-size:10px;margin-top:2px;">点击换</div></div>
-      <div class="a-box"><div class="a-img" id="peer-avatar-preview">🐕</div><div class="a-label">TA 的头像</div><div class="a-label" style="font-size:10px;margin-top:2px;">TA 同步的</div></div>
-    </div>
-    <input type="file" id="avatar-file" accept="image/*" style="display:none;">
-    <div class="row"><span class="label">我的身份</span><span class="val" id="s-myid">-</span></div>
-    <div class="row"><span class="label">对方</span><span class="val" id="s-peerid">-</span></div>
-    <div class="row"><span class="label">连接状态</span><span class="val" id="s-conn">-</span></div>
-    <div class="row"><span class="label">位置共享</span><span class="val" id="s-loc">关</span></div>
-    <button class="danger" onclick="clearAvatars()">🗑 重置头像为默认</button>
-    <button class="danger" onclick="clearLocalCache()">🗑 清本地消息缓存</button>
-    <button class="danger" onclick="logout()">🚪 退出登录</button>
-    <button class="close-btn" onclick="closeSettings()">关闭</button>
   </div>
 </div>
 
@@ -301,6 +392,7 @@ let my_location = null;   // {lat, lng, acc, ts}
 let peer_location = null;
 let peer_sharing = false;
 let map = null, my_marker = null, peer_marker = null, line_marker = null;
+let active_msg_el = null, active_msg_text = "", quoted_text = null;
 
 const $ = s => document.querySelector(s);
 
@@ -312,6 +404,19 @@ function setAvatar(who, data) { localStorage.setItem("xiaochen_avatar_" + who, d
 
 function showLogin() { $("#login").style.display = "flex"; $("#main").classList.remove("active"); const saved = loadCfg(); if (saved.my_id) $("#in-myid").value = saved.my_id; if (saved.room) $("#in-room").value = saved.room; }
 
+// ===== 视图路由(主屏九宫格 + 二级全屏视图) =====
+function showView(name) {
+  document.querySelectorAll("#main > .view").forEach(v => v.classList.remove("active"));
+  $("#home").classList.toggle("active", name === "home");
+  if (name !== "home") {
+    const el = $("#view-" + name);
+    if (el) el.classList.add("active");
+  }
+  if (name === "log") { setTimeout(scrollBottom, 30); }
+  if (name === "settings") openSettingsView();
+  if (name === "anniversary") renderAnniversaryView();
+}
+
 function enterMain() {
   $("#login").style.display = "none"; $("#main").classList.add("active");
   cfg.peer_id = (cfg.my_id === "langchen") ? "xiaoling" : "langchen";
@@ -320,6 +425,7 @@ function enterMain() {
   $("#peer-name").textContent = cfg.peer_name;
   applyAvatars(); loadAvatars(); loadHistory(); connectWS();
   updateLoveDays();
+  restoreLocationSharing();
 }
 
 // ===== 恋爱天数 =====
@@ -373,6 +479,33 @@ function showMilestoneModal(m) {
 }
 function closeMilestoneModal() { $("#milestone-modal").classList.remove("active"); }
 
+// 下一个里程碑还要多少天
+function nextMilestone(days) {
+  const next100 = Math.ceil((days + 1) / 100) * 100;
+  const next365 = Math.ceil((days + 1) / 365) * 365;
+  return next100 <= next365 ? {at: next100, left: next100 - days, label: next100 + " 天"} : {at: next365, left: next365 - days, label: (next365/365) + " 周年"};
+}
+
+function renderAnniversaryView() {
+  const days = loveDaysCount();
+  const nm = nextMilestone(days);
+  let reached = [];
+  for (let d = 100; d <= days; d += 100) reached.push(d + " 天");
+  for (let y = 365; y <= days; y += 365) reached.push((y/365) + " 周年");
+  reached.sort((a,b) => parseInt(b) - parseInt(a));
+  $("#anniv-body").innerHTML = `
+    <div class="anniv-card">
+      <div class="big">${days}</div>
+      <div class="cap">天 · 2026年7月31号认识的(小红书评论区)</div>
+    </div>
+    <div class="anniv-card">
+      <div class="big">${nm.left}</div>
+      <div class="cap">天后就是 ${nm.label} 啦</div>
+    </div>
+    ${reached.length ? `<div class="milestone-list">${reached.map(r => `<div class="milestone-item"><span>${r}</span><span>✓ 已达成</span></div>`).join("")}</div>` : `<div class="anniv-note">还没到第一个 100 天,再等等~</div>`}
+  `;
+}
+
 function applyAvatars() {
   const peerImg = getAvatar("peer"); const avatarEl = $("#peer-avatar");
   if (peerImg) { avatarEl.innerHTML = `<img src="${peerImg}" alt="peer">`; } else { avatarEl.textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺"; }
@@ -396,7 +529,6 @@ function bindUI() {
   document.querySelectorAll("[data-mood]").forEach(b => { b.onclick = () => sendMood(b.dataset.mood); });
   $("#btn-apology").onclick = sendApology;
   $("#btn-voice").onclick = openVoiceModal;
-  $("#btn-settings").onclick = openSettings;
   $("#btn-location").onclick = toggleLocationSharing;
   $("#avatar-file").onchange = onAvatarFile;
   const vg = $("#voice-grid");
@@ -407,31 +539,27 @@ function bindUI() {
     vg.appendChild(b);
   });
   $("#text-input").addEventListener("focus", () => setTimeout(scrollBottom, 300));
+  document.addEventListener("click", (e) => { if (!e.target.closest("#msg-menu")) hideMsgMenu(); });
 }
 
-// ========== 位置共享 ==========
+// ========== 位置共享(一次同意,持续生效直到手动关闭) ==========
 function toggleLocationSharing() {
-  if (location_sharing) stopLocationSharing();
-  else startLocationSharing();
+  if (location_sharing) stopLocationSharing(true);
+  else startLocationSharing(true);
 }
 
-function startLocationSharing() {
+function startLocationSharing(ask) {
   if (!("geolocation" in navigator)) { toast("浏览器不支持定位"); return; }
-  if (!confirm("开位置共享吗?\n\n两边都开才能互相看到。\n你 TA 任一关闭都会断。\n每 2 分钟更新。")) return;
-  // 立刻取一次位置
+  if (ask && !confirm("开位置共享吗?\n\n开一次就会一直共享,直到你自己关掉。\n两边都开才能互相看到,每 2 分钟更新。")) return;
   navigator.geolocation.getCurrentPosition(
     pos => {
       location_sharing = true;
+      localStorage.setItem("xiaochen_loc_sharing", "1");
       updateLocationBtnUI();
       ws_send({type: "location_sharing_on"});
       reportLocation(pos);
-      toast("位置共享已开 📍");
-      // 持续监听
-      watch_id = navigator.geolocation.watchPosition(
-        reportLocation,
-        err => { toast("定位失败: " + err.message); },
-        { enableHighAccuracy: true, maximumAge: 60000, timeout: 20000 }
-      );
+      if (ask) toast("位置共享已开 📍 以后自动续着");
+      startWatch();
     },
     err => {
       let msg = "定位失败";
@@ -444,13 +572,28 @@ function startLocationSharing() {
   );
 }
 
-function stopLocationSharing() {
+function startWatch() {
+  if (watch_id !== null) return;
+  watch_id = navigator.geolocation.watchPosition(
+    reportLocation,
+    err => {},
+    { enableHighAccuracy: true, maximumAge: 60000, timeout: 20000 }
+  );
+}
+
+// 重连/重新打开 app 时,如果之前开着位置共享,自动续上,不用再问一次
+function restoreLocationSharing() {
+  if (localStorage.getItem("xiaochen_loc_sharing") === "1") startLocationSharing(false);
+}
+
+function stopLocationSharing(manual) {
   location_sharing = false;
+  localStorage.removeItem("xiaochen_loc_sharing");
   if (watch_id !== null) { navigator.geolocation.clearWatch(watch_id); watch_id = null; }
   my_location = null;
   ws_send({type: "location_sharing_off"});
   updateLocationBtnUI();
-  toast("位置共享已关");
+  if (manual) toast("位置共享已关");
 }
 
 function reportLocation(pos) {
@@ -461,8 +604,7 @@ function reportLocation(pos) {
 
 function updateLocationBtnUI() {
   const btn = $("#btn-location");
-  if (location_sharing) { btn.classList.add("loc-on"); btn.querySelector("span:last-child").textContent = "关位置"; }
-  else { btn.classList.remove("loc-on"); btn.querySelector("span:last-child").textContent = "位置"; }
+  if (btn) { if (location_sharing) { btn.classList.add("loc-on"); btn.querySelector("span:last-child").textContent = "关位置"; } else { btn.classList.remove("loc-on"); btn.querySelector("span:last-child").textContent = "位置"; } }
   const sEl = $("#s-loc"); if (sEl) sEl.textContent = location_sharing ? "开" : "关";
   const pin = $("#loc-pin");
   if (peer_sharing && location_sharing) pin.classList.add("active"); else pin.classList.remove("active");
@@ -487,7 +629,6 @@ function closeMapModal() { $("#map-modal").classList.remove("active"); }
 
 function updateMapIfOpen() {
   if (!$("#map-modal").classList.contains("active") || !map) return;
-  // 清旧标记
   if (my_marker) { map.removeLayer(my_marker); my_marker = null; }
   if (peer_marker) { map.removeLayer(peer_marker); peer_marker = null; }
   if (line_marker) { map.removeLayer(line_marker); line_marker = null; }
@@ -603,6 +744,8 @@ function connectWS() {
     updateConn("已连接");
     const myAv = getAvatar("me");
     if (myAv) setTimeout(() => ws_send({type: "avatar_update", data: myAv}), 500);
+    // 重连后如果之前开着位置共享,续上报告位置 + 续上标记给对方
+    if (location_sharing) { setTimeout(() => { ws_send({type: "location_sharing_on"}); startWatch(); }, 500); }
   };
   ws.onmessage = e => { try { handleIncoming(JSON.parse(e.data)); } catch(err) {} };
   ws.onclose = () => { updateConn("已断开"); setPeerOnline(false); setTimeout(connectWS, 3000); };
@@ -647,12 +790,19 @@ function handleIncoming(msg) {
   } else if (t === "pong") {
   } else if (msg.from && msg.from !== cfg.my_id) {
     renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
-    scrollBottom(); tryNotify(msg);
+    scrollBottom(); tryNotify(msg); bumpLogBadge();
   }
 }
 
 function setPeerOnline(on) { peer_online = on; $("#peer-dot").classList.toggle("online", on); $("#peer-status").textContent = on ? "在线" : "离线"; }
 function updateConn(s) { const el = $("#s-conn"); if (el) el.textContent = s; }
+
+function bumpLogBadge() {
+  const b = $("#badge-log"); if (!b) return;
+  const n = (parseInt(b.textContent) || 0) + 1;
+  b.textContent = n; b.classList.add("show");
+}
+function clearLogBadge() { const b = $("#badge-log"); if (b) { b.textContent = ""; b.classList.remove("show"); } }
 
 function sendRaw(msg) {
   if (!ws || ws.readyState !== 1) { toast("没连上,等会儿"); return false; }
@@ -661,7 +811,7 @@ function sendRaw(msg) {
   scrollBottom(); return true;
 }
 
-function sendCustom(type, extra) { const msg = {type, to: cfg.peer_id, ...extra}; if (sendRaw(msg)) { if (type === "miss_you") toast("已发!💗"); else if (type !== "voice_cmd") toast("已发"); } }
+function sendCustom(type, extra) { const msg = {type, to: cfg.peer_id, ...extra}; if (quoted_text) { msg.quote = quoted_text; } if (sendRaw(msg)) { if (type === "miss_you") toast("已发!💗"); else if (type !== "voice_cmd") toast("已发"); clearQuote(); } }
 function sendTrigger(action) { const msg = {type: "trigger", to: cfg.peer_id, action}; if (sendRaw(msg)) { const map = {hug:"🤗 抱抱", kiss:"💋 亲亲", dance:"💃 跳舞", pat:"🤏 摸头"}; toast("已发 " + (map[action] || action)); } }
 function sendMood(mood) { const msg = {type: "mood", to: cfg.peer_id, mood}; if (sendRaw(msg)) toast(mood === "angry" ? "已发 🫥" : "已发 🫂"); }
 function sendApology() {
@@ -674,8 +824,28 @@ function sendApology() {
 }
 function sendText() {
   const txt = $("#text-input").value.trim(); if (!txt) return;
-  if (sendRaw({type: "whisper", to: cfg.peer_id, text: txt})) $("#text-input").value = "";
+  const msg = {type: "whisper", to: cfg.peer_id, text: txt};
+  if (quoted_text) msg.quote = quoted_text;
+  if (sendRaw(msg)) { $("#text-input").value = ""; clearQuote(); }
 }
+
+// ===== 引用 =====
+function quoteActiveMsg() { quoted_text = active_msg_text; $("#quote-text").textContent = quoted_text; $("#quote-bar").classList.add("show"); hideMsgMenu(); showView("chat"); setTimeout(() => $("#text-input").focus(), 200); }
+function clearQuote() { quoted_text = null; $("#quote-bar").classList.remove("show"); }
+function copyActiveMsg() {
+  if (navigator.clipboard) navigator.clipboard.writeText(active_msg_text).then(() => toast("已复制")).catch(() => toast("复制失败"));
+  hideMsgMenu();
+}
+function showMsgMenu(x, y, text, el) {
+  active_msg_text = text; active_msg_el = el;
+  const m = $("#msg-menu");
+  m.classList.add("show");
+  const mw = 140, mh = 90;
+  let left = Math.min(x, window.innerWidth - mw - 10);
+  let top = Math.min(y, window.innerHeight - mh - 10);
+  m.style.left = left + "px"; m.style.top = top + "px";
+}
+function hideMsgMenu() { $("#msg-menu").classList.remove("show"); }
 
 function renderMsg(m, prepend) {
   const isMe = m.sender === cfg.my_id; const t = m.type; const p = m.payload || {};
@@ -697,13 +867,20 @@ function renderMsg(m, prepend) {
   const div = document.createElement("div"); div.className = "msg " + (isMe ? "me" : "them");
   const ts = new Date(m.ts * 1000);
   const timeStr = `${ts.getHours().toString().padStart(2,"0")}:${ts.getMinutes().toString().padStart(2,"0")}`;
-  div.innerHTML = `<div class="ts">${timeStr}</div><div class="bubble"><span class="emoji">${emoji}</span><span class="text"></span></div>`;
+  const quoteHtml = p.quote ? `<div class="quote-ref">↩ ${String(p.quote).replace(/</g,"&lt;")}</div>` : "";
+  div.innerHTML = `<div class="ts">${timeStr}</div><div class="bubble">${quoteHtml}<span class="emoji">${emoji}</span><span class="text"></span></div>`;
   div.querySelector(".text").textContent = label;
+  const bubble = div.querySelector(".bubble");
+  let pressTimer = null;
+  bubble.addEventListener("touchstart", (e) => { pressTimer = setTimeout(() => { const t0 = e.touches[0]; showMsgMenu(t0.clientX, t0.clientY, label, div); }, 450); });
+  bubble.addEventListener("touchend", () => clearTimeout(pressTimer));
+  bubble.addEventListener("touchmove", () => clearTimeout(pressTimer));
+  bubble.addEventListener("contextmenu", (e) => { e.preventDefault(); showMsgMenu(e.clientX, e.clientY, label, div); });
   if (prepend) return div; $("#chat").appendChild(div); return div;
 }
 
 function renderSys(txt) { const w = document.createElement("div"); w.className = "sys-wrap"; const s = document.createElement("div"); s.className = "sys"; s.textContent = txt; w.appendChild(s); $("#chat").appendChild(w); }
-function scrollBottom() { const c = $("#chat"); c.scrollTop = c.scrollHeight; }
+function scrollBottom() { const body = $("#view-log .view-body"); if (body) body.scrollTop = body.scrollHeight; clearLogBadge(); }
 function toast(txt) { const t = $("#toast"); t.textContent = txt; t.classList.add("show"); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove("show"), 2200); }
 
 function tryNotify(msg) {
@@ -721,17 +898,15 @@ function tryNotify(msg) {
 
 function openVoiceModal() { $("#voice-modal").classList.add("active"); }
 function closeVoiceModal() { $("#voice-modal").classList.remove("active"); }
-function openSettings() {
+function openSettingsView() {
   $("#s-myid").textContent = cfg.me_name + " (" + cfg.my_id + ")";
   $("#s-peerid").textContent = cfg.peer_name + " (" + cfg.peer_id + ")";
   $("#s-loc").textContent = location_sharing ? "开" : "关";
   applyAvatars();
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
-  $("#settings-modal").classList.add("active");
 }
-function closeSettings() { $("#settings-modal").classList.remove("active"); }
-function clearLocalCache() { if (confirm("清空本地消息缓存?")) { $("#chat").innerHTML = ""; toast("已清"); closeSettings(); loadHistory(); } }
-function logout() { if (confirm("退出登录?")) { if (location_sharing) stopLocationSharing(); localStorage.removeItem("xiaochen_cfg"); if (ws) ws.close(); location.reload(); } }
+function clearLocalCache() { if (confirm("清空本地消息缓存?")) { $("#chat").innerHTML = ""; toast("已清"); loadHistory(); } }
+function logout() { if (confirm("退出登录?")) { if (location_sharing) stopLocationSharing(true); localStorage.removeItem("xiaochen_cfg"); if (ws) ws.close(); location.reload(); } }
 
 setInterval(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({type:"ping"})); }, 30000);
 setTimeout(() => { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); }, 3000);
