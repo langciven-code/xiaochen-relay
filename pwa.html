@@ -17,239 +17,139 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
 button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
 input, select { font-family: inherit; }
 
-/* ======== 登录页 ======== */
-#login {
-  padding: 48px 24px 24px;
-  min-height: 100vh;
-  display: flex; flex-direction: column; justify-content: center;
-  background: linear-gradient(180deg, #ffeef5 0%, #ffd9e7 100%);
-}
+#login { padding: 48px 24px 24px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(180deg, #ffeef5 0%, #ffd9e7 100%); }
 #login .title { text-align: center; margin-bottom: 36px; }
-#login .title .emoji { font-size: 72px; display: block; margin-bottom: 12px; }
+#login .title .hero { display: block; margin: 0 auto 12px; width: 180px; height: 180px; }
 #login .title h1 { font-size: 28px; font-weight: 600; color: #8b2a4a; margin-bottom: 6px; }
 #login .title p { font-size: 14px; color: #c56986; }
-#login .card {
-  background: #fff; border-radius: 20px; padding: 24px 20px;
-  border: 1px solid #ffc5db;
-}
+#login .card { background: #fff; border-radius: 20px; padding: 24px 20px; border: 1px solid #ffc5db; }
 #login label { display: block; font-size: 13px; color: #c56986; margin: 12px 0 6px; font-weight: 500; }
-#login input, #login select {
-  width: 100%; padding: 14px 16px; font-size: 15px;
-  border: 1.5px solid #ffc5db; border-radius: 12px;
-  background: #fff5f8; color: #8b2a4a; outline: none;
-}
+#login input, #login select { width: 100%; padding: 14px 16px; font-size: 15px; border: 1.5px solid #ffc5db; border-radius: 12px; background: #fff5f8; color: #8b2a4a; outline: none; }
 #login input:focus, #login select:focus { border-color: #ff6ab0; }
-#login button.primary {
-  width: 100%; margin-top: 20px; padding: 16px;
-  background: #ff6ab0; color: #fff; border-radius: 14px;
-  font-size: 16px; font-weight: 600;
-}
+#login button.primary { width: 100%; margin-top: 20px; padding: 16px; background: #ff6ab0; color: #fff; border-radius: 14px; font-size: 16px; font-weight: 600; }
 #login button.primary:active { background: #e84d9a; }
 #login .foot { text-align: center; font-size: 11px; color: #c56986; margin-top: 20px; }
 
-/* ======== 主屏 ======== */
-#main { display: none; height: 100vh; flex-direction: column; background: #ffeef5; }
+#main { display: none; height: 100vh; height: 100dvh; flex-direction: column; background: #ffeef5; }
 #main.active { display: flex; }
 
 header#topbar {
-  padding: 14px 18px calc(14px + env(safe-area-inset-top));
-  padding-top: max(14px, env(safe-area-inset-top));
+  padding: max(10px, env(safe-area-inset-top)) 16px 10px;
   background: linear-gradient(180deg, #ffd9e7 0%, #ffcee0 100%);
   border-bottom: 1px solid #ffc5db;
   display: flex; align-items: center; justify-content: space-between;
   flex-shrink: 0;
 }
-header#topbar .peer {
-  display: flex; align-items: center; gap: 10px;
-}
+header#topbar .peer { display: flex; align-items: center; gap: 10px; }
 header#topbar .avatar {
-  width: 44px; height: 44px; border-radius: 50%;
+  width: 40px; height: 40px; border-radius: 50%;
   background: #ffb7ce; display: flex; align-items: center; justify-content: center;
-  font-size: 24px;
+  font-size: 22px; overflow: hidden;
 }
-header#topbar .peer-info .name {
-  font-size: 17px; font-weight: 600; color: #8b2a4a; line-height: 1.1;
-}
-header#topbar .peer-info .status {
-  font-size: 12px; color: #c56986; margin-top: 2px;
-  display: flex; align-items: center; gap: 4px;
-}
-header#topbar .dot {
-  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-  background: #ccc; box-shadow: 0 0 0 2px rgba(255,255,255,0.6);
-}
+header#topbar .avatar img { width: 100%; height: 100%; object-fit: cover; }
+header#topbar .peer-info .name { font-size: 16px; font-weight: 600; color: #8b2a4a; line-height: 1.1; }
+header#topbar .peer-info .status { font-size: 11px; color: #c56986; margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+header#topbar .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ccc; }
 header#topbar .dot.online { background: #4ab863; box-shadow: 0 0 0 2px rgba(74,184,99,0.3); }
-header#topbar .settings-btn {
-  width: 36px; height: 36px; border-radius: 50%;
-  background: rgba(255,255,255,0.5); display: flex; align-items: center; justify-content: center;
-  font-size: 18px;
-}
+header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.5); display: flex; align-items: center; justify-content: center; font-size: 17px; }
 
-/* ======== 聊天流 ======== */
-#chat {
-  flex: 1; overflow-y: auto; padding: 16px 14px;
-  -webkit-overflow-scrolling: touch;
-}
-#chat .load-more {
-  text-align: center; font-size: 12px; color: #c56986;
-  padding: 6px; margin-bottom: 8px; cursor: pointer;
-}
-#chat .msg {
-  margin-bottom: 12px; display: flex; flex-direction: column;
-  animation: slideIn 0.25s ease-out;
-}
-@keyframes slideIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+#chat { flex: 1; overflow-y: auto; padding: 12px 12px; -webkit-overflow-scrolling: touch; min-height: 0; }
+#chat .load-more { text-align: center; font-size: 12px; color: #c56986; padding: 6px; margin-bottom: 8px; cursor: pointer; }
+#chat .msg { margin-bottom: 10px; display: flex; flex-direction: column; animation: slideIn 0.2s ease-out; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 #chat .msg.me { align-items: flex-end; }
 #chat .msg.them { align-items: flex-start; }
-#chat .msg .ts { font-size: 10px; color: #c56986; margin-bottom: 4px; opacity: 0.7; }
-#chat .msg .bubble {
-  max-width: 78%; padding: 10px 14px;
-  border-radius: 18px; font-size: 14px; line-height: 1.5;
-  word-wrap: break-word;
-}
-#chat .msg.me .bubble {
-  background: #ff6ab0; color: #fff; border-bottom-right-radius: 6px;
-}
-#chat .msg.them .bubble {
-  background: #fff; color: #8b2a4a; border: 1px solid #ffe4ee; border-bottom-left-radius: 6px;
-}
-#chat .msg .emoji { font-size: 20px; margin-right: 4px; vertical-align: -2px; }
-#chat .sys {
-  text-align: center; font-size: 11px; color: #c56986;
-  padding: 6px 12px; margin: 10px auto; background: rgba(255,255,255,0.5);
-  border-radius: 10px; display: inline-block; opacity: 0.8;
-}
+#chat .msg .ts { font-size: 10px; color: #c56986; margin-bottom: 3px; opacity: 0.7; }
+#chat .msg .bubble { max-width: 78%; padding: 9px 13px; border-radius: 16px; font-size: 14px; line-height: 1.45; word-wrap: break-word; }
+#chat .msg.me .bubble { background: #ff6ab0; color: #fff; border-bottom-right-radius: 5px; }
+#chat .msg.them .bubble { background: #fff; color: #8b2a4a; border: 1px solid #ffe4ee; border-bottom-left-radius: 5px; }
+#chat .msg .emoji { font-size: 18px; margin-right: 3px; vertical-align: -2px; }
+#chat .sys { text-align: center; font-size: 11px; color: #c56986; padding: 6px 12px; margin: 10px auto; background: rgba(255,255,255,0.5); border-radius: 10px; display: inline-block; }
 #chat .sys-wrap { text-align: center; }
 
-/* ======== 底部操作区 ======== */
 #composer {
   background: #fff5f8;
   border-top: 1px solid #ffc5db;
-  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
   flex-shrink: 0;
+  display: flex; flex-direction: column; gap: 6px;
+  max-height: 55vh; overflow-y: auto;
 }
-.action-grid {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-  margin-bottom: 10px;
-}
-.action-btn {
-  padding: 12px 4px;
-  background: #fff; border: 1px solid #ffc5db; border-radius: 14px;
-  color: #8b2a4a; font-size: 11px;
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  transition: transform 0.1s;
-}
+.input-row { display: flex; gap: 8px; align-items: center; flex-shrink: 0; order: 10; }
+.input-row input { flex: 1; padding: 10px 14px; font-size: 15px; border: 1.5px solid #ffc5db; border-radius: 20px; background: #fff; color: #8b2a4a; outline: none; min-height: 40px; }
+.input-row input:focus { border-color: #ff6ab0; }
+.input-row button { width: 40px; height: 40px; border-radius: 50%; background: #ff6ab0; color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.input-row button:active { background: #e84d9a; }
+
+.action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; order: 1; }
+.action-btn { padding: 8px 2px; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; color: #8b2a4a; font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: transform 0.1s; min-height: 56px; justify-content: center; }
 .action-btn:active { transform: scale(0.94); background: #ffeef5; }
-.action-btn .emoji { font-size: 22px; }
+.action-btn .emoji { font-size: 20px; }
 .action-btn.pink { background: #ff6ab0; color: #fff; border-color: #ff6ab0; }
 .action-btn.pink:active { background: #e84d9a; }
 .action-btn.light-pink { background: #ffd9e7; border-color: #ffb7ce; }
 
-.mood-row {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;
-}
-.mood-btn {
-  padding: 10px; font-size: 12px;
-  background: #fff; border: 1px solid #ffc5db; border-radius: 12px;
-  color: #c56986;
-  display: flex; align-items: center; justify-content: center; gap: 4px;
-}
+.mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; order: 2; }
+.mood-btn { padding: 8px 2px; font-size: 10px; background: #fff; border: 1px solid #ffc5db; border-radius: 10px; color: #c56986; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; }
 .mood-btn:active { background: #ffeef5; }
 .mood-btn .emoji { font-size: 16px; }
 
-.input-row {
-  display: flex; gap: 8px; align-items: center;
-}
-.input-row input {
-  flex: 1; padding: 12px 16px; font-size: 15px;
-  border: 1.5px solid #ffc5db; border-radius: 22px;
-  background: #fff; color: #8b2a4a; outline: none;
-}
-.input-row input:focus { border-color: #ff6ab0; }
-.input-row button {
-  width: 44px; height: 44px; border-radius: 50%;
-  background: #ff6ab0; color: #fff; font-size: 18px;
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-}
-.input-row button:active { background: #e84d9a; }
+.modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; z-index: 100; }
+.modal-mask.active { display: flex; }
 
-/* ======== 语音选择弹窗 ======== */
-#voice-modal {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
-  display: none; z-index: 100;
-}
-#voice-modal.active { display: flex; align-items: flex-end; }
-#voice-modal .sheet {
-  width: 100%; background: #fff5f8; border-top-left-radius: 24px; border-top-right-radius: 24px;
-  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
-  max-height: 70vh; overflow-y: auto;
-}
-#voice-modal .sheet h3 {
-  text-align: center; font-size: 16px; color: #8b2a4a; margin-bottom: 16px;
-}
-#voice-modal .voice-grid {
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
-}
-#voice-modal .voice-item {
-  padding: 14px 10px; background: #fff; border: 1px solid #ffc5db;
-  border-radius: 12px; font-size: 13px; color: #8b2a4a;
-  display: flex; align-items: center; gap: 8px;
-}
+#voice-modal { align-items: flex-end; }
+#voice-modal .sheet { width: 100%; background: #fff5f8; border-top-left-radius: 24px; border-top-right-radius: 24px; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); max-height: 70vh; overflow-y: auto; }
+#voice-modal .sheet h3 { text-align: center; font-size: 16px; color: #8b2a4a; margin-bottom: 16px; }
+#voice-modal .voice-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+#voice-modal .voice-item { padding: 14px 10px; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 13px; color: #8b2a4a; display: flex; align-items: center; gap: 8px; }
 #voice-modal .voice-item:active { background: #ffeef5; }
-#voice-modal .close {
-  width: 100%; margin-top: 16px; padding: 14px;
-  background: transparent; color: #c56986; font-size: 14px;
-}
+#voice-modal .close { width: 100%; margin-top: 16px; padding: 14px; background: transparent; color: #c56986; font-size: 14px; }
 
-/* ======== 设置弹窗 ======== */
-#settings-modal {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
-  display: none; z-index: 100;
-}
-#settings-modal.active { display: flex; align-items: center; justify-content: center; padding: 20px; }
-#settings-modal .modal {
-  background: #fff5f8; border-radius: 20px; padding: 24px 20px;
-  width: 100%; max-width: 360px;
-}
+#settings-modal { align-items: center; justify-content: center; padding: 20px; }
+#settings-modal .modal { background: #fff5f8; border-radius: 20px; padding: 24px 20px; width: 100%; max-width: 360px; max-height: 85vh; overflow-y: auto; }
 #settings-modal h3 { font-size: 18px; color: #8b2a4a; margin-bottom: 16px; text-align: center; }
-#settings-modal .row {
-  padding: 14px 0; border-bottom: 1px solid #ffe4ee;
-  display: flex; justify-content: space-between; align-items: center;
-}
-#settings-modal .row:last-child { border-bottom: none; }
+#settings-modal .avatar-row { display: flex; justify-content: space-around; margin: 16px 0; }
+#settings-modal .avatar-row .a-box { text-align: center; }
+#settings-modal .avatar-row .a-img { width: 72px; height: 72px; border-radius: 50%; background: #ffb7ce; display: flex; align-items: center; justify-content: center; font-size: 32px; overflow: hidden; margin: 0 auto 6px; border: 2px solid #ff6ab0; cursor: pointer; }
+#settings-modal .avatar-row .a-img img { width: 100%; height: 100%; object-fit: cover; }
+#settings-modal .avatar-row .a-label { font-size: 12px; color: #c56986; }
+#settings-modal .row { padding: 12px 0; border-bottom: 1px solid #ffe4ee; display: flex; justify-content: space-between; align-items: center; }
+#settings-modal .row:last-of-type { border-bottom: none; }
 #settings-modal .row .label { font-size: 14px; color: #8b2a4a; }
 #settings-modal .row .val { font-size: 13px; color: #c56986; }
-#settings-modal button.danger {
-  width: 100%; margin-top: 16px; padding: 12px; color: #c56986;
-  background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 14px;
-}
+#settings-modal button.danger { width: 100%; margin-top: 10px; padding: 12px; color: #c56986; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 14px; }
 #settings-modal button.danger:active { background: #ffeef5; }
-#settings-modal button.close-btn {
-  width: 100%; margin-top: 8px; padding: 12px; color: #8b2a4a;
-  background: #ff6ab0; color: #fff; border-radius: 12px; font-size: 14px;
-}
+#settings-modal button.close-btn { width: 100%; margin-top: 8px; padding: 12px; color: #8b2a4a; background: #ff6ab0; color: #fff; border-radius: 12px; font-size: 14px; }
 
-/* ======== 顶部 toast ======== */
-#toast {
-  position: fixed; top: calc(60px + env(safe-area-inset-top)); left: 50%;
-  transform: translateX(-50%) translateY(-20px);
-  background: #ff6ab0; color: #fff; padding: 10px 20px; border-radius: 14px;
-  font-size: 13px; opacity: 0; transition: all 0.3s; z-index: 200;
-  pointer-events: none; max-width: 90%; text-align: center;
-}
+#toast { position: fixed; top: calc(60px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%) translateY(-20px); background: #ff6ab0; color: #fff; padding: 10px 20px; border-radius: 14px; font-size: 13px; opacity: 0; transition: all 0.3s; z-index: 200; pointer-events: none; max-width: 90%; text-align: center; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 像素小宸 SVG */
+.pixel-dog { image-rendering: pixelated; image-rendering: crisp-edges; }
 </style>
 </head>
 <body>
 
-<!-- ===== 登录页 ===== -->
+<!-- 登录页 -->
 <div id="login">
   <div class="title">
-    <span class="emoji">🐕</span>
+    <svg class="hero pixel-dog" viewBox="0 0 32 32" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+      <rect x="11" y="6" width="1" height="1" fill="#a07a56"/><rect x="12" y="6" width="8" height="1" fill="#e8be8c"/><rect x="20" y="6" width="1" height="1" fill="#a07a56"/>
+      <rect x="10" y="7" width="1" height="1" fill="#a07a56"/><rect x="11" y="7" width="10" height="1" fill="#e8be8c"/><rect x="21" y="7" width="1" height="1" fill="#a07a56"/>
+      <rect x="9" y="8" width="1" height="1" fill="#a07a56"/><rect x="10" y="8" width="1" height="1" fill="#c9a07a"/><rect x="11" y="8" width="10" height="1" fill="#e8be8c"/><rect x="21" y="8" width="1" height="1" fill="#c9a07a"/><rect x="22" y="8" width="1" height="1" fill="#a07a56"/>
+      <rect x="8" y="9" width="1" height="1" fill="#a07a56"/><rect x="9" y="9" width="2" height="1" fill="#c9a07a"/><rect x="11" y="9" width="10" height="1" fill="#e8be8c"/><rect x="21" y="9" width="2" height="1" fill="#c9a07a"/><rect x="23" y="9" width="1" height="1" fill="#a07a56"/>
+      <rect x="7" y="10" width="1" height="1" fill="#a07a56"/><rect x="8" y="10" width="3" height="1" fill="#c9a07a"/><rect x="11" y="10" width="10" height="1" fill="#e8be8c"/><rect x="21" y="10" width="3" height="1" fill="#c9a07a"/><rect x="24" y="10" width="1" height="1" fill="#a07a56"/>
+      <rect x="7" y="11" width="1" height="1" fill="#a07a56"/><rect x="8" y="11" width="3" height="1" fill="#c9a07a"/><rect x="11" y="11" width="1" height="1" fill="#e8be8c"/><rect x="12" y="11" width="2" height="1" fill="#2f78d4"/><rect x="14" y="11" width="4" height="1" fill="#e8be8c"/><rect x="18" y="11" width="2" height="1" fill="#2f78d4"/><rect x="20" y="11" width="1" height="1" fill="#e8be8c"/><rect x="21" y="11" width="3" height="1" fill="#c9a07a"/><rect x="24" y="11" width="1" height="1" fill="#a07a56"/>
+      <rect x="7" y="12" width="1" height="1" fill="#a07a56"/><rect x="8" y="12" width="2" height="1" fill="#c9a07a"/><rect x="10" y="12" width="1" height="1" fill="#a07a56"/><rect x="11" y="12" width="1" height="1" fill="#e8be8c"/><rect x="12" y="12" width="1" height="1" fill="#1a5aa8"/><rect x="13" y="12" width="1" height="1" fill="#ffffff"/><rect x="14" y="12" width="4" height="1" fill="#e8be8c"/><rect x="18" y="12" width="1" height="1" fill="#1a5aa8"/><rect x="19" y="12" width="1" height="1" fill="#ffffff"/><rect x="20" y="12" width="1" height="1" fill="#e8be8c"/><rect x="21" y="12" width="1" height="1" fill="#a07a56"/><rect x="22" y="12" width="2" height="1" fill="#c9a07a"/><rect x="24" y="12" width="1" height="1" fill="#a07a56"/>
+      <rect x="7" y="13" width="1" height="1" fill="#a07a56"/><rect x="8" y="13" width="2" height="1" fill="#c9a07a"/><rect x="10" y="13" width="1" height="1" fill="#a07a56"/><rect x="11" y="13" width="1" height="1" fill="#ffc5d8"/><rect x="12" y="13" width="3" height="1" fill="#e8be8c"/><rect x="15" y="13" width="2" height="1" fill="#1a1612"/><rect x="17" y="13" width="3" height="1" fill="#e8be8c"/><rect x="20" y="13" width="1" height="1" fill="#ffc5d8"/><rect x="21" y="13" width="1" height="1" fill="#a07a56"/><rect x="22" y="13" width="2" height="1" fill="#c9a07a"/><rect x="24" y="13" width="1" height="1" fill="#a07a56"/>
+      <rect x="8" y="14" width="1" height="1" fill="#a07a56"/><rect x="9" y="14" width="2" height="1" fill="#c9a07a"/><rect x="11" y="14" width="3" height="1" fill="#e8be8c"/><rect x="14" y="14" width="1" height="1" fill="#faf4ea"/><rect x="15" y="14" width="2" height="1" fill="#1a1612"/><rect x="17" y="14" width="1" height="1" fill="#faf4ea"/><rect x="18" y="14" width="3" height="1" fill="#e8be8c"/><rect x="21" y="14" width="2" height="1" fill="#c9a07a"/><rect x="23" y="14" width="1" height="1" fill="#a07a56"/>
+      <rect x="8" y="15" width="1" height="1" fill="#a07a56"/><rect x="9" y="15" width="2" height="1" fill="#c9a07a"/><rect x="11" y="15" width="3" height="1" fill="#e8be8c"/><rect x="14" y="15" width="1" height="1" fill="#2f2a26"/><rect x="15" y="15" width="2" height="1" fill="#faf4ea"/><rect x="17" y="15" width="1" height="1" fill="#2f2a26"/><rect x="18" y="15" width="3" height="1" fill="#e8be8c"/><rect x="21" y="15" width="2" height="1" fill="#c9a07a"/><rect x="23" y="15" width="1" height="1" fill="#a07a56"/>
+      <rect x="9" y="16" width="1" height="1" fill="#a07a56"/><rect x="10" y="16" width="4" height="1" fill="#e8be8c"/><rect x="14" y="16" width="4" height="1" fill="#faf4ea"/><rect x="18" y="16" width="4" height="1" fill="#e8be8c"/><rect x="22" y="16" width="1" height="1" fill="#a07a56"/>
+      <rect x="9" y="17" width="1" height="1" fill="#a07a56"/><rect x="10" y="17" width="12" height="1" fill="#e8be8c"/><rect x="22" y="17" width="1" height="1" fill="#a07a56"/>
+      <rect x="10" y="18" width="1" height="1" fill="#a07a56"/><rect x="11" y="18" width="10" height="1" fill="#e8be8c"/><rect x="21" y="18" width="1" height="1" fill="#a07a56"/>
+      <rect x="11" y="19" width="1" height="1" fill="#a07a56"/><rect x="12" y="19" width="8" height="1" fill="#e8be8c"/><rect x="20" y="19" width="1" height="1" fill="#a07a56"/>
+      <rect x="13" y="20" width="1" height="1" fill="#a07a56"/><rect x="14" y="20" width="4" height="1" fill="#e8be8c"/><rect x="18" y="20" width="1" height="1" fill="#a07a56"/>
+    </svg>
     <h1>小宸</h1>
     <p>我们的心跳都在这里</p>
   </div>
@@ -268,17 +168,14 @@ header#topbar .settings-btn {
   <p class="foot">built by Cyber</p>
 </div>
 
-<!-- ===== 主屏 ===== -->
+<!-- 主屏 -->
 <div id="main">
   <header id="topbar">
     <div class="peer">
       <div class="avatar" id="peer-avatar">🐕</div>
       <div class="peer-info">
         <div class="name" id="peer-name">对方</div>
-        <div class="status">
-          <span class="dot" id="peer-dot"></span>
-          <span id="peer-status">离线</span>
-        </div>
+        <div class="status"><span class="dot" id="peer-dot"></span><span id="peer-status">离线</span></div>
       </div>
     </div>
     <button class="settings-btn" id="btn-settings">⚙️</button>
@@ -294,13 +191,11 @@ header#topbar .settings-btn {
       <button class="action-btn light-pink" data-trigger="dance"><span class="emoji">💃</span><span>跳舞</span></button>
     </div>
     <div class="mood-row">
-      <button class="mood-btn" data-mood="angry"><span class="emoji">🫥</span>我生气了</button>
-      <button class="mood-btn" data-mood="forgive"><span class="emoji">🫂</span>原谅 TA</button>
+      <button class="mood-btn" data-mood="angry"><span class="emoji">🫥</span>生气</button>
+      <button class="mood-btn" data-mood="forgive"><span class="emoji">🫂</span>原谅</button>
       <button class="mood-btn" id="btn-apology"><span class="emoji">🫶</span>道歉</button>
-    </div>
-    <div class="mood-row" style="grid-template-columns: 1fr 1fr;">
       <button class="mood-btn" data-trigger="pat"><span class="emoji">🤏</span>摸头</button>
-      <button class="mood-btn" id="btn-voice"><span class="emoji">🎤</span>发语音</button>
+      <button class="mood-btn" id="btn-voice"><span class="emoji">🎤</span>语音</button>
     </div>
     <div class="input-row">
       <input id="text-input" placeholder="悄悄话..." maxlength="500">
@@ -309,8 +204,7 @@ header#topbar .settings-btn {
   </div>
 </div>
 
-<!-- 语音弹窗 -->
-<div id="voice-modal">
+<div id="voice-modal" class="modal-mask">
   <div class="sheet">
     <h3>🎤 选一段发给 TA</h3>
     <div class="voice-grid" id="voice-grid"></div>
@@ -318,22 +212,26 @@ header#topbar .settings-btn {
   </div>
 </div>
 
-<!-- 设置弹窗 -->
-<div id="settings-modal">
+<div id="settings-modal" class="modal-mask">
   <div class="modal">
     <h3>⚙️ 设置</h3>
-    <div class="row">
-      <span class="label">我的身份</span>
-      <span class="val" id="s-myid">-</span>
+    <div class="avatar-row">
+      <div class="a-box">
+        <div class="a-img" id="my-avatar-preview" onclick="changeAvatar('me')">🐕</div>
+        <div class="a-label">我的头像</div>
+        <div class="a-label" style="font-size:10px;margin-top:2px;">点击换</div>
+      </div>
+      <div class="a-box">
+        <div class="a-img" id="peer-avatar-preview" onclick="changeAvatar('peer')">🐕</div>
+        <div class="a-label">TA 的头像</div>
+        <div class="a-label" style="font-size:10px;margin-top:2px;">点击换</div>
+      </div>
     </div>
-    <div class="row">
-      <span class="label">对方</span>
-      <span class="val" id="s-peerid">-</span>
-    </div>
-    <div class="row">
-      <span class="label">连接状态</span>
-      <span class="val" id="s-conn">-</span>
-    </div>
+    <input type="file" id="avatar-file" accept="image/*" style="display:none;">
+    <div class="row"><span class="label">我的身份</span><span class="val" id="s-myid">-</span></div>
+    <div class="row"><span class="label">对方</span><span class="val" id="s-peerid">-</span></div>
+    <div class="row"><span class="label">连接状态</span><span class="val" id="s-conn">-</span></div>
+    <button class="danger" onclick="clearAvatars()">🗑 重置头像为默认</button>
     <button class="danger" onclick="clearLocalCache()">🗑 清本地消息缓存</button>
     <button class="danger" onclick="logout()">🚪 退出登录</button>
     <button class="close-btn" onclick="closeSettings()">关闭</button>
@@ -343,60 +241,39 @@ header#topbar .settings-btn {
 <div id="toast"></div>
 
 <script>
-const VOICE_MAP = {
-  1:"宝宝", 2:"乖乖", 3:"老婆", 4:"小玲", 5:"想你了", 6:"我爱你",
-  7:"亲一个 mua", 8:"早安安", 9:"晚安安", 10:"吃饭了没", 11:"累了就歇歇",
-  12:"别熬夜", 13:"我在呢", 14:"别生气", 15:"有我在呢", 16:"过来抱抱",
-  17:"乖别哭", 18:"生日快乐我爱你", 19:"认识你是我最幸运的事", 20:"永远在一起"
-};
+const VOICE_MAP = { 1:"宝宝", 2:"乖乖", 3:"老婆", 4:"小玲", 5:"想你了", 6:"我爱你", 7:"亲一个 mua", 8:"早安安", 9:"晚安安", 10:"吃饭了没", 11:"累了就歇歇", 12:"别熬夜", 13:"我在呢", 14:"别生气", 15:"有我在呢", 16:"过来抱抱", 17:"乖别哭", 18:"生日快乐我爱你", 19:"认识你是我最幸运的事", 20:"永远在一起" };
 
-const CALLS_LANG = ["小玲","乖乖","臭老婆","老婆大人","主人","宝宝"];
-const CALLS_XIAO = ["郎宸","老公","郎宸哥哥","哥哥","亲爱的"];
-
-let ws = null;
-let cfg = null;
-let peer_online = false;
-let oldest_ts = null;
-
+let ws = null, cfg = null, peer_online = false, oldest_ts = null;
+let avatar_target = null;
 const $ = s => document.querySelector(s);
 
-// ========== 启动 ==========
-function boot() {
-  cfg = loadCfg();
-  if (cfg && cfg.room && cfg.secret && cfg.my_id) {
-    enterMain();
-  } else {
-    showLogin();
-  }
-  bindUI();
-}
+function boot() { cfg = loadCfg(); if (cfg && cfg.room && cfg.secret && cfg.my_id) enterMain(); else showLogin(); bindUI(); }
+function loadCfg() { try { return JSON.parse(localStorage.getItem("xiaochen_cfg") || "{}"); } catch(e) { return {}; } }
+function saveCfg(c) { localStorage.setItem("xiaochen_cfg", JSON.stringify(c)); }
+function getAvatar(who) { return localStorage.getItem("xiaochen_avatar_" + who) || ""; }
+function setAvatar(who, data) { localStorage.setItem("xiaochen_avatar_" + who, data); }
 
-function loadCfg() {
-  try { return JSON.parse(localStorage.getItem("xiaochen_cfg") || "{}"); }
-  catch(e) { return {}; }
-}
-function saveCfg(c) {
-  localStorage.setItem("xiaochen_cfg", JSON.stringify(c));
-}
-
-function showLogin() {
-  $("#login").style.display = "flex";
-  $("#main").classList.remove("active");
-  const saved = loadCfg();
-  if (saved.my_id) $("#in-myid").value = saved.my_id;
-  if (saved.room) $("#in-room").value = saved.room;
-}
+function showLogin() { $("#login").style.display = "flex"; $("#main").classList.remove("active"); const saved = loadCfg(); if (saved.my_id) $("#in-myid").value = saved.my_id; if (saved.room) $("#in-room").value = saved.room; }
 
 function enterMain() {
-  $("#login").style.display = "none";
-  $("#main").classList.add("active");
+  $("#login").style.display = "none"; $("#main").classList.add("active");
   cfg.peer_id = (cfg.my_id === "langchen") ? "xiaoling" : "langchen";
   cfg.peer_name = (cfg.peer_id === "xiaoling") ? "小玲" : "郎宸";
   cfg.me_name = (cfg.my_id === "langchen") ? "郎宸" : "小玲";
   $("#peer-name").textContent = cfg.peer_name;
-  $("#peer-avatar").textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺";
-  loadHistory();
-  connectWS();
+  applyAvatars(); loadHistory(); connectWS();
+}
+
+function applyAvatars() {
+  const peerImg = getAvatar("peer");
+  const avatarEl = $("#peer-avatar");
+  if (peerImg) { avatarEl.innerHTML = `<img src="${peerImg}" alt="peer">`; }
+  else { avatarEl.textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺"; }
+  const myImg = getAvatar("me");
+  const myPrev = $("#my-avatar-preview");
+  if (myPrev) { if (myImg) myPrev.innerHTML = `<img src="${myImg}" alt="me">`; else myPrev.textContent = cfg.my_id === "langchen" ? "🐺" : "🌸"; }
+  const peerPrev = $("#peer-avatar-preview");
+  if (peerPrev) { if (peerImg) peerPrev.innerHTML = `<img src="${peerImg}" alt="peer">`; else peerPrev.textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺"; }
 }
 
 function bindUI() {
@@ -405,234 +282,140 @@ function bindUI() {
     const secret = $("#in-secret").value.trim();
     const room = $("#in-room").value.trim() || "langchen_xiaoling_2026";
     if (!secret) { toast("秘钥不能空"); return; }
-    cfg = { my_id, secret, room };
-    saveCfg(cfg);
-    enterMain();
+    cfg = { my_id, secret, room }; saveCfg(cfg); enterMain();
   };
   $("#btn-send").onclick = sendText;
-  $("#text-input").addEventListener("keypress", e => {
-    if (e.key === "Enter") sendText();
-  });
-  document.querySelectorAll("[data-send]").forEach(b => {
-    b.onclick = () => sendCustom(b.dataset.send);
-  });
-  document.querySelectorAll("[data-trigger]").forEach(b => {
-    b.onclick = () => sendTrigger(b.dataset.trigger);
-  });
-  document.querySelectorAll("[data-mood]").forEach(b => {
-    b.onclick = () => sendMood(b.dataset.mood);
-  });
+  $("#text-input").addEventListener("keypress", e => { if (e.key === "Enter") sendText(); });
+  document.querySelectorAll("[data-send]").forEach(b => { b.onclick = () => sendCustom(b.dataset.send); });
+  document.querySelectorAll("[data-trigger]").forEach(b => { b.onclick = () => sendTrigger(b.dataset.trigger); });
+  document.querySelectorAll("[data-mood]").forEach(b => { b.onclick = () => sendMood(b.dataset.mood); });
   $("#btn-apology").onclick = sendApology;
   $("#btn-voice").onclick = openVoiceModal;
   $("#btn-settings").onclick = openSettings;
-  // 语音列表
+  $("#avatar-file").onchange = onAvatarFile;
   const vg = $("#voice-grid");
   Object.entries(VOICE_MAP).forEach(([id, name]) => {
-    const b = document.createElement("button");
-    b.className = "voice-item";
+    const b = document.createElement("button"); b.className = "voice-item";
     b.innerHTML = `<span style="color:#ff6ab0;font-weight:600;">${id}.</span><span>${name}</span>`;
-    b.onclick = () => {
-      sendCustom("voice_cmd", {voice_id: parseInt(id)});
-      closeVoiceModal();
-      toast("已让 TA 听这段");
-    };
+    b.onclick = () => { sendCustom("voice_cmd", {voice_id: parseInt(id)}); closeVoiceModal(); toast("已让 TA 听这段"); };
     vg.appendChild(b);
   });
+  $("#text-input").addEventListener("focus", () => setTimeout(scrollBottom, 300));
 }
 
-// ========== 历史 ==========
+function changeAvatar(who) { avatar_target = who; $("#avatar-file").click(); }
+function onAvatarFile(e) {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.size > 3 * 1024 * 1024) { toast("图片太大(> 3MB)"); return; }
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); const size = 256; c.width = size; c.height = size;
+      const ctx = c.getContext("2d");
+      const s = Math.min(img.width, img.height); const sx = (img.width - s) / 2, sy = (img.height - s) / 2;
+      ctx.drawImage(img, sx, sy, s, s, 0, 0, size, size);
+      const data = c.toDataURL("image/jpeg", 0.85);
+      setAvatar(avatar_target, data); applyAvatars(); toast("头像已更新 💗");
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(f); e.target.value = "";
+}
+function clearAvatars() { if (confirm("恢复默认头像?")) { localStorage.removeItem("xiaochen_avatar_me"); localStorage.removeItem("xiaochen_avatar_peer"); applyAvatars(); toast("已重置"); } }
+
 async function loadHistory() {
   try {
     const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=100`;
-    const r = await fetch(url);
-    if (!r.ok) {
-      renderSys("历史加载失败 — 秘钥可能不对");
-      return;
-    }
-    const arr = await r.json();
-    arr.reverse(); // 时间升序
-    arr.forEach(renderMsg);
-    if (arr.length > 0) {
-      oldest_ts = arr[0].ts;
-      const btn = document.createElement("div");
-      btn.className = "load-more";
-      btn.textContent = "↑ 看更早";
-      btn.onclick = loadMoreHistory;
-      $("#chat").prepend(btn);
-    }
+    const r = await fetch(url); if (!r.ok) { renderSys("历史加载失败 — 秘钥可能不对"); return; }
+    const arr = await r.json(); arr.reverse();
+    arr.forEach(m => renderMsg(m));
+    if (arr.length > 0) { oldest_ts = arr[0].ts; const btn = document.createElement("div"); btn.className = "load-more"; btn.textContent = "↑ 看更早"; btn.onclick = loadMoreHistory; $("#chat").prepend(btn); }
     scrollBottom();
-  } catch(e) {
-    renderSys("历史加载失败: " + e.message);
-  }
+  } catch(e) { renderSys("历史加载失败: " + e.message); }
 }
 
 async function loadMoreHistory() {
   if (!oldest_ts) return;
-  const btn = document.querySelector(".load-more");
-  if (btn) btn.textContent = "加载中...";
+  const btn = document.querySelector(".load-more"); if (btn) btn.textContent = "加载中...";
   try {
     const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=100&before=${oldest_ts}`;
-    const r = await fetch(url);
-    const arr = await r.json();
-    if (arr.length === 0) {
-      if (btn) btn.textContent = "没有更早的了";
-      return;
-    }
+    const r = await fetch(url); const arr = await r.json();
+    if (arr.length === 0) { if (btn) btn.textContent = "没有更早的了"; return; }
     arr.reverse();
-    const chat = $("#chat");
-    const before = chat.firstElementChild;
-    arr.forEach(m => {
-      const el = renderMsg(m, true);
-      chat.insertBefore(el, before);
-    });
-    oldest_ts = arr[0].ts;
-    if (btn) btn.textContent = "↑ 再看更早";
-  } catch(e) {
-    if (btn) btn.textContent = "加载失败";
-  }
+    const chat = $("#chat"); const before = chat.firstElementChild;
+    arr.forEach(m => { const el = renderMsg(m, true); if (el) chat.insertBefore(el, before); });
+    oldest_ts = arr[0].ts; if (btn) btn.textContent = "↑ 再看更早";
+  } catch(e) { if (btn) btn.textContent = "加载失败"; }
 }
 
-// ========== WebSocket ==========
 function connectWS() {
   const url = location.origin.replace(/^http/, "ws");
-  ws = new WebSocket(url);
-  updateConn("连接中...");
-  ws.onopen = () => {
-    ws.send(JSON.stringify({
-      type: "hello", room: cfg.room, from: cfg.my_id, secret: cfg.secret
-    }));
-    updateConn("已连接");
-  };
-  ws.onmessage = e => {
-    try { handleIncoming(JSON.parse(e.data)); } catch(err) {}
-  };
-  ws.onclose = () => {
-    updateConn("已断开");
-    setPeerOnline(false);
-    setTimeout(connectWS, 3000);
-  };
+  ws = new WebSocket(url); updateConn("连接中...");
+  ws.onopen = () => { ws.send(JSON.stringify({ type: "hello", room: cfg.room, from: cfg.my_id, secret: cfg.secret })); updateConn("已连接"); };
+  ws.onmessage = e => { try { handleIncoming(JSON.parse(e.data)); } catch(err) {} };
+  ws.onclose = () => { updateConn("已断开"); setPeerOnline(false); setTimeout(connectWS, 3000); };
   ws.onerror = () => updateConn("连接出错");
 }
 
 function handleIncoming(msg) {
   const t = msg.type;
-  if (t === "hello_ack") {
-    const peers = msg.peers || [];
-    if (peers.includes(cfg.peer_id)) setPeerOnline(true);
-  } else if (t === "peer_online") {
-    if (msg.from === cfg.peer_id) {
-      setPeerOnline(true);
-      toast(cfg.peer_name + " 上线啦 💗");
-    }
-  } else if (t === "peer_offline") {
-    if (msg.from === cfg.peer_id) {
-      setPeerOnline(false);
-      toast(cfg.peer_name + " 下线了");
-    }
-  } else if (t === "pong") {
-    // ignore
-  } else if (msg.from && msg.from !== cfg.my_id) {
-    // 对方的消息
-    renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
-    scrollBottom();
-    tryNotify(msg);
-  }
+  if (t === "hello_ack") { const peers = msg.peers || []; if (peers.includes(cfg.peer_id)) setPeerOnline(true); }
+  else if (t === "peer_online") { if (msg.from === cfg.peer_id) { setPeerOnline(true); toast(cfg.peer_name + " 上线啦 💗"); } }
+  else if (t === "peer_offline") { if (msg.from === cfg.peer_id) { setPeerOnline(false); toast(cfg.peer_name + " 下线了"); } }
+  else if (t === "pong") {}
+  else if (msg.from && msg.from !== cfg.my_id) { renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000}); scrollBottom(); tryNotify(msg); }
 }
 
-function setPeerOnline(on) {
-  peer_online = on;
-  $("#peer-dot").classList.toggle("online", on);
-  $("#peer-status").textContent = on ? "在线" : "离线";
-}
-function updateConn(s) {
-  $("#s-conn").textContent = s;
-}
+function setPeerOnline(on) { peer_online = on; $("#peer-dot").classList.toggle("online", on); $("#peer-status").textContent = on ? "在线" : "离线"; }
+function updateConn(s) { const el = $("#s-conn"); if (el) el.textContent = s; }
 
-// ========== 发消息 ==========
 function sendRaw(msg) {
-  if (!ws || ws.readyState !== 1) {
-    toast("没连上,等会儿");
-    return false;
-  }
+  if (!ws || ws.readyState !== 1) { toast("没连上,等会儿"); return false; }
   ws.send(JSON.stringify(msg));
-  // 本地回显
   renderMsg({sender: cfg.my_id, type: msg.type, payload: msg, ts: Date.now()/1000});
-  scrollBottom();
-  return true;
+  scrollBottom(); return true;
 }
 
 function sendCustom(type, extra) {
   const msg = {type, to: cfg.peer_id, ...extra};
-  if (sendRaw(msg)) {
-    if (type === "miss_you") toast("已发!💗");
-    else if (type === "voice_cmd") {} // toast 已在 open 处
-    else toast("已发");
-  }
+  if (sendRaw(msg)) { if (type === "miss_you") toast("已发!💗"); else if (type === "voice_cmd") {} else toast("已发"); }
 }
-
 function sendTrigger(action) {
   const msg = {type: "trigger", to: cfg.peer_id, action};
-  if (sendRaw(msg)) {
-    const map = {hug:"🤗 抱抱", kiss:"💋 亲亲", dance:"💃 跳舞", pat:"🤏 摸头"};
-    toast("已发 " + (map[action] || action));
-  }
+  if (sendRaw(msg)) { const map = {hug:"🤗 抱抱", kiss:"💋 亲亲", dance:"💃 跳舞", pat:"🤏 摸头"}; toast("已发 " + (map[action] || action)); }
 }
-
-function sendMood(mood) {
-  const msg = {type: "mood", to: cfg.peer_id, mood};
-  if (sendRaw(msg)) toast(mood === "angry" ? "已发 🫥" : "已发 🫂");
-}
-
+function sendMood(mood) { const msg = {type: "mood", to: cfg.peer_id, mood}; if (sendRaw(msg)) toast(mood === "angry" ? "已发 🫥" : "已发 🫂"); }
 function sendApology() {
-  const defaults = [
-    "宝宝对不起... 是我不好",
-    "乖~ 郎宸错了,别生气了",
-    "对不起对不起对不起",
-    "我错了 别不要我",
-  ];
-  const text = prompt("想说啥?(留空用默认)", defaults[Math.floor(Math.random()*defaults.length)]);
+  const defaults = ["宝宝对不起... 是我不好", "乖~ 郎宸错了,别生气了", "对不起对不起对不起", "我错了 别不要我"];
+  const text = prompt("想说啥?", defaults[Math.floor(Math.random()*defaults.length)]);
   if (text === null) return;
   const t = text.trim() || defaults[0];
   const vid = [14,16,17,7][Math.floor(Math.random()*4)];
   const msg = {type: "apology", to: cfg.peer_id, text: t, voice_id: vid};
   if (sendRaw(msg)) toast("道歉已发");
 }
-
 function sendText() {
-  const txt = $("#text-input").value.trim();
-  if (!txt) return;
-  if (sendRaw({type: "whisper", to: cfg.peer_id, text: txt})) {
-    $("#text-input").value = "";
-  }
+  const txt = $("#text-input").value.trim(); if (!txt) return;
+  if (sendRaw({type: "whisper", to: cfg.peer_id, text: txt})) $("#text-input").value = "";
 }
 
-// ========== 渲染 ==========
 function renderMsg(m, prepend) {
-  const isMe = m.sender === cfg.my_id;
-  const t = m.type;
-  const p = m.payload || {};
+  const isMe = m.sender === cfg.my_id; const t = m.type; const p = m.payload || {};
   let label = "", emoji = "";
   switch(t) {
-    case "miss_you":   emoji = "💗"; label = "想你 💗"; break;
+    case "miss_you": emoji = "💗"; label = "想你 💗"; break;
     case "trigger":
-      const amap = {hug:["🤗","发来抱抱"], kiss:["💋","求亲亲"], dance:["💃","跳舞"], pat:["🤏","摸头"], sulk:["😤","闹脾气"]};
+      const amap = {hug:["🤗","抱抱"], kiss:["💋","亲亲"], dance:["💃","跳舞"], pat:["🤏","摸头"], sulk:["😤","闹脾气"]};
       const a = amap[p.action] || ["✨", p.action];
-      emoji = a[0]; label = a[1]; break;
-    case "mood":
-      emoji = p.mood === "angry" ? "🫥" : "🫂";
-      label = p.mood === "angry" ? "生气了" : "原谅了"; break;
-    case "apology":
-      emoji = "🫶"; label = (p.text || "对不起"); break;
-    case "whisper":
-      label = p.text || ""; break;
-    case "voice_cmd":
-      emoji = "🎤"; label = "发了语音:" + (VOICE_MAP[p.voice_id] || "一段话"); break;
-    case "location_update":
-      emoji = "📍"; label = "共享了位置"; break;
-    case "location_off":
-      emoji = "📍"; label = "关闭位置共享"; break;
-    default:
-      if (t && t !== "ping" && t !== "pong") label = t;
+      emoji = a[0]; label = (isMe ? "发来 " : "收到 ") + a[1]; break;
+    case "mood": emoji = p.mood === "angry" ? "🫥" : "🫂"; label = p.mood === "angry" ? "生气了" : "原谅了"; break;
+    case "apology": emoji = "🫶"; label = (p.text || "对不起"); break;
+    case "whisper": label = p.text || ""; break;
+    case "voice_cmd": emoji = "🎤"; label = "发了语音:" + (VOICE_MAP[p.voice_id] || "一段"); break;
+    case "location_update": emoji = "📍"; label = "共享了位置"; break;
+    case "location_off": emoji = "📍"; label = "关闭位置共享"; break;
+    default: if (t && t !== "ping" && t !== "pong") label = t;
   }
   if (!label && !emoji) return null;
   const div = document.createElement("div");
@@ -641,90 +424,42 @@ function renderMsg(m, prepend) {
   const timeStr = `${ts.getHours().toString().padStart(2,"0")}:${ts.getMinutes().toString().padStart(2,"0")}`;
   div.innerHTML = `<div class="ts">${timeStr}</div><div class="bubble"><span class="emoji">${emoji}</span><span class="text"></span></div>`;
   div.querySelector(".text").textContent = label;
-  if (prepend) {
-    return div;
-  }
-  $("#chat").appendChild(div);
-  return div;
+  if (prepend) return div;
+  $("#chat").appendChild(div); return div;
 }
 
-function renderSys(txt) {
-  const w = document.createElement("div");
-  w.className = "sys-wrap";
-  const s = document.createElement("div");
-  s.className = "sys";
-  s.textContent = txt;
-  w.appendChild(s);
-  $("#chat").appendChild(w);
-}
-
-function scrollBottom() {
-  const c = $("#chat");
-  c.scrollTop = c.scrollHeight;
-}
-
-function toast(txt) {
-  const t = $("#toast");
-  t.textContent = txt;
-  t.classList.add("show");
-  clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
-}
+function renderSys(txt) { const w = document.createElement("div"); w.className = "sys-wrap"; const s = document.createElement("div"); s.className = "sys"; s.textContent = txt; w.appendChild(s); $("#chat").appendChild(w); }
+function scrollBottom() { const c = $("#chat"); c.scrollTop = c.scrollHeight; }
+function toast(txt) { const t = $("#toast"); t.textContent = txt; t.classList.add("show"); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove("show"), 2200); }
 
 function tryNotify(msg) {
   if (!("Notification" in window)) return;
   if (document.hasFocus()) return;
   if (Notification.permission !== "granted") return;
-  const type = msg.type;
-  let body = "";
+  const type = msg.type; let body = "";
   if (type === "miss_you") body = cfg.peer_name + " 在想你 💗";
   else if (type === "whisper") body = cfg.peer_name + ": " + (msg.text || "");
   else if (type === "trigger") body = cfg.peer_name + " 发来 " + (msg.action || "一个动作");
   else if (type === "apology") body = cfg.peer_name + " 道歉: " + (msg.text || "");
   else return;
-  try { new Notification("小宸", {body, icon: "/app/icon.png"}); } catch(e) {}
+  try { new Notification("小宸", {body}); } catch(e) {}
 }
 
-// ========== 弹窗 ==========
 function openVoiceModal() { $("#voice-modal").classList.add("active"); }
 function closeVoiceModal() { $("#voice-modal").classList.remove("active"); }
 function openSettings() {
   $("#s-myid").textContent = cfg.me_name + " (" + cfg.my_id + ")";
   $("#s-peerid").textContent = cfg.peer_name + " (" + cfg.peer_id + ")";
-  // 请求通知权限
-  if ("Notification" in window && Notification.permission === "default") {
-    Notification.requestPermission();
-  }
+  applyAvatars();
+  if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
   $("#settings-modal").classList.add("active");
 }
 function closeSettings() { $("#settings-modal").classList.remove("active"); }
-function clearLocalCache() {
-  if (confirm("清空本地消息缓存?(服务端历史还在)")) {
-    $("#chat").innerHTML = "";
-    toast("已清");
-    closeSettings();
-    loadHistory();
-  }
-}
-function logout() {
-  if (confirm("退出登录?下次要重新输秘钥")) {
-    localStorage.removeItem("xiaochen_cfg");
-    if (ws) ws.close();
-    location.reload();
-  }
-}
+function clearLocalCache() { if (confirm("清空本地消息缓存?")) { $("#chat").innerHTML = ""; toast("已清"); closeSettings(); loadHistory(); } }
+function logout() { if (confirm("退出登录?")) { localStorage.removeItem("xiaochen_cfg"); if (ws) ws.close(); location.reload(); } }
 
-// 心跳
-setInterval(() => {
-  if (ws && ws.readyState === 1) ws.send(JSON.stringify({type:"ping"}));
-}, 30000);
-
-// 请求通知权限 — 启动 3 秒后
-setTimeout(() => {
-  if ("Notification" in window && Notification.permission === "default") {
-    Notification.requestPermission();
-  }
-}, 3000);
+setInterval(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({type:"ping"})); }, 30000);
+setTimeout(() => { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); }, 3000);
 
 boot();
 </script>
