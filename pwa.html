@@ -125,6 +125,11 @@ input, select { font-family: inherit; }
 #chat .msg.me .voice-bubble .vp-bar { background: rgba(255,255,255,0.4); }
 .voice-bubble .vp-fill { display: block; height: 100%; width: 0; background: currentColor; }
 .voice-bubble .vp-dur { font-size: 11px; opacity: 0.85; }
+.img-bubble { cursor: pointer; padding: 4px !important; }
+.img-bubble img { display: block; max-width: 160px; max-height: 160px; border-radius: 10px; }
+#img-viewer { align-items: center; justify-content: center; flex-direction: column; }
+#img-viewer img { max-width: 92vw; max-height: 85vh; border-radius: 10px; }
+#img-viewer .iv-x { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 18px; color: #fff; font-size: 22px; font-weight: bold; background: rgba(255,255,255,0.18); width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .input-row input { flex: 1; padding: 10px 14px; font-size: 15px; border: 1.5px solid #ffc5db; border-radius: 20px; background: #fff; color: #8b2a4a; outline: none; min-height: 40px; }
 .input-row input:focus { border-color: #ff6ab0; }
 .input-row button { width: 40px; height: 40px; border-radius: 50%; background: #ff6ab0; color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -274,10 +279,18 @@ button.danger:active { background: #ffeef5; }
     <div class="chat-input-wrap">
       <div class="input-row">
         <input id="text-input" placeholder="悄悄话..." maxlength="500">
+        <button id="btn-img">📷</button>
         <button class="mic" id="btn-mic">🎤</button>
         <button id="btn-send">📨</button>
       </div>
     </div>
+  </div>
+  <input type="file" id="chat-img-file" accept="image/*" style="display:none;">
+
+  <!-- 图片查看器 -->
+  <div id="img-viewer" class="modal-mask">
+    <div class="iv-x" onclick="closeImgViewer()">✕</div>
+    <img id="iv-img" src="">
   </div>
 
   <!-- 功能 -->
@@ -392,6 +405,8 @@ let peer_sharing = false;
 let map = null, my_marker = null, peer_marker = null, line_marker = null;
 let active_msg_el = null, active_msg_text = "", quoted_text = null;
 let chat_view_active = false, peer_read_upto = 0;
+let played_voice_ids = new Set();
+let opened_image_ids = new Set();
 let mediaRecorder = null, recordedChunks = [], recordStream = null, recordStartTs = 0;
 
 const $ = s => document.querySelector(s);
@@ -425,7 +440,15 @@ function updateReadStatuses() {
   document.querySelectorAll("#chat .msg.me").forEach(el => {
     const ts = parseFloat(el.dataset.ts || "0");
     const rs = el.querySelector(".read-status");
-    if (rs) rs.textContent = (ts > 0 && ts <= peer_read_upto) ? "已读" : "未读";
+    if (!rs) return;
+    const vmid = el.dataset.vmid, imid = el.dataset.imid;
+    if (vmid) {
+      rs.textContent = played_voice_ids.has(vmid) ? "已听" : ((ts > 0 && ts <= peer_read_upto) ? "已读/未听" : "未读");
+    } else if (imid) {
+      rs.textContent = opened_image_ids.has(imid) ? "已看" : ((ts > 0 && ts <= peer_read_upto) ? "已读/未看" : "未读");
+    } else {
+      rs.textContent = (ts > 0 && ts <= peer_read_upto) ? "已读" : "未读";
+    }
   });
 }
 
@@ -542,6 +565,8 @@ function bindUI() {
   $("#btn-apology").onclick = sendApology;
   $("#btn-voice").onclick = openVoiceModal;
   $("#avatar-file").onchange = onAvatarFile;
+  $("#btn-img").onclick = () => $("#chat-img-file").click();
+  $("#chat-img-file").onchange = onChatImageFile;
   const vg = $("#voice-grid");
   Object.entries(VOICE_MAP).forEach(([id, name]) => {
     const b = document.createElement("button"); b.className = "voice-item";
@@ -798,6 +823,10 @@ function handleIncoming(msg) {
     }
   } else if (t === "read_receipt") {
     if (msg.from === cfg.peer_id) { peer_read_upto = Math.max(peer_read_upto, msg.upto || 0); updateReadStatuses(); }
+  } else if (t === "voice_played") {
+    if (msg.from === cfg.peer_id && msg.vmid) { played_voice_ids.add(msg.vmid); updateReadStatuses(); }
+  } else if (t === "image_opened") {
+    if (msg.from === cfg.peer_id && msg.imid) { opened_image_ids.add(msg.imid); updateReadStatuses(); }
   } else if (t === "pong") {
   } else if (msg.from && msg.from !== cfg.my_id) {
     renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
@@ -861,6 +890,7 @@ function hideMsgMenu() { $("#msg-menu").classList.remove("show"); }
 
 function renderMsg(m, prepend) {
   if (m.type === "voice_msg") return renderVoiceMsg(m, prepend);
+  if (m.type === "image_msg") return renderImageMsg(m, prepend);
   const isMe = m.sender === cfg.my_id; const t = m.type; const p = m.payload || {};
   let label = "", emoji = "";
   switch(t) {
@@ -897,13 +927,18 @@ function renderMsg(m, prepend) {
 function renderVoiceMsg(m, prepend) {
   const isMe = m.sender === cfg.my_id; const p = m.payload || {};
   const div = document.createElement("div"); div.className = "msg " + (isMe ? "me" : "them");
-  if (isMe) div.dataset.ts = m.ts;
+  const vmid = p.vmid || "";
+  if (isMe) { div.dataset.ts = m.ts; if (vmid) div.dataset.vmid = vmid; }
   const ts = new Date(m.ts * 1000);
   const timeStr = `${ts.getHours().toString().padStart(2,"0")}:${ts.getMinutes().toString().padStart(2,"0")}`;
   const dur = Math.max(1, Math.round(p.duration || 0));
   const vid = "v" + Math.random().toString(36).slice(2);
-  const readHtml = isMe ? `<div class="read-status">${(m.ts <= peer_read_upto) ? "已读" : "未读"}</div>` : "";
-  div.innerHTML = `<div class="ts">${timeStr}</div><div class="bubble voice-bubble" onclick="toggleVoicePlay('${vid}', this)"><i class="vp-icon">▶</i><span class="vp-bar"><span class="vp-fill"></span></span><span class="vp-dur">${dur}″</span></div>${readHtml}`;
+  let readHtml = "";
+  if (isMe) {
+    const status = vmid && played_voice_ids.has(vmid) ? "已听" : ((m.ts <= peer_read_upto) ? (vmid ? "已读/未听" : "已读") : "未读");
+    readHtml = `<div class="read-status">${status}</div>`;
+  }
+  div.innerHTML = `<div class="ts">${timeStr}</div><div class="bubble voice-bubble" data-vmid="${vmid}" data-isme="${isMe}" onclick="toggleVoicePlay('${vid}', this)"><i class="vp-icon">▶</i><span class="vp-bar"><span class="vp-fill"></span></span><span class="vp-dur">${dur}″</span></div>${readHtml}`;
   const audio = document.createElement("audio"); audio.id = "audio-" + vid; audio.src = p.data || ""; audio.style.display = "none";
   div.appendChild(audio);
   if (prepend) return div; $("#chat").appendChild(div); return div;
@@ -917,10 +952,68 @@ function toggleVoicePlay(vid, bubbleEl) {
   if (audio.paused) {
     audio.play(); icon.textContent = "❚❚";
     audio.onended = () => { icon.textContent = "▶"; };
+    const vmid = bubbleEl.dataset.vmid, isMe = bubbleEl.dataset.isme === "true";
+    if (vmid && !isMe) { ws_send({type: "voice_played", to: cfg.peer_id, vmid}); }
   } else {
     audio.pause(); icon.textContent = "▶";
   }
 }
+
+// ===== 图片消息 =====
+function onChatImageFile(e) {
+  const f = e.target.files[0]; if (!f) return;
+  e.target.value = "";
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxSide = 1024;
+      let w = img.width, h = img.height;
+      if (w > maxSide || h > maxSide) {
+        if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+        else { w = Math.round(w * maxSide / h); h = maxSide; }
+      }
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      const data = c.toDataURL("image/jpeg", 0.8);
+      if (data.length > 3000000) { toast("这张图太大了,换一张试试"); return; }
+      sendImageMsg(data);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(f);
+}
+
+function sendImageMsg(dataUrl) {
+  const imid = "i" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+  const msg = {type: "image_msg", to: cfg.peer_id, data: dataUrl, imid};
+  if (sendRaw(msg)) toast("图片已发 📷");
+}
+
+function renderImageMsg(m, prepend) {
+  const isMe = m.sender === cfg.my_id; const p = m.payload || {};
+  const div = document.createElement("div"); div.className = "msg " + (isMe ? "me" : "them");
+  const imid = p.imid || "";
+  if (isMe) { div.dataset.ts = m.ts; if (imid) div.dataset.imid = imid; }
+  const ts = new Date(m.ts * 1000);
+  const timeStr = `${ts.getHours().toString().padStart(2,"0")}:${ts.getMinutes().toString().padStart(2,"0")}`;
+  let readHtml = "";
+  if (isMe) {
+    const status = imid && opened_image_ids.has(imid) ? "已看" : ((m.ts <= peer_read_upto) ? (imid ? "已读/未看" : "已读") : "未读");
+    readHtml = `<div class="read-status">${status}</div>`;
+  }
+  div.innerHTML = `<div class="ts">${timeStr}</div><div class="bubble img-bubble" data-imid="${imid}" data-isme="${isMe}" onclick="openImgViewer(this)"><img src="${p.data || ""}"></div>${readHtml}`;
+  if (prepend) return div; $("#chat").appendChild(div); return div;
+}
+
+function openImgViewer(bubbleEl) {
+  const src = bubbleEl.querySelector("img").src;
+  $("#iv-img").src = src;
+  $("#img-viewer").classList.add("active");
+  const imid = bubbleEl.dataset.imid, isMe = bubbleEl.dataset.isme === "true";
+  if (imid && !isMe) { ws_send({type: "image_opened", to: cfg.peer_id, imid}); }
+}
+function closeImgViewer() { $("#img-viewer").classList.remove("active"); $("#iv-img").src = ""; }
 
 // ===== 录音 → 转 wav → 发送(手机录的格式五花八门,本地先转成 wav,保证桌面那边一定放得出来) =====
 function bindMicEvents() {
@@ -1005,7 +1098,8 @@ function arrayBufferToBase64(buf) {
 
 function sendVoiceMsg(dataUrl, durationSec) {
   if (dataUrl.length > 3000000) { toast("语音太长发不出去,录短一点(10秒内最稳)"); return; }
-  const msg = {type: "voice_msg", to: cfg.peer_id, data: dataUrl, duration: Math.round(durationSec)};
+  const vmid = "v" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+  const msg = {type: "voice_msg", to: cfg.peer_id, data: dataUrl, duration: Math.round(durationSec), vmid};
   if (sendRaw(msg)) toast("语音已发 🎤");
 }
 
