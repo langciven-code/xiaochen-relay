@@ -234,7 +234,7 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
     <h3>⚙️ 设置</h3>
     <div class="avatar-row">
       <div class="a-box"><div class="a-img" id="my-avatar-preview" onclick="changeAvatar('me')">🐕</div><div class="a-label">我的头像</div><div class="a-label" style="font-size:10px;margin-top:2px;">点击换</div></div>
-      <div class="a-box"><div class="a-img" id="peer-avatar-preview" onclick="changeAvatar('peer')">🐕</div><div class="a-label">TA 的头像</div><div class="a-label" style="font-size:10px;margin-top:2px;">点击换</div></div>
+      <div class="a-box"><div class="a-img" id="peer-avatar-preview">🐕</div><div class="a-label">TA 的头像</div><div class="a-label" style="font-size:10px;margin-top:2px;">TA 同步的</div></div>
     </div>
     <input type="file" id="avatar-file" accept="image/*" style="display:none;">
     <div class="row"><span class="label">我的身份</span><span class="val" id="s-myid">-</span></div>
@@ -297,7 +297,7 @@ function enterMain() {
   cfg.peer_name = (cfg.peer_id === "xiaoling") ? "小玲" : "郎宸";
   cfg.me_name = (cfg.my_id === "langchen") ? "郎宸" : "小玲";
   $("#peer-name").textContent = cfg.peer_name;
-  applyAvatars(); loadHistory(); connectWS();
+  applyAvatars(); loadAvatars(); loadHistory(); connectWS();
 }
 
 function applyAvatars() {
@@ -473,13 +473,27 @@ function onAvatarFile(e) {
       const s = Math.min(img.width, img.height); const sx = (img.width - s) / 2, sy = (img.height - s) / 2;
       ctx.drawImage(img, sx, sy, s, s, 0, 0, size, size);
       const data = c.toDataURL("image/jpeg", 0.85);
-      setAvatar(avatar_target, data); applyAvatars(); toast("头像已更新 💗");
+      setAvatar(avatar_target, data); applyAvatars();
+      if (avatar_target === "me") { ws_send({type: "avatar_update", data: data}); toast("头像已更新,同步给 TA 啦 💗"); }
+      else { toast("本地预览已更新(TA 换了会自动盖掉)"); }
     };
     img.src = ev.target.result;
   };
   reader.readAsDataURL(f); e.target.value = "";
 }
-function clearAvatars() { if (confirm("恢复默认头像?")) { localStorage.removeItem("xiaochen_avatar_me"); localStorage.removeItem("xiaochen_avatar_peer"); applyAvatars(); toast("已重置"); } }
+function clearAvatars() { if (confirm("恢复默认头像?(只重置自己的,会同步给 TA)")) { localStorage.removeItem("xiaochen_avatar_me"); applyAvatars(); ws_send({type: "avatar_update", data: ""}); toast("已重置"); } }
+
+async function loadAvatars() {
+  try {
+    const url = `/avatars/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}`;
+    const r = await fetch(url);
+    if (!r.ok) return;
+    const avs = await r.json();
+    if (avs[cfg.peer_id]) setAvatar("peer", avs[cfg.peer_id]);
+    if (avs[cfg.my_id] && !getAvatar("me")) setAvatar("me", avs[cfg.my_id]);
+    applyAvatars();
+  } catch(e) {}
+}
 
 async function loadHistory() {
   try {
@@ -511,7 +525,12 @@ async function loadMoreHistory() {
 function connectWS() {
   const url = location.origin.replace(/^http/, "ws");
   ws = new WebSocket(url); updateConn("连接中...");
-  ws.onopen = () => { ws.send(JSON.stringify({ type: "hello", room: cfg.room, from: cfg.my_id, secret: cfg.secret })); updateConn("已连接"); };
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: "hello", room: cfg.room, from: cfg.my_id, secret: cfg.secret }));
+    updateConn("已连接");
+    const myAv = getAvatar("me");
+    if (myAv) setTimeout(() => ws_send({type: "avatar_update", data: myAv}), 500);
+  };
   ws.onmessage = e => { try { handleIncoming(JSON.parse(e.data)); } catch(err) {} };
   ws.onclose = () => { updateConn("已断开"); setPeerOnline(false); setTimeout(connectWS, 3000); };
   ws.onerror = () => updateConn("连接出错");
@@ -545,6 +564,12 @@ function handleIncoming(msg) {
       peer_location = {lat: msg.lat, lng: msg.lng, acc: msg.acc, ts: msg.ts};
       peer_sharing = true;
       updateLocationBtnUI(); updateMapIfOpen();
+    }
+  } else if (t === "avatar_update") {
+    if (msg.from === cfg.peer_id) {
+      if (msg.data) { setAvatar("peer", msg.data); toast(cfg.peer_name + " 换了新头像 💗"); }
+      else { localStorage.removeItem("xiaochen_avatar_peer"); }
+      applyAvatars();
     }
   } else if (t === "pong") {
   } else if (msg.from && msg.from !== cfg.my_id) {
