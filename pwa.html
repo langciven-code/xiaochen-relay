@@ -116,8 +116,15 @@ input, select { font-family: inherit; }
 #quote-bar .q-x { font-size: 16px; color: #ff6ab0; }
 
 /* ===== 聊天(输入区) ===== */
-#view-chat .view-body { display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
+.chat-input-wrap { flex-shrink: 0; background: #fff5f8; border-top: 1px solid #ffc5db; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
 .input-row { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.read-status { font-size: 10px; color: #c56986; margin-top: 2px; opacity: 0.8; }
+.voice-bubble { display: flex; align-items: center; gap: 8px; min-width: 120px; cursor: pointer; }
+.voice-bubble .vp-icon { font-size: 13px; font-style: normal; }
+.voice-bubble .vp-bar { flex: 1; height: 3px; background: rgba(0,0,0,0.15); border-radius: 2px; overflow: hidden; }
+#chat .msg.me .voice-bubble .vp-bar { background: rgba(255,255,255,0.4); }
+.voice-bubble .vp-fill { display: block; height: 100%; width: 0; background: currentColor; }
+.voice-bubble .vp-dur { font-size: 11px; opacity: 0.85; }
 .input-row input { flex: 1; padding: 10px 14px; font-size: 15px; border: 1.5px solid #ffc5db; border-radius: 20px; background: #fff; color: #8b2a4a; outline: none; min-height: 40px; }
 .input-row input:focus { border-color: #ff6ab0; }
 .input-row button { width: 40px; height: 40px; border-radius: 50%; background: #ff6ab0; color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -175,18 +182,17 @@ button.danger { width: 100%; margin-top: 10px; padding: 12px; color: #c56986; ba
 button.danger:active { background: #ffeef5; }
 
 /* 位置地图弹窗 */
-#map-modal { align-items: center; justify-content: center; padding: 10px; }
-#map-modal .modal { background: #fff5f8; border-radius: 20px; width: 100%; max-width: 420px; overflow: hidden; display: flex; flex-direction: column; max-height: 90vh; }
-#map-modal .head { padding: 14px 16px; background: #ffd9e7; display: flex; justify-content: space-between; align-items: center; }
-#map-modal .head h3 { font-size: 16px; color: #8b2a4a; }
-#map-modal .head .x { font-size: 20px; color: #c56986; width: 32px; text-align: center; }
-#map-modal #map { height: 360px; width: 100%; background: #e0e0e0; }
-#map-modal .info { padding: 14px 16px; }
-#map-modal .info .distance { text-align: center; font-size: 18px; color: #8b2a4a; font-weight: 600; margin-bottom: 8px; }
-#map-modal .info .distance .em { color: #ff6ab0; }
-#map-modal .info .status-row { display: flex; justify-content: space-around; font-size: 12px; color: #c56986; margin-top: 8px; }
-#map-modal .info .status-row .s { text-align: center; flex: 1; }
-#map-modal .info .status-row .s .name { font-weight: 600; color: #8b2a4a; }
+#view-location .view-body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+#view-location #map { flex: 1; min-height: 0; width: 100%; background: #e0e0e0; }
+.loc-info { flex-shrink: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: #fff5f8; border-top: 1px solid #ffc5db; }
+.loc-info .distance { text-align: center; font-size: 17px; color: #8b2a4a; font-weight: 600; margin-bottom: 8px; }
+.loc-info .distance .em { color: #ff6ab0; }
+.loc-info .status-row { display: flex; justify-content: space-around; font-size: 12px; color: #c56986; margin-bottom: 12px; }
+.loc-info .status-row .s { text-align: center; flex: 1; }
+.loc-info .status-row .s .name { font-weight: 600; color: #8b2a4a; }
+.loc-toggle-btn { width: 100%; padding: 13px; border-radius: 14px; background: #ff6ab0; color: #fff; font-size: 14px; font-weight: 600; }
+.loc-toggle-btn.on { background: #fff; color: #c56986; border: 1.5px solid #ffc5db; }
+.loc-toggle-btn:active { opacity: 0.85; }
 
 #toast { position: fixed; top: calc(60px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%) translateY(-20px); background: #ff6ab0; color: #fff; padding: 10px 20px; border-radius: 14px; font-size: 13px; opacity: 0; transition: all 0.3s; z-index: 200; pointer-events: none; max-width: 90%; text-align: center; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -244,39 +250,34 @@ button.danger:active { background: #ffeef5; }
       <div class="status">
         <span class="dot" id="peer-dot"></span>
         <span id="peer-status">离线</span>
-        <span class="location-pin" id="loc-pin" onclick="openMapModal()">📍</span>
+        <span class="location-pin" id="loc-pin" onclick="showView('location')">📍</span>
       </div>
       <div class="love-line">💕 在一起 <b id="love-days">0</b> 天</div>
     </div>
     <div id="home-grid">
       <div class="tile-grid">
-        <div class="tile" onclick="showView('chat')"><span class="ic">💬</span><span class="lb">聊天</span></div>
-        <div class="tile" onclick="showView('log')"><span class="ic">📜</span><span class="lb">留言</span><span class="badge" id="badge-log"></span></div>
+        <div class="tile" onclick="showView('chat')"><span class="ic">💬</span><span class="lb">聊天</span><span class="badge" id="badge-chat"></span></div>
         <div class="tile" onclick="showView('functions')"><span class="ic">🎮</span><span class="lb">功能</span></div>
         <div class="tile" onclick="showView('diary')"><span class="ic">📖</span><span class="lb">日记</span></div>
         <div class="tile" onclick="showView('anniversary')"><span class="ic">💝</span><span class="lb">纪念日</span></div>
+        <div class="tile" onclick="showView('location')"><span class="ic">📍</span><span class="lb">定位</span></div>
         <div class="tile" onclick="showView('settings')"><span class="ic">⚙️</span><span class="lb">设置</span></div>
       </div>
     </div>
   </div>
 
-  <!-- 聊天:输入区 -->
+  <!-- 聊天(消息记录 + 输入区合一) -->
   <div id="view-chat" class="view">
     <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💬 聊天</span></div>
-    <div class="view-body">
-      <div id="quote-bar"><span class="q-text" id="quote-text"></span><span class="q-x" onclick="clearQuote()">✕</span></div>
+    <div class="view-body" id="chat"></div>
+    <div id="quote-bar"><span class="q-text" id="quote-text"></span><span class="q-x" onclick="clearQuote()">✕</span></div>
+    <div class="chat-input-wrap">
       <div class="input-row">
         <input id="text-input" placeholder="悄悄话..." maxlength="500">
         <button class="mic" id="btn-mic">🎤</button>
         <button id="btn-send">📨</button>
       </div>
     </div>
-  </div>
-
-  <!-- 留言:消息记录流 -->
-  <div id="view-log" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">📜 留言</span></div>
-    <div class="view-body"><div id="chat"></div></div>
   </div>
 
   <!-- 功能 -->
@@ -295,7 +296,6 @@ button.danger:active { background: #ffeef5; }
         <button class="mood-btn" id="btn-apology"><span class="emoji">🫶</span>道歉</button>
         <button class="mood-btn" data-trigger="pat"><span class="emoji">🤏</span>摸头</button>
         <button class="mood-btn" id="btn-voice"><span class="emoji">🎤</span>语音</button>
-        <button class="mood-btn" id="btn-location"><span class="emoji">📍</span>位置</button>
       </div>
     </div>
   </div>
@@ -312,6 +312,22 @@ button.danger:active { background: #ffeef5; }
   <div id="view-anniversary" class="view">
     <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💝 纪念日</span></div>
     <div class="view-body anniv-body" id="anniv-body"></div>
+  </div>
+
+  <!-- 定位 -->
+  <div id="view-location" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">📍 定位</span></div>
+    <div class="view-body">
+      <div id="map"></div>
+      <div class="loc-info">
+        <div class="distance" id="distance-text">计算距离中...</div>
+        <div class="status-row">
+          <div class="s"><div class="name" id="map-me-name">我</div><div id="map-me-status">-</div></div>
+          <div class="s"><div class="name" id="map-peer-name">TA</div><div id="map-peer-status">-</div></div>
+        </div>
+        <button class="loc-toggle-btn" id="btn-location-toggle" onclick="toggleLocationSharing()">开启位置共享</button>
+      </div>
+    </div>
   </div>
 
   <!-- 设置 -->
@@ -350,24 +366,6 @@ button.danger:active { background: #ffeef5; }
   </div>
 </div>
 
-<!-- 地图弹窗 -->
-<div id="map-modal" class="modal-mask">
-  <div class="modal">
-    <div class="head">
-      <h3>📍 我们在哪里</h3>
-      <button class="x" onclick="closeMapModal()">✕</button>
-    </div>
-    <div id="map"></div>
-    <div class="info">
-      <div class="distance" id="distance-text">计算距离中...</div>
-      <div class="status-row">
-        <div class="s"><div class="name" id="map-me-name">我</div><div id="map-me-status">-</div></div>
-        <div class="s"><div class="name" id="map-peer-name">TA</div><div id="map-peer-status">-</div></div>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- 纪念日里程碑 -->
 <div id="milestone-modal" class="modal-mask">
   <div class="modal">
@@ -393,6 +391,8 @@ let peer_location = null;
 let peer_sharing = false;
 let map = null, my_marker = null, peer_marker = null, line_marker = null;
 let active_msg_el = null, active_msg_text = "", quoted_text = null;
+let chat_view_active = false, peer_read_upto = 0;
+let mediaRecorder = null, recordedChunks = [], recordStream = null, recordStartTs = 0;
 
 const $ = s => document.querySelector(s);
 
@@ -412,9 +412,21 @@ function showView(name) {
     const el = $("#view-" + name);
     if (el) el.classList.add("active");
   }
-  if (name === "log") { setTimeout(scrollBottom, 30); }
+  chat_view_active = (name === "chat");
+  if (name === "chat") { setTimeout(scrollBottom, 30); sendReadReceipt(); }
   if (name === "settings") openSettingsView();
   if (name === "anniversary") renderAnniversaryView();
+  if (name === "location") initLocationView();
+}
+
+function sendReadReceipt() { ws_send({type: "read_receipt", to: cfg.peer_id, upto: Date.now()/1000}); }
+
+function updateReadStatuses() {
+  document.querySelectorAll("#chat .msg.me").forEach(el => {
+    const ts = parseFloat(el.dataset.ts || "0");
+    const rs = el.querySelector(".read-status");
+    if (rs) rs.textContent = (ts > 0 && ts <= peer_read_upto) ? "已读" : "未读";
+  });
 }
 
 function enterMain() {
@@ -529,7 +541,6 @@ function bindUI() {
   document.querySelectorAll("[data-mood]").forEach(b => { b.onclick = () => sendMood(b.dataset.mood); });
   $("#btn-apology").onclick = sendApology;
   $("#btn-voice").onclick = openVoiceModal;
-  $("#btn-location").onclick = toggleLocationSharing;
   $("#avatar-file").onchange = onAvatarFile;
   const vg = $("#voice-grid");
   Object.entries(VOICE_MAP).forEach(([id, name]) => {
@@ -540,6 +551,7 @@ function bindUI() {
   });
   $("#text-input").addEventListener("focus", () => setTimeout(scrollBottom, 300));
   document.addEventListener("click", (e) => { if (!e.target.closest("#msg-menu")) hideMsgMenu(); });
+  bindMicEvents();
 }
 
 // ========== 位置共享(一次同意,持续生效直到手动关闭) ==========
@@ -603,16 +615,15 @@ function reportLocation(pos) {
 }
 
 function updateLocationBtnUI() {
-  const btn = $("#btn-location");
-  if (btn) { if (location_sharing) { btn.classList.add("loc-on"); btn.querySelector("span:last-child").textContent = "关位置"; } else { btn.classList.remove("loc-on"); btn.querySelector("span:last-child").textContent = "位置"; } }
+  const btn = $("#btn-location-toggle");
+  if (btn) { if (location_sharing) { btn.classList.add("on"); btn.textContent = "关闭位置共享"; } else { btn.classList.remove("on"); btn.textContent = "开启位置共享"; } }
   const sEl = $("#s-loc"); if (sEl) sEl.textContent = location_sharing ? "开" : "关";
   const pin = $("#loc-pin");
   if (peer_sharing && location_sharing) pin.classList.add("active"); else pin.classList.remove("active");
 }
 
-// ========== 地图 ==========
-function openMapModal() {
-  $("#map-modal").classList.add("active");
+// ========== 地图(定位视图) ==========
+function initLocationView() {
   $("#map-me-name").textContent = cfg.me_name;
   $("#map-peer-name").textContent = cfg.peer_name;
   setTimeout(() => {
@@ -625,10 +636,8 @@ function openMapModal() {
   }, 100);
 }
 
-function closeMapModal() { $("#map-modal").classList.remove("active"); }
-
 function updateMapIfOpen() {
-  if (!$("#map-modal").classList.contains("active") || !map) return;
+  if (!$("#view-location").classList.contains("active") || !map) return;
   if (my_marker) { map.removeLayer(my_marker); my_marker = null; }
   if (peer_marker) { map.removeLayer(peer_marker); peer_marker = null; }
   if (line_marker) { map.removeLayer(line_marker); line_marker = null; }
@@ -787,22 +796,25 @@ function handleIncoming(msg) {
       else { localStorage.removeItem("xiaochen_avatar_peer"); }
       applyAvatars();
     }
+  } else if (t === "read_receipt") {
+    if (msg.from === cfg.peer_id) { peer_read_upto = Math.max(peer_read_upto, msg.upto || 0); updateReadStatuses(); }
   } else if (t === "pong") {
   } else if (msg.from && msg.from !== cfg.my_id) {
     renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
-    scrollBottom(); tryNotify(msg); bumpLogBadge();
+    scrollBottom(); tryNotify(msg);
+    if (chat_view_active) sendReadReceipt(); else bumpChatBadge();
   }
 }
 
 function setPeerOnline(on) { peer_online = on; $("#peer-dot").classList.toggle("online", on); $("#peer-status").textContent = on ? "在线" : "离线"; }
 function updateConn(s) { const el = $("#s-conn"); if (el) el.textContent = s; }
 
-function bumpLogBadge() {
-  const b = $("#badge-log"); if (!b) return;
+function bumpChatBadge() {
+  const b = $("#badge-chat"); if (!b) return;
   const n = (parseInt(b.textContent) || 0) + 1;
   b.textContent = n; b.classList.add("show");
 }
-function clearLogBadge() { const b = $("#badge-log"); if (b) { b.textContent = ""; b.classList.remove("show"); } }
+function clearChatBadge() { const b = $("#badge-chat"); if (b) { b.textContent = ""; b.classList.remove("show"); } }
 
 function sendRaw(msg) {
   if (!ws || ws.readyState !== 1) { toast("没连上,等会儿"); return false; }
@@ -848,6 +860,7 @@ function showMsgMenu(x, y, text, el) {
 function hideMsgMenu() { $("#msg-menu").classList.remove("show"); }
 
 function renderMsg(m, prepend) {
+  if (m.type === "voice_msg") return renderVoiceMsg(m, prepend);
   const isMe = m.sender === cfg.my_id; const t = m.type; const p = m.payload || {};
   let label = "", emoji = "";
   switch(t) {
@@ -865,10 +878,12 @@ function renderMsg(m, prepend) {
   }
   if (!label && !emoji) return null;
   const div = document.createElement("div"); div.className = "msg " + (isMe ? "me" : "them");
+  if (isMe) div.dataset.ts = m.ts;
   const ts = new Date(m.ts * 1000);
   const timeStr = `${ts.getHours().toString().padStart(2,"0")}:${ts.getMinutes().toString().padStart(2,"0")}`;
   const quoteHtml = p.quote ? `<div class="quote-ref">↩ ${String(p.quote).replace(/</g,"&lt;")}</div>` : "";
-  div.innerHTML = `<div class="ts">${timeStr}</div><div class="bubble">${quoteHtml}<span class="emoji">${emoji}</span><span class="text"></span></div>`;
+  const readHtml = isMe ? `<div class="read-status">${(m.ts <= peer_read_upto) ? "已读" : "未读"}</div>` : "";
+  div.innerHTML = `<div class="ts">${timeStr}</div><div class="bubble">${quoteHtml}<span class="emoji">${emoji}</span><span class="text"></span></div>${readHtml}`;
   div.querySelector(".text").textContent = label;
   const bubble = div.querySelector(".bubble");
   let pressTimer = null;
@@ -879,8 +894,123 @@ function renderMsg(m, prepend) {
   if (prepend) return div; $("#chat").appendChild(div); return div;
 }
 
+function renderVoiceMsg(m, prepend) {
+  const isMe = m.sender === cfg.my_id; const p = m.payload || {};
+  const div = document.createElement("div"); div.className = "msg " + (isMe ? "me" : "them");
+  if (isMe) div.dataset.ts = m.ts;
+  const ts = new Date(m.ts * 1000);
+  const timeStr = `${ts.getHours().toString().padStart(2,"0")}:${ts.getMinutes().toString().padStart(2,"0")}`;
+  const dur = Math.max(1, Math.round(p.duration || 0));
+  const vid = "v" + Math.random().toString(36).slice(2);
+  const readHtml = isMe ? `<div class="read-status">${(m.ts <= peer_read_upto) ? "已读" : "未读"}</div>` : "";
+  div.innerHTML = `<div class="ts">${timeStr}</div><div class="bubble voice-bubble" onclick="toggleVoicePlay('${vid}', this)"><i class="vp-icon">▶</i><span class="vp-bar"><span class="vp-fill"></span></span><span class="vp-dur">${dur}″</span></div>${readHtml}`;
+  const audio = document.createElement("audio"); audio.id = "audio-" + vid; audio.src = p.data || ""; audio.style.display = "none";
+  div.appendChild(audio);
+  if (prepend) return div; $("#chat").appendChild(div); return div;
+}
+
+function toggleVoicePlay(vid, bubbleEl) {
+  const audio = document.getElementById("audio-" + vid);
+  if (!audio || !audio.src) { toast("语音数据丢了"); return; }
+  document.querySelectorAll("#chat audio").forEach(a => { if (a !== audio && !a.paused) { a.pause(); a.currentTime = 0; } });
+  const icon = bubbleEl.querySelector(".vp-icon");
+  if (audio.paused) {
+    audio.play(); icon.textContent = "❚❚";
+    audio.onended = () => { icon.textContent = "▶"; };
+  } else {
+    audio.pause(); icon.textContent = "▶";
+  }
+}
+
+// ===== 录音 → 转 wav → 发送(手机录的格式五花八门,本地先转成 wav,保证桌面那边一定放得出来) =====
+function bindMicEvents() {
+  const btn = $("#btn-mic"); if (!btn) return;
+  const start = (e) => { e.preventDefault(); startRecording(); };
+  const stop = (e) => { e.preventDefault(); stopRecording(); };
+  btn.addEventListener("touchstart", start, {passive: false});
+  btn.addEventListener("touchend", stop);
+  btn.addEventListener("touchcancel", stop);
+  btn.addEventListener("mousedown", start);
+  btn.addEventListener("mouseup", stop);
+  btn.addEventListener("mouseleave", () => { if (mediaRecorder && mediaRecorder.state === "recording") stopRecording(); });
+}
+
+async function startRecording() {
+  if (mediaRecorder && mediaRecorder.state === "recording") return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast("这个浏览器不支持录音"); return; }
+  try { recordStream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+  catch(e) { toast("没给麦克风权限"); return; }
+  recordedChunks = [];
+  try { mediaRecorder = new MediaRecorder(recordStream); }
+  catch(e) { toast("录音初始化失败"); return; }
+  mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+  mediaRecorder.start();
+  recordStartTs = Date.now();
+  $("#btn-mic").classList.add("recording");
+  toast("录音中,松开发送 🎤");
+}
+
+function stopRecording() {
+  if (!mediaRecorder || mediaRecorder.state !== "recording") return;
+  $("#btn-mic").classList.remove("recording");
+  const durationSec = (Date.now() - recordStartTs) / 1000;
+  mediaRecorder.onstop = async () => {
+    recordStream.getTracks().forEach(t => t.stop());
+    if (durationSec < 1) { toast("录音太短,再说久一点"); return; }
+    const blob = new Blob(recordedChunks, {type: mediaRecorder.mimeType || "audio/webm"});
+    try {
+      const wavDataUrl = await blobToWav(blob);
+      sendVoiceMsg(wavDataUrl, Math.min(durationSec, 60));
+    } catch(e) { toast("语音转码失败"); }
+  };
+  mediaRecorder.stop();
+}
+
+async function blobToWav(blob) {
+  const arrayBuf = await blob.arrayBuffer();
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const actx = new AudioCtx();
+  const audioBuf = await actx.decodeAudioData(arrayBuf);
+  const wavBuf = encodeWav(audioBuf);
+  actx.close();
+  return "data:audio/wav;base64," + arrayBufferToBase64(wavBuf);
+}
+
+function encodeWav(audioBuffer) {
+  const sampleRate = audioBuffer.sampleRate;
+  const ch0 = audioBuffer.getChannelData(0); // 强制单声道,省体积
+  const len = ch0.length;
+  const buffer = new ArrayBuffer(44 + len * 2);
+  const view = new DataView(buffer);
+  function writeStr(off, s) { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); }
+  writeStr(0, "RIFF"); view.setUint32(4, 36 + len * 2, true); writeStr(8, "WAVE");
+  writeStr(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  writeStr(36, "data"); view.setUint32(40, len * 2, true);
+  let offset = 44;
+  for (let i = 0; i < len; i++) {
+    const s = Math.max(-1, Math.min(1, ch0[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    offset += 2;
+  }
+  return buffer;
+}
+
+function arrayBufferToBase64(buf) {
+  let binary = ""; const bytes = new Uint8Array(buf); const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  return btoa(binary);
+}
+
+function sendVoiceMsg(dataUrl, durationSec) {
+  if (dataUrl.length > 3000000) { toast("语音太长发不出去,录短一点(10秒内最稳)"); return; }
+  const msg = {type: "voice_msg", to: cfg.peer_id, data: dataUrl, duration: Math.round(durationSec)};
+  if (sendRaw(msg)) toast("语音已发 🎤");
+}
+
 function renderSys(txt) { const w = document.createElement("div"); w.className = "sys-wrap"; const s = document.createElement("div"); s.className = "sys"; s.textContent = txt; w.appendChild(s); $("#chat").appendChild(w); }
-function scrollBottom() { const body = $("#view-log .view-body"); if (body) body.scrollTop = body.scrollHeight; clearLogBadge(); }
+function scrollBottom() { const el = $("#chat"); if (el) el.scrollTop = el.scrollHeight; clearChatBadge(); }
 function toast(txt) { const t = $("#toast"); t.textContent = txt; t.classList.add("show"); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove("show"), 2200); }
 
 function tryNotify(msg) {
