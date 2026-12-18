@@ -76,6 +76,8 @@ input, select { font-family: inherit; }
 .view-head .back-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.6); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
 .view-head .back-btn:active { background: rgba(255,255,255,0.9); }
 .view-head .vtitle { font-size: 16px; font-weight: 600; color: #8b2a4a; flex: 1; }
+.view-head .head-add { font-size: 13px; color: #c56986; background: rgba(255,255,255,0.6); border-radius: 14px; padding: 6px 10px; flex-shrink: 0; }
+.view-head .head-add:active { background: rgba(255,255,255,0.9); }
 .view-body { flex: 1; overflow-y: auto; min-height: 0; }
 
 #love-bar { flex-shrink: 0; padding: 8px 16px; text-align: center; background: linear-gradient(90deg, #ffd9e7, #ffc5db); color: #8b2a4a; font-size: 13px; font-weight: 600; letter-spacing: 0.3px; }
@@ -160,6 +162,15 @@ input, select { font-family: inherit; }
 .anniv-card .cap { font-size: 12px; color: #c56986; margin-top: 4px; }
 .milestone-list { display: flex; flex-direction: column; gap: 8px; }
 .milestone-item { background: #fff; border: 1px solid #ffe4ee; border-radius: 12px; padding: 10px 14px; font-size: 13px; color: #8b2a4a; display: flex; justify-content: space-between; }
+.custom-anniv-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.custom-anniv-item { background: #fff; border: 1px solid #ffe4ee; border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; }
+.custom-anniv-item .ca-name { font-size: 13px; color: #8b2a4a; font-weight: 600; }
+.custom-anniv-item .ca-sub { font-size: 11px; color: #c56986; margin-top: 2px; }
+.custom-anniv-item .ca-del { font-size: 12px; color: #c56986; padding: 4px 8px; flex-shrink: 0; }
+.diary-entry { background: #fff; border: 1px solid #ffe4ee; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+.diary-entry .de-head { display: flex; justify-content: space-between; font-size: 11px; color: #c56986; margin-bottom: 6px; }
+.diary-entry .de-who { font-weight: 600; color: #ff3d7f; }
+.diary-entry .de-text { font-size: 14px; color: #5a3040; line-height: 1.6; white-space: pre-wrap; }
 
 .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; z-index: 100; }
 .modal-mask.active { display: flex; }
@@ -171,6 +182,8 @@ input, select { font-family: inherit; }
 #voice-modal .voice-item { padding: 14px 10px; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 13px; color: #8b2a4a; display: flex; align-items: center; gap: 8px; }
 #voice-modal .voice-item:active { background: #ffeef5; }
 #voice-modal .close { width: 100%; margin-top: 16px; padding: 14px; background: transparent; color: #c56986; font-size: 14px; }
+#about-modal .about-body { font-size: 13px; color: #8b2a4a; line-height: 1.8; text-align: center; padding: 6px 0 4px; }
+#about-modal .about-ver { color: #c56986; font-size: 12px; margin-top: 8px; }
 
 /* ===== 设置(视图,不再是弹窗) ===== */
 #view-settings .view-body { padding: 18px; }
@@ -183,6 +196,7 @@ input, select { font-family: inherit; }
 .set-row { padding: 12px 0; border-bottom: 1px solid #ffe4ee; display: flex; justify-content: space-between; align-items: center; }
 .set-row .label { font-size: 14px; color: #8b2a4a; }
 .set-row .val { font-size: 13px; color: #c56986; }
+.set-row .val.clickable { cursor: pointer; text-decoration: underline; }
 button.danger { width: 100%; margin-top: 10px; padding: 12px; color: #c56986; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 14px; }
 #view-settings .view-body > button:not(.danger) { width: 100%; margin-top: 10px; padding: 12px; color: #8b2a4a; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 14px; font-weight: 600; }
 button.danger:active { background: #ffeef5; }
@@ -316,15 +330,15 @@ button.danger:active { background: #ffeef5; }
 
   <!-- 日记 -->
   <div id="view-diary" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">📖 日记</span></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">📖 日记</span><button class="head-add" onclick="addDiaryEntry()">✏️ 写</button></div>
     <div class="view-body diary-body" id="diary-body">
-      <div class="diary-empty">时间轴正在制作中~<br>以后每天的回忆会攒在这里 💗</div>
+      <div class="diary-empty">还没有日记~<br>点右上角"写"记下今天 💗</div>
     </div>
   </div>
 
   <!-- 纪念日 -->
   <div id="view-anniversary" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💝 纪念日</span></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💝 纪念日</span><button class="head-add" onclick="addCustomAnniv()">➕ 加</button></div>
     <div class="view-body anniv-body" id="anniv-body"></div>
   </div>
 
@@ -357,7 +371,9 @@ button.danger:active { background: #ffeef5; }
       <div class="set-row"><span class="label">对方</span><span class="val" id="s-peerid">-</span></div>
       <div class="set-row"><span class="label">连接状态</span><span class="val" id="s-conn">-</span></div>
       <div class="set-row"><span class="label">位置共享</span><span class="val" id="s-loc">关</span></div>
+      <div class="set-row"><span class="label">消息通知</span><span class="val clickable" id="s-notif" onclick="toggleNotifPref()">开</span></div>
       <button onclick="exportChatHistory()">📥 导出聊天记录</button>
+      <button onclick="openAboutModal()">ℹ️ 关于小宸</button>
       <button class="danger" onclick="clearAvatars()">🗑 重置头像为默认</button>
       <button class="danger" onclick="clearLocalCache()">🗑 清本地消息缓存</button>
       <button class="danger" onclick="logout()">🚪 退出登录</button>
@@ -370,6 +386,19 @@ button.danger:active { background: #ffeef5; }
 <div id="msg-menu">
   <button onclick="copyActiveMsg()">📋 复制</button>
   <button onclick="quoteActiveMsg()">↩ 引用</button>
+</div>
+
+<!-- 关于 -->
+<div id="about-modal" class="modal-mask">
+  <div class="sheet">
+    <h3>💗 关于小宸</h3>
+    <div class="about-body">
+      <p>小宸 · 为刘燕玲(小玲)定制</p>
+      <p>郎宸的爱意,从2026年7月31号开始,还在继续加码。</p>
+      <p class="about-ver">当前版本:<span id="about-ver">-</span></p>
+    </div>
+    <button class="close" onclick="closeAboutModal()">关闭</button>
+  </div>
 </div>
 
 <!-- 语音 -->
@@ -432,8 +461,9 @@ function showView(name) {
   chat_view_active = (name === "chat");
   if (name === "chat") { setTimeout(scrollBottom, 30); sendReadReceipt(); }
   if (name === "settings") openSettingsView();
-  if (name === "anniversary") renderAnniversaryView();
+  if (name === "anniversary") syncCustomAnnivsFromServer().then(renderAnniversaryView);
   if (name === "location") initLocationView();
+  if (name === "diary") loadDiaryView();
 }
 
 function sendReadReceipt() { ws_send({type: "read_receipt", to: cfg.peer_id, upto: Date.now()/1000}); }
@@ -540,7 +570,106 @@ function renderAnniversaryView() {
       <div class="cap">天后就是 ${nm.label} 啦</div>
     </div>
     ${reached.length ? `<div class="milestone-list">${reached.map(r => `<div class="milestone-item"><span>${r}</span><span>✓ 已达成</span></div>`).join("")}</div>` : `<div class="anniv-note">还没到第一个 100 天,再等等~</div>`}
+    ${renderCustomAnnivList()}
   `;
+}
+
+// ===== 自定义纪念日(双方实时同步,存本地) =====
+function loadCustomAnnivs() { try { return JSON.parse(localStorage.getItem("xiaochen_custom_annivs") || "[]"); } catch(e) { return []; } }
+function saveCustomAnnivs(list) { localStorage.setItem("xiaochen_custom_annivs", JSON.stringify(list)); }
+
+async function syncCustomAnnivsFromServer() {
+  try {
+    const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=500`;
+    const r = await fetch(url); const arr = await r.json();
+    const events = arr.filter(m => m.type === "anniv_add" || m.type === "anniv_del").sort((a, b) => a.ts - b.ts);
+    const map = {};
+    events.forEach(m => {
+      const p = m.payload || {};
+      if (m.type === "anniv_add" && p.id) map[p.id] = { id: p.id, name: p.name, date: p.date };
+      else if (m.type === "anniv_del" && p.id) delete map[p.id];
+    });
+    saveCustomAnnivs(Object.values(map));
+  } catch (e) { /* 拉不到就先用本地缓存的 */ }
+}
+
+function daysUntilAnniv(dateStr) {
+  const d = new Date(dateStr + "T00:00:00");
+  if (isNaN(d.getTime())) return null;
+  const now = new Date();
+  const nowMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let next = new Date(now.getFullYear(), d.getMonth(), d.getDate());
+  if (next < nowMid) next = new Date(now.getFullYear() + 1, d.getMonth(), d.getDate());
+  return Math.round((next - nowMid) / 86400000);
+}
+
+function renderCustomAnnivList() {
+  const list = loadCustomAnnivs().slice().sort((a, b) => (daysUntilAnniv(a.date) ?? 9999) - (daysUntilAnniv(b.date) ?? 9999));
+  if (!list.length) return `<div class="anniv-note">还没有自定义纪念日,点右上角"加"添加~</div>`;
+  return `<div class="custom-anniv-list">${list.map(a => {
+    const left = daysUntilAnniv(a.date);
+    const sub = left === 0 ? "就是今天!🎉" : (left === null ? a.date : `还有 ${left} 天`);
+    return `<div class="custom-anniv-item"><div><div class="ca-name">${(a.name||"").replace(/</g,"&lt;")}</div><div class="ca-sub">${sub} · ${a.date}</div></div><button class="ca-del" onclick="delCustomAnniv('${a.id}')">🗑</button></div>`;
+  }).join("")}</div>`;
+}
+
+function addCustomAnniv() {
+  const name = prompt("纪念日叫什么(比如:她的生日)?");
+  if (!name || !name.trim()) return;
+  const date = prompt("日期是哪天?格式 YYYY-MM-DD,比如 2026-03-15");
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date.trim())) { toast("日期格式不对,要像 2026-03-15 这样"); return; }
+  const item = { id: "a" + Date.now(), name: name.trim(), date: date.trim() };
+  const list = loadCustomAnnivs(); list.push(item); saveCustomAnnivs(list);
+  ws_send({type: "anniv_add", to: "*", id: item.id, name: item.name, date: item.date});
+  renderAnniversaryView(); toast("加上了 💗");
+}
+
+function delCustomAnniv(id) {
+  if (!confirm("删掉这个纪念日?")) return;
+  const list = loadCustomAnnivs().filter(a => a.id !== id); saveCustomAnnivs(list);
+  ws_send({type: "anniv_del", to: "*", id});
+  renderAnniversaryView();
+}
+
+// ===== 日记时间轴 =====
+async function loadDiaryView() {
+  $("#diary-body").innerHTML = `<div class="diary-empty">加载中...</div>`;
+  try {
+    const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=500`;
+    const r = await fetch(url); const arr = await r.json();
+    const entries = arr.filter(m => m.type === "diary_entry");
+    renderDiaryEntries(entries);
+  } catch (e) { $("#diary-body").innerHTML = `<div class="diary-empty">加载失败~</div>`; }
+}
+
+function renderDiaryEntries(entries) {
+  if (!entries.length) { $("#diary-body").innerHTML = `<div class="diary-empty">还没有日记~<br>点右上角"写"记下今天 💗</div>`; return; }
+  entries.sort((a, b) => b.ts - a.ts);
+  $("#diary-body").innerHTML = entries.map(diaryEntryHtml).join("");
+}
+
+function diaryEntryHtml(m) {
+  const myName = cfg.my_id === "xiaoling" ? "小玲" : "郎宸";
+  const who = m.sender === cfg.my_id ? myName : cfg.peer_name;
+  const d = new Date(m.ts * 1000);
+  const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  const text = ((m.payload || {}).text || "").replace(/</g, "&lt;");
+  return `<div class="diary-entry"><div class="de-head"><span class="de-who">${who}</span><span>${dateStr}</span></div><div class="de-text">${text}</div></div>`;
+}
+
+function addDiaryEntry() {
+  const text = prompt("今天想记点什么?");
+  if (!text || !text.trim()) return;
+  const msg = {type: "diary_entry", to: "*", text: text.trim()};
+  if (ws_send(msg)) {
+    const el = $("#diary-body");
+    if (el && !el.querySelector(".diary-empty")) {
+      el.insertAdjacentHTML("afterbegin", diaryEntryHtml({sender: cfg.my_id, ts: Date.now()/1000, payload: msg}));
+    } else {
+      renderDiaryEntries([{sender: cfg.my_id, ts: Date.now()/1000, payload: msg}]);
+    }
+    toast("记下啦 💗");
+  } else toast("没连上,等会儿再记");
 }
 
 function applyAvatars() {
@@ -829,6 +958,24 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id && msg.vmid) { played_voice_ids.add(msg.vmid); updateReadStatuses(); }
   } else if (t === "image_opened") {
     if (msg.from === cfg.peer_id && msg.imid) { opened_image_ids.add(msg.imid); updateReadStatuses(); }
+  } else if (t === "anniv_add") {
+    if (msg.id) {
+      const list = loadCustomAnnivs();
+      if (!list.find(a => a.id === msg.id)) { list.push({id: msg.id, name: msg.name, date: msg.date}); saveCustomAnnivs(list); }
+      if ($("#view-anniversary").classList.contains("active")) renderAnniversaryView();
+      toast(cfg.peer_name + " 加了个纪念日 💝");
+    }
+  } else if (t === "anniv_del") {
+    if (msg.id) {
+      saveCustomAnnivs(loadCustomAnnivs().filter(a => a.id !== msg.id));
+      if ($("#view-anniversary").classList.contains("active")) renderAnniversaryView();
+    }
+  } else if (t === "diary_entry") {
+    if ($("#view-diary").classList.contains("active")) {
+      const empty = document.querySelector("#diary-body .diary-empty"); if (empty) empty.remove();
+      $("#diary-body").insertAdjacentHTML("afterbegin", diaryEntryHtml({sender: msg.from, ts: msg.ts, payload: msg}));
+    }
+    toast(cfg.peer_name + " 写了新日记 📖");
   } else if (t === "pong") {
   } else if (msg.from && msg.from !== cfg.my_id) {
     renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
@@ -1111,6 +1258,7 @@ function toast(txt) { const t = $("#toast"); t.textContent = txt; t.classList.ad
 
 function tryNotify(msg) {
   if (!("Notification" in window)) return;
+  if (!isNotifEnabled()) return;
   if (document.hasFocus()) return;
   if (Notification.permission !== "granted") return;
   const type = msg.type; let body = "";
@@ -1128,10 +1276,26 @@ function openSettingsView() {
   $("#s-myid").textContent = cfg.me_name + " (" + cfg.my_id + ")";
   $("#s-peerid").textContent = cfg.peer_name + " (" + cfg.peer_id + ")";
   $("#s-loc").textContent = location_sharing ? "开" : "关";
+  $("#s-notif").textContent = isNotifEnabled() ? "开" : "关";
   applyAvatars();
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
 }
 function clearLocalCache() { if (confirm("清空本地消息缓存?")) { $("#chat").innerHTML = ""; toast("已清"); loadHistory(); } }
+
+// ===== 通知偏好 =====
+function isNotifEnabled() { return localStorage.getItem("xiaochen_notif_enabled") !== "0"; }
+function toggleNotifPref() {
+  const next = !isNotifEnabled();
+  localStorage.setItem("xiaochen_notif_enabled", next ? "1" : "0");
+  $("#s-notif").textContent = next ? "开" : "关";
+  if (next && "Notification" in window && Notification.permission === "default") Notification.requestPermission();
+  toast(next ? "消息通知已开启" : "消息通知已关闭");
+}
+
+// ===== 关于 =====
+const PWA_VERSION = "1.4.0";
+function openAboutModal() { $("#about-ver").textContent = PWA_VERSION; $("#about-modal").classList.add("active"); }
+function closeAboutModal() { $("#about-modal").classList.remove("active"); }
 
 // ===== 导出聊天记录(存到手机本地,就算app闪退聊天记录也还在) =====
 async function exportChatHistory() {
