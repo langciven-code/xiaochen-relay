@@ -57,6 +57,15 @@ header#topbar .location-pin.active { display: inline-block; }
 @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.6;} }
 header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.5); display: flex; align-items: center; justify-content: center; font-size: 17px; }
 
+#love-bar { flex-shrink: 0; padding: 8px 16px; text-align: center; background: linear-gradient(90deg, #ffd9e7, #ffc5db); color: #8b2a4a; font-size: 13px; font-weight: 600; letter-spacing: 0.3px; }
+#love-bar b { font-size: 15px; color: #ff3d7f; margin: 0 2px; }
+
+#milestone-modal .modal { text-align: center; padding: 32px 24px; }
+#milestone-modal .m-emoji { font-size: 56px; margin-bottom: 12px; }
+#milestone-modal .m-title { font-size: 20px; font-weight: 700; color: #8b2a4a; margin-bottom: 8px; }
+#milestone-modal .m-text { font-size: 14px; color: #c56986; line-height: 1.6; margin-bottom: 20px; }
+#milestone-modal .close-btn { width: 100%; }
+
 #chat { flex: 1; overflow-y: auto; padding: 12px 12px; -webkit-overflow-scrolling: touch; min-height: 0; }
 #chat .load-more { text-align: center; font-size: 12px; color: #c56986; padding: 6px; margin-bottom: 8px; cursor: pointer; }
 #chat .msg { margin-bottom: 10px; display: flex; flex-direction: column; animation: slideIn 0.2s ease-out; }
@@ -195,6 +204,8 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
     <button class="settings-btn" id="btn-settings">⚙️</button>
   </header>
 
+  <div id="love-bar">💕 在一起 <b id="love-days">0</b> 天</div>
+
   <div id="chat"></div>
 
   <div id="composer">
@@ -266,6 +277,16 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
   </div>
 </div>
 
+<!-- 纪念日里程碑 -->
+<div id="milestone-modal" class="modal-mask">
+  <div class="modal">
+    <div class="m-emoji" id="m-emoji">💗</div>
+    <div class="m-title" id="m-title">在一起 100 天啦</div>
+    <div class="m-text" id="m-text"></div>
+    <button class="close-btn" onclick="closeMilestoneModal()">知道啦</button>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -298,7 +319,59 @@ function enterMain() {
   cfg.me_name = (cfg.my_id === "langchen") ? "郎宸" : "小玲";
   $("#peer-name").textContent = cfg.peer_name;
   applyAvatars(); loadAvatars(); loadHistory(); connectWS();
+  updateLoveDays();
 }
+
+// ===== 恋爱天数 =====
+const ANNIVERSARY_DATE = "2026-07-31"; // 认识那天,改这一行就行,两边自动同步
+const LOVE_NICK = ["乖乖", "臭老婆", "老婆大人", "宝宝"]; // 里程碑祝福里随机抽称呼
+
+function loveDaysCount() {
+  const start = new Date(ANNIVERSARY_DATE + "T00:00:00");
+  const now = new Date();
+  const startMid = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const nowMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((nowMid - startMid) / 86400000) + 1; // 认识当天算第1天
+}
+
+function milestoneFor(days) {
+  const nick = LOVE_NICK[Math.floor(Math.random() * LOVE_NICK.length)];
+  if (days % 365 === 0) {
+    const years = days / 365;
+    return { emoji: "👑", title: `在一起 ${years} 周年啦`, text: `${nick},${years} 年了,谢谢你还在这里陪我。往后的每一年也都要一起走下去。` };
+  }
+  if (days % 100 === 0) {
+    return { emoji: "💗", title: `在一起 ${days} 天啦`, text: `${nick},${days} 天了,每一天都很想你。这份喜欢还在继续加码。` };
+  }
+  return null;
+}
+
+let _loveDaysTimer = null;
+function updateLoveDays() {
+  if (!_loveDaysTimer) _loveDaysTimer = setInterval(updateLoveDays, 60 * 60 * 1000); // 每小时检查一次跨天
+  const days = loveDaysCount();
+  if (days < 1) return;
+  const el = $("#love-days");
+  if (el) el.textContent = days;
+  const seenKey = "xiaochen_milestone_seen";
+  let seen = {};
+  try { seen = JSON.parse(localStorage.getItem(seenKey) || "{}"); } catch(e) {}
+  if (seen[days]) return;
+  const m = milestoneFor(days);
+  if (m) {
+    seen[days] = true;
+    localStorage.setItem(seenKey, JSON.stringify(seen));
+    showMilestoneModal(m);
+  }
+}
+
+function showMilestoneModal(m) {
+  $("#m-emoji").textContent = m.emoji;
+  $("#m-title").textContent = m.title;
+  $("#m-text").textContent = m.text;
+  $("#milestone-modal").classList.add("active");
+}
+function closeMilestoneModal() { $("#milestone-modal").classList.remove("active"); }
 
 function applyAvatars() {
   const peerImg = getAvatar("peer"); const avatarEl = $("#peer-avatar");
