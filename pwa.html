@@ -11,6 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxOTIgMTkyJz48cmVjdCB3aWR0aD0nMTkyJyBoZWlnaHQ9JzE5Micgcng9JzQwJyBmaWxsPScjZmY2YWIwJy8+PHRleHQgeD0nOTYnIHk9JzEyNScgZm9udC1zaXplPSc5MCcgdGV4dC1hbmNob3I9J21pZGRsZScgZmlsbD0nI2ZmZic+8J+QlTwvdGV4dD48L3N2Zz4=">
 <link rel="manifest" href="data:application/json,%7B%22name%22%3A%22%E5%B0%8F%E5%AE%B8%22%2C%22short_name%22%3A%22%E5%B0%8F%E5%AE%B8%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffeef5%22%2C%22theme_color%22%3A%22%23ff6ab0%22%2C%22orientation%22%3A%22portrait%22%2C%22start_url%22%3A%22%2Fapp%22%7D">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #ffeef5; color: #8b2a4a; overflow: hidden; }
@@ -41,16 +42,19 @@ header#topbar {
   flex-shrink: 0;
 }
 header#topbar .peer { display: flex; align-items: center; gap: 10px; }
-header#topbar .avatar {
-  width: 40px; height: 40px; border-radius: 50%;
-  background: #ffb7ce; display: flex; align-items: center; justify-content: center;
-  font-size: 22px; overflow: hidden;
-}
+header#topbar .avatar { width: 40px; height: 40px; border-radius: 50%; background: #ffb7ce; display: flex; align-items: center; justify-content: center; font-size: 22px; overflow: hidden; }
 header#topbar .avatar img { width: 100%; height: 100%; object-fit: cover; }
 header#topbar .peer-info .name { font-size: 16px; font-weight: 600; color: #8b2a4a; line-height: 1.1; }
 header#topbar .peer-info .status { font-size: 11px; color: #c56986; margin-top: 2px; display: flex; align-items: center; gap: 4px; }
 header#topbar .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ccc; }
 header#topbar .dot.online { background: #4ab863; box-shadow: 0 0 0 2px rgba(74,184,99,0.3); }
+header#topbar .location-pin {
+  display: none; font-size: 14px; margin-left: 4px; cursor: pointer;
+  background: #ff6ab0; color: #fff; padding: 2px 8px; border-radius: 10px;
+  font-weight: 500; animation: pulse 2s infinite;
+}
+header#topbar .location-pin.active { display: inline-block; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.6;} }
 header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.5); display: flex; align-items: center; justify-content: center; font-size: 17px; }
 
 #chat { flex: 1; overflow-y: auto; padding: 12px 12px; -webkit-overflow-scrolling: touch; min-height: 0; }
@@ -67,14 +71,7 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
 #chat .sys { text-align: center; font-size: 11px; color: #c56986; padding: 6px 12px; margin: 10px auto; background: rgba(255,255,255,0.5); border-radius: 10px; display: inline-block; }
 #chat .sys-wrap { text-align: center; }
 
-#composer {
-  background: #fff5f8;
-  border-top: 1px solid #ffc5db;
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-  flex-shrink: 0;
-  display: flex; flex-direction: column; gap: 6px;
-  max-height: 55vh; overflow-y: auto;
-}
+#composer { background: #fff5f8; border-top: 1px solid #ffc5db; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
 .input-row { display: flex; gap: 8px; align-items: center; flex-shrink: 0; order: 10; }
 .input-row input { flex: 1; padding: 10px 14px; font-size: 15px; border: 1.5px solid #ffc5db; border-radius: 20px; background: #fff; color: #8b2a4a; outline: none; min-height: 40px; }
 .input-row input:focus { border-color: #ff6ab0; }
@@ -89,10 +86,11 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
 .action-btn.pink:active { background: #e84d9a; }
 .action-btn.light-pink { background: #ffd9e7; border-color: #ffb7ce; }
 
-.mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; order: 2; }
-.mood-btn { padding: 8px 2px; font-size: 10px; background: #fff; border: 1px solid #ffc5db; border-radius: 10px; color: #c56986; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; }
+.mood-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; order: 2; }
+.mood-btn { padding: 8px 2px; font-size: 9px; background: #fff; border: 1px solid #ffc5db; border-radius: 10px; color: #c56986; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; }
 .mood-btn:active { background: #ffeef5; }
 .mood-btn .emoji { font-size: 16px; }
+.mood-btn.loc-on { background: #ff6ab0; color: #fff; border-color: #ff6ab0; }
 
 .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; z-index: 100; }
 .modal-mask.active { display: flex; }
@@ -121,10 +119,22 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
 #settings-modal button.danger:active { background: #ffeef5; }
 #settings-modal button.close-btn { width: 100%; margin-top: 8px; padding: 12px; color: #8b2a4a; background: #ff6ab0; color: #fff; border-radius: 12px; font-size: 14px; }
 
+/* 位置地图弹窗 */
+#map-modal { align-items: center; justify-content: center; padding: 10px; }
+#map-modal .modal { background: #fff5f8; border-radius: 20px; width: 100%; max-width: 420px; overflow: hidden; display: flex; flex-direction: column; max-height: 90vh; }
+#map-modal .head { padding: 14px 16px; background: #ffd9e7; display: flex; justify-content: space-between; align-items: center; }
+#map-modal .head h3 { font-size: 16px; color: #8b2a4a; }
+#map-modal .head .x { font-size: 20px; color: #c56986; width: 32px; text-align: center; }
+#map-modal #map { height: 360px; width: 100%; background: #e0e0e0; }
+#map-modal .info { padding: 14px 16px; }
+#map-modal .info .distance { text-align: center; font-size: 18px; color: #8b2a4a; font-weight: 600; margin-bottom: 8px; }
+#map-modal .info .distance .em { color: #ff6ab0; }
+#map-modal .info .status-row { display: flex; justify-content: space-around; font-size: 12px; color: #c56986; margin-top: 8px; }
+#map-modal .info .status-row .s { text-align: center; flex: 1; }
+#map-modal .info .status-row .s .name { font-weight: 600; color: #8b2a4a; }
+
 #toast { position: fixed; top: calc(60px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%) translateY(-20px); background: #ff6ab0; color: #fff; padding: 10px 20px; border-radius: 14px; font-size: 13px; opacity: 0; transition: all 0.3s; z-index: 200; pointer-events: none; max-width: 90%; text-align: center; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-/* 像素小宸 SVG */
 .pixel-dog { image-rendering: pixelated; image-rendering: crisp-edges; }
 </style>
 </head>
@@ -175,7 +185,11 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
       <div class="avatar" id="peer-avatar">🐕</div>
       <div class="peer-info">
         <div class="name" id="peer-name">对方</div>
-        <div class="status"><span class="dot" id="peer-dot"></span><span id="peer-status">离线</span></div>
+        <div class="status">
+          <span class="dot" id="peer-dot"></span>
+          <span id="peer-status">离线</span>
+          <span class="location-pin" id="loc-pin" onclick="openMapModal()">📍</span>
+        </div>
       </div>
     </div>
     <button class="settings-btn" id="btn-settings">⚙️</button>
@@ -196,6 +210,7 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
       <button class="mood-btn" id="btn-apology"><span class="emoji">🫶</span>道歉</button>
       <button class="mood-btn" data-trigger="pat"><span class="emoji">🤏</span>摸头</button>
       <button class="mood-btn" id="btn-voice"><span class="emoji">🎤</span>语音</button>
+      <button class="mood-btn" id="btn-location"><span class="emoji">📍</span>位置</button>
     </div>
     <div class="input-row">
       <input id="text-input" placeholder="悄悄话..." maxlength="500">
@@ -204,6 +219,7 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
   </div>
 </div>
 
+<!-- 语音 -->
 <div id="voice-modal" class="modal-mask">
   <div class="sheet">
     <h3>🎤 选一段发给 TA</h3>
@@ -212,25 +228,19 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
   </div>
 </div>
 
+<!-- 设置 -->
 <div id="settings-modal" class="modal-mask">
   <div class="modal">
     <h3>⚙️ 设置</h3>
     <div class="avatar-row">
-      <div class="a-box">
-        <div class="a-img" id="my-avatar-preview" onclick="changeAvatar('me')">🐕</div>
-        <div class="a-label">我的头像</div>
-        <div class="a-label" style="font-size:10px;margin-top:2px;">点击换</div>
-      </div>
-      <div class="a-box">
-        <div class="a-img" id="peer-avatar-preview" onclick="changeAvatar('peer')">🐕</div>
-        <div class="a-label">TA 的头像</div>
-        <div class="a-label" style="font-size:10px;margin-top:2px;">点击换</div>
-      </div>
+      <div class="a-box"><div class="a-img" id="my-avatar-preview" onclick="changeAvatar('me')">🐕</div><div class="a-label">我的头像</div><div class="a-label" style="font-size:10px;margin-top:2px;">点击换</div></div>
+      <div class="a-box"><div class="a-img" id="peer-avatar-preview" onclick="changeAvatar('peer')">🐕</div><div class="a-label">TA 的头像</div><div class="a-label" style="font-size:10px;margin-top:2px;">点击换</div></div>
     </div>
     <input type="file" id="avatar-file" accept="image/*" style="display:none;">
     <div class="row"><span class="label">我的身份</span><span class="val" id="s-myid">-</span></div>
     <div class="row"><span class="label">对方</span><span class="val" id="s-peerid">-</span></div>
     <div class="row"><span class="label">连接状态</span><span class="val" id="s-conn">-</span></div>
+    <div class="row"><span class="label">位置共享</span><span class="val" id="s-loc">关</span></div>
     <button class="danger" onclick="clearAvatars()">🗑 重置头像为默认</button>
     <button class="danger" onclick="clearLocalCache()">🗑 清本地消息缓存</button>
     <button class="danger" onclick="logout()">🚪 退出登录</button>
@@ -238,13 +248,39 @@ header#topbar .settings-btn { width: 34px; height: 34px; border-radius: 50%; bac
   </div>
 </div>
 
+<!-- 地图弹窗 -->
+<div id="map-modal" class="modal-mask">
+  <div class="modal">
+    <div class="head">
+      <h3>📍 我们在哪里</h3>
+      <button class="x" onclick="closeMapModal()">✕</button>
+    </div>
+    <div id="map"></div>
+    <div class="info">
+      <div class="distance" id="distance-text">计算距离中...</div>
+      <div class="status-row">
+        <div class="s"><div class="name" id="map-me-name">我</div><div id="map-me-status">-</div></div>
+        <div class="s"><div class="name" id="map-peer-name">TA</div><div id="map-peer-status">-</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const VOICE_MAP = { 1:"宝宝", 2:"乖乖", 3:"老婆", 4:"小玲", 5:"想你了", 6:"我爱你", 7:"亲一个 mua", 8:"早安安", 9:"晚安安", 10:"吃饭了没", 11:"累了就歇歇", 12:"别熬夜", 13:"我在呢", 14:"别生气", 15:"有我在呢", 16:"过来抱抱", 17:"乖别哭", 18:"生日快乐我爱你", 19:"认识你是我最幸运的事", 20:"永远在一起" };
 
 let ws = null, cfg = null, peer_online = false, oldest_ts = null;
 let avatar_target = null;
+let location_sharing = false;
+let watch_id = null;
+let my_location = null;   // {lat, lng, acc, ts}
+let peer_location = null;
+let peer_sharing = false;
+let map = null, my_marker = null, peer_marker = null, line_marker = null;
+
 const $ = s => document.querySelector(s);
 
 function boot() { cfg = loadCfg(); if (cfg && cfg.room && cfg.secret && cfg.my_id) enterMain(); else showLogin(); bindUI(); }
@@ -265,12 +301,9 @@ function enterMain() {
 }
 
 function applyAvatars() {
-  const peerImg = getAvatar("peer");
-  const avatarEl = $("#peer-avatar");
-  if (peerImg) { avatarEl.innerHTML = `<img src="${peerImg}" alt="peer">`; }
-  else { avatarEl.textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺"; }
-  const myImg = getAvatar("me");
-  const myPrev = $("#my-avatar-preview");
+  const peerImg = getAvatar("peer"); const avatarEl = $("#peer-avatar");
+  if (peerImg) { avatarEl.innerHTML = `<img src="${peerImg}" alt="peer">`; } else { avatarEl.textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺"; }
+  const myImg = getAvatar("me"); const myPrev = $("#my-avatar-preview");
   if (myPrev) { if (myImg) myPrev.innerHTML = `<img src="${myImg}" alt="me">`; else myPrev.textContent = cfg.my_id === "langchen" ? "🐺" : "🌸"; }
   const peerPrev = $("#peer-avatar-preview");
   if (peerPrev) { if (peerImg) peerPrev.innerHTML = `<img src="${peerImg}" alt="peer">`; else peerPrev.textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺"; }
@@ -278,8 +311,7 @@ function applyAvatars() {
 
 function bindUI() {
   $("#btn-login").onclick = () => {
-    const my_id = $("#in-myid").value;
-    const secret = $("#in-secret").value.trim();
+    const my_id = $("#in-myid").value; const secret = $("#in-secret").value.trim();
     const room = $("#in-room").value.trim() || "langchen_xiaoling_2026";
     if (!secret) { toast("秘钥不能空"); return; }
     cfg = { my_id, secret, room }; saveCfg(cfg); enterMain();
@@ -292,6 +324,7 @@ function bindUI() {
   $("#btn-apology").onclick = sendApology;
   $("#btn-voice").onclick = openVoiceModal;
   $("#btn-settings").onclick = openSettings;
+  $("#btn-location").onclick = toggleLocationSharing;
   $("#avatar-file").onchange = onAvatarFile;
   const vg = $("#voice-grid");
   Object.entries(VOICE_MAP).forEach(([id, name]) => {
@@ -301,6 +334,130 @@ function bindUI() {
     vg.appendChild(b);
   });
   $("#text-input").addEventListener("focus", () => setTimeout(scrollBottom, 300));
+}
+
+// ========== 位置共享 ==========
+function toggleLocationSharing() {
+  if (location_sharing) stopLocationSharing();
+  else startLocationSharing();
+}
+
+function startLocationSharing() {
+  if (!("geolocation" in navigator)) { toast("浏览器不支持定位"); return; }
+  if (!confirm("开位置共享吗?\n\n两边都开才能互相看到。\n你 TA 任一关闭都会断。\n每 2 分钟更新。")) return;
+  // 立刻取一次位置
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      location_sharing = true;
+      updateLocationBtnUI();
+      ws_send({type: "location_sharing_on"});
+      reportLocation(pos);
+      toast("位置共享已开 📍");
+      // 持续监听
+      watch_id = navigator.geolocation.watchPosition(
+        reportLocation,
+        err => { toast("定位失败: " + err.message); },
+        { enableHighAccuracy: true, maximumAge: 60000, timeout: 20000 }
+      );
+    },
+    err => {
+      let msg = "定位失败";
+      if (err.code === 1) msg = "没授权定位 — 浏览器设置里开权限";
+      else if (err.code === 2) msg = "找不到位置 — 确认 GPS 开着";
+      else if (err.code === 3) msg = "定位超时 — 换个开阔环境再试";
+      toast(msg);
+    },
+    { enableHighAccuracy: true, timeout: 20000 }
+  );
+}
+
+function stopLocationSharing() {
+  location_sharing = false;
+  if (watch_id !== null) { navigator.geolocation.clearWatch(watch_id); watch_id = null; }
+  my_location = null;
+  ws_send({type: "location_sharing_off"});
+  updateLocationBtnUI();
+  toast("位置共享已关");
+}
+
+function reportLocation(pos) {
+  my_location = {lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, ts: Date.now()/1000};
+  ws_send({type: "location_update", to: cfg.peer_id, lat: my_location.lat, lng: my_location.lng, acc: my_location.acc});
+  updateMapIfOpen();
+}
+
+function updateLocationBtnUI() {
+  const btn = $("#btn-location");
+  if (location_sharing) { btn.classList.add("loc-on"); btn.querySelector("span:last-child").textContent = "关位置"; }
+  else { btn.classList.remove("loc-on"); btn.querySelector("span:last-child").textContent = "位置"; }
+  const sEl = $("#s-loc"); if (sEl) sEl.textContent = location_sharing ? "开" : "关";
+  const pin = $("#loc-pin");
+  if (peer_sharing && location_sharing) pin.classList.add("active"); else pin.classList.remove("active");
+}
+
+// ========== 地图 ==========
+function openMapModal() {
+  $("#map-modal").classList.add("active");
+  $("#map-me-name").textContent = cfg.me_name;
+  $("#map-peer-name").textContent = cfg.peer_name;
+  setTimeout(() => {
+    if (!map) {
+      map = L.map("map", {attributionControl: false}).setView([35, 110], 4);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19}).addTo(map);
+    }
+    map.invalidateSize();
+    updateMapIfOpen();
+  }, 100);
+}
+
+function closeMapModal() { $("#map-modal").classList.remove("active"); }
+
+function updateMapIfOpen() {
+  if (!$("#map-modal").classList.contains("active") || !map) return;
+  // 清旧标记
+  if (my_marker) { map.removeLayer(my_marker); my_marker = null; }
+  if (peer_marker) { map.removeLayer(peer_marker); peer_marker = null; }
+  if (line_marker) { map.removeLayer(line_marker); line_marker = null; }
+
+  const bounds = [];
+  if (my_location) {
+    my_marker = L.marker([my_location.lat, my_location.lng], {
+      icon: L.divIcon({html: `<div style="background:#ff6ab0;width:36px;height:36px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">💗</div>`, iconSize: [36,36], className: ""}),
+    }).addTo(map).bindPopup(cfg.me_name);
+    bounds.push([my_location.lat, my_location.lng]);
+    $("#map-me-status").textContent = `${my_location.lat.toFixed(4)}, ${my_location.lng.toFixed(4)}`;
+  } else { $("#map-me-status").textContent = location_sharing ? "获取中..." : "未开启"; }
+
+  if (peer_location) {
+    peer_marker = L.marker([peer_location.lat, peer_location.lng], {
+      icon: L.divIcon({html: `<div style="background:#9d4bff;width:36px;height:36px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">🌸</div>`, iconSize: [36,36], className: ""}),
+    }).addTo(map).bindPopup(cfg.peer_name);
+    bounds.push([peer_location.lat, peer_location.lng]);
+    $("#map-peer-status").textContent = `${peer_location.lat.toFixed(4)}, ${peer_location.lng.toFixed(4)}`;
+  } else { $("#map-peer-status").textContent = peer_sharing ? "获取中..." : "未开启"; }
+
+  if (my_location && peer_location) {
+    line_marker = L.polyline([[my_location.lat, my_location.lng], [peer_location.lat, peer_location.lng]], {
+      color: "#ff6ab0", weight: 3, dashArray: "6,8"
+    }).addTo(map);
+    const km = haversine(my_location.lat, my_location.lng, peer_location.lat, peer_location.lng);
+    if (km < 1) $("#distance-text").innerHTML = `相距 <span class="em">${Math.round(km*1000)}</span> 米 💗`;
+    else $("#distance-text").innerHTML = `相距 <span class="em">${km.toFixed(1)}</span> 公里 💗`;
+  } else if (my_location || peer_location) {
+    $("#distance-text").textContent = "等对方也开位置共享~";
+  } else {
+    $("#distance-text").textContent = "两边都要开共享才能看到";
+  }
+
+  if (bounds.length === 1) map.setView(bounds[0], 13);
+  else if (bounds.length === 2) map.fitBounds(bounds, {padding: [40, 40], maxZoom: 13});
+}
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371, toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(a));
 }
 
 function changeAvatar(who) { avatar_target = who; $("#avatar-file").click(); }
@@ -328,9 +485,11 @@ async function loadHistory() {
   try {
     const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=100`;
     const r = await fetch(url); if (!r.ok) { renderSys("历史加载失败 — 秘钥可能不对"); return; }
-    const arr = await r.json(); arr.reverse();
-    arr.forEach(m => renderMsg(m));
-    if (arr.length > 0) { oldest_ts = arr[0].ts; const btn = document.createElement("div"); btn.className = "load-more"; btn.textContent = "↑ 看更早"; btn.onclick = loadMoreHistory; $("#chat").prepend(btn); }
+    const arr = await r.json(); arr.reverse(); arr.forEach(m => renderMsg(m));
+    if (arr.length > 0) {
+      oldest_ts = arr[0].ts;
+      const btn = document.createElement("div"); btn.className = "load-more"; btn.textContent = "↑ 看更早"; btn.onclick = loadMoreHistory; $("#chat").prepend(btn);
+    }
     scrollBottom();
   } catch(e) { renderSys("历史加载失败: " + e.message); }
 }
@@ -358,13 +517,40 @@ function connectWS() {
   ws.onerror = () => updateConn("连接出错");
 }
 
+function ws_send(msg) {
+  if (!ws || ws.readyState !== 1) return false;
+  try { ws.send(JSON.stringify(msg)); return true; } catch(e) { return false; }
+}
+
 function handleIncoming(msg) {
   const t = msg.type;
-  if (t === "hello_ack") { const peers = msg.peers || []; if (peers.includes(cfg.peer_id)) setPeerOnline(true); }
-  else if (t === "peer_online") { if (msg.from === cfg.peer_id) { setPeerOnline(true); toast(cfg.peer_name + " 上线啦 💗"); } }
-  else if (t === "peer_offline") { if (msg.from === cfg.peer_id) { setPeerOnline(false); toast(cfg.peer_name + " 下线了"); } }
-  else if (t === "pong") {}
-  else if (msg.from && msg.from !== cfg.my_id) { renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000}); scrollBottom(); tryNotify(msg); }
+  if (t === "hello_ack") {
+    const peers = msg.peers || [];
+    if (peers.includes(cfg.peer_id)) setPeerOnline(true);
+    const sharing = msg.sharing || {};
+    if (sharing[cfg.peer_id]) { peer_sharing = true; updateLocationBtnUI(); }
+  } else if (t === "peer_online") {
+    if (msg.from === cfg.peer_id) { setPeerOnline(true); toast(cfg.peer_name + " 上线啦 💗"); }
+  } else if (t === "peer_offline") {
+    if (msg.from === cfg.peer_id) { setPeerOnline(false); peer_sharing = false; peer_location = null; updateLocationBtnUI(); toast(cfg.peer_name + " 下线了"); }
+  } else if (t === "location_sharing_status") {
+    if (msg.from === cfg.peer_id) {
+      peer_sharing = !!msg.sharing;
+      if (!peer_sharing) peer_location = null;
+      updateLocationBtnUI(); updateMapIfOpen();
+      toast(peer_sharing ? cfg.peer_name + " 开了位置共享 📍" : cfg.peer_name + " 关了位置共享");
+    }
+  } else if (t === "location_update") {
+    if (msg.from === cfg.peer_id) {
+      peer_location = {lat: msg.lat, lng: msg.lng, acc: msg.acc, ts: msg.ts};
+      peer_sharing = true;
+      updateLocationBtnUI(); updateMapIfOpen();
+    }
+  } else if (t === "pong") {
+  } else if (msg.from && msg.from !== cfg.my_id) {
+    renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
+    scrollBottom(); tryNotify(msg);
+  }
 }
 
 function setPeerOnline(on) { peer_online = on; $("#peer-dot").classList.toggle("online", on); $("#peer-status").textContent = on ? "在线" : "离线"; }
@@ -377,14 +563,8 @@ function sendRaw(msg) {
   scrollBottom(); return true;
 }
 
-function sendCustom(type, extra) {
-  const msg = {type, to: cfg.peer_id, ...extra};
-  if (sendRaw(msg)) { if (type === "miss_you") toast("已发!💗"); else if (type === "voice_cmd") {} else toast("已发"); }
-}
-function sendTrigger(action) {
-  const msg = {type: "trigger", to: cfg.peer_id, action};
-  if (sendRaw(msg)) { const map = {hug:"🤗 抱抱", kiss:"💋 亲亲", dance:"💃 跳舞", pat:"🤏 摸头"}; toast("已发 " + (map[action] || action)); }
-}
+function sendCustom(type, extra) { const msg = {type, to: cfg.peer_id, ...extra}; if (sendRaw(msg)) { if (type === "miss_you") toast("已发!💗"); else if (type !== "voice_cmd") toast("已发"); } }
+function sendTrigger(action) { const msg = {type: "trigger", to: cfg.peer_id, action}; if (sendRaw(msg)) { const map = {hug:"🤗 抱抱", kiss:"💋 亲亲", dance:"💃 跳舞", pat:"🤏 摸头"}; toast("已发 " + (map[action] || action)); } }
 function sendMood(mood) { const msg = {type: "mood", to: cfg.peer_id, mood}; if (sendRaw(msg)) toast(mood === "angry" ? "已发 🫥" : "已发 🫂"); }
 function sendApology() {
   const defaults = ["宝宝对不起... 是我不好", "乖~ 郎宸错了,别生气了", "对不起对不起对不起", "我错了 别不要我"];
@@ -392,8 +572,7 @@ function sendApology() {
   if (text === null) return;
   const t = text.trim() || defaults[0];
   const vid = [14,16,17,7][Math.floor(Math.random()*4)];
-  const msg = {type: "apology", to: cfg.peer_id, text: t, voice_id: vid};
-  if (sendRaw(msg)) toast("道歉已发");
+  if (sendRaw({type: "apology", to: cfg.peer_id, text: t, voice_id: vid})) toast("道歉已发");
 }
 function sendText() {
   const txt = $("#text-input").value.trim(); if (!txt) return;
@@ -413,19 +592,16 @@ function renderMsg(m, prepend) {
     case "apology": emoji = "🫶"; label = (p.text || "对不起"); break;
     case "whisper": label = p.text || ""; break;
     case "voice_cmd": emoji = "🎤"; label = "发了语音:" + (VOICE_MAP[p.voice_id] || "一段"); break;
-    case "location_update": emoji = "📍"; label = "共享了位置"; break;
-    case "location_off": emoji = "📍"; label = "关闭位置共享"; break;
-    default: if (t && t !== "ping" && t !== "pong") label = t;
+    case "location_sharing_status": emoji = "📍"; label = p.sharing ? "开了位置共享" : "关了位置共享"; break;
+    default: if (t && t !== "ping" && t !== "pong" && t !== "location_update") label = t;
   }
   if (!label && !emoji) return null;
-  const div = document.createElement("div");
-  div.className = "msg " + (isMe ? "me" : "them");
+  const div = document.createElement("div"); div.className = "msg " + (isMe ? "me" : "them");
   const ts = new Date(m.ts * 1000);
   const timeStr = `${ts.getHours().toString().padStart(2,"0")}:${ts.getMinutes().toString().padStart(2,"0")}`;
   div.innerHTML = `<div class="ts">${timeStr}</div><div class="bubble"><span class="emoji">${emoji}</span><span class="text"></span></div>`;
   div.querySelector(".text").textContent = label;
-  if (prepend) return div;
-  $("#chat").appendChild(div); return div;
+  if (prepend) return div; $("#chat").appendChild(div); return div;
 }
 
 function renderSys(txt) { const w = document.createElement("div"); w.className = "sys-wrap"; const s = document.createElement("div"); s.className = "sys"; s.textContent = txt; w.appendChild(s); $("#chat").appendChild(w); }
@@ -450,13 +626,14 @@ function closeVoiceModal() { $("#voice-modal").classList.remove("active"); }
 function openSettings() {
   $("#s-myid").textContent = cfg.me_name + " (" + cfg.my_id + ")";
   $("#s-peerid").textContent = cfg.peer_name + " (" + cfg.peer_id + ")";
+  $("#s-loc").textContent = location_sharing ? "开" : "关";
   applyAvatars();
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
   $("#settings-modal").classList.add("active");
 }
 function closeSettings() { $("#settings-modal").classList.remove("active"); }
 function clearLocalCache() { if (confirm("清空本地消息缓存?")) { $("#chat").innerHTML = ""; toast("已清"); closeSettings(); loadHistory(); } }
-function logout() { if (confirm("退出登录?")) { localStorage.removeItem("xiaochen_cfg"); if (ws) ws.close(); location.reload(); } }
+function logout() { if (confirm("退出登录?")) { if (location_sharing) stopLocationSharing(); localStorage.removeItem("xiaochen_cfg"); if (ws) ws.close(); location.reload(); } }
 
 setInterval(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({type:"ping"})); }, 30000);
 setTimeout(() => { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); }, 3000);
