@@ -184,6 +184,7 @@ input, select { font-family: inherit; }
 .set-row .label { font-size: 14px; color: #8b2a4a; }
 .set-row .val { font-size: 13px; color: #c56986; }
 button.danger { width: 100%; margin-top: 10px; padding: 12px; color: #c56986; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 14px; }
+#view-settings .view-body > button:not(.danger) { width: 100%; margin-top: 10px; padding: 12px; color: #8b2a4a; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 14px; font-weight: 600; }
 button.danger:active { background: #ffeef5; }
 
 /* 位置地图弹窗 */
@@ -356,6 +357,7 @@ button.danger:active { background: #ffeef5; }
       <div class="set-row"><span class="label">对方</span><span class="val" id="s-peerid">-</span></div>
       <div class="set-row"><span class="label">连接状态</span><span class="val" id="s-conn">-</span></div>
       <div class="set-row"><span class="label">位置共享</span><span class="val" id="s-loc">关</span></div>
+      <button onclick="exportChatHistory()">📥 导出聊天记录</button>
       <button class="danger" onclick="clearAvatars()">🗑 重置头像为默认</button>
       <button class="danger" onclick="clearLocalCache()">🗑 清本地消息缓存</button>
       <button class="danger" onclick="logout()">🚪 退出登录</button>
@@ -1130,6 +1132,58 @@ function openSettingsView() {
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
 }
 function clearLocalCache() { if (confirm("清空本地消息缓存?")) { $("#chat").innerHTML = ""; toast("已清"); loadHistory(); } }
+
+// ===== 导出聊天记录(存到手机本地,就算app闪退聊天记录也还在) =====
+async function exportChatHistory() {
+  toast("正在导出,请稍等...");
+  let before = null, all = [];
+  try {
+    for (let i = 0; i < 50; i++) {  // 最多翻 50 页,1 万条封顶,够用了
+      const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=200` + (before ? `&before=${before}` : "");
+      const r = await fetch(url);
+      if (!r.ok) break;
+      const arr = await r.json();
+      if (!arr.length) break;
+      all = all.concat(arr);
+      before = arr[arr.length - 1].ts;
+      if (arr.length < 200) break;
+    }
+  } catch (e) { toast("导出失败: " + e.message); return; }
+  all.reverse();
+  const lines = all.map(textifyForExport).filter(Boolean);
+  if (!lines.length) { toast("没有聊天记录"); return; }
+  const text = lines.join("\n");
+  const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const d = new Date();
+  const fname = `小宸聊天记录_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}_${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}.txt`;
+  a.href = url; a.download = fname; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast(`已导出 ${lines.length} 条,存到手机下载文件夹里了`);
+}
+
+function textifyForExport(m) {
+  const myName = cfg.my_id === "xiaoling" ? "小玲" : "郎宸";
+  const sender = m.sender === cfg.my_id ? myName : cfg.peer_name;
+  const d = new Date(m.ts * 1000);
+  const timeStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  const p = m.payload || {};
+  let content = "";
+  switch (m.type) {
+    case "whisper": content = p.text || ""; break;
+    case "voice_msg": content = `[语音消息 ${Math.round(p.duration || 0)}秒]`; break;
+    case "image_msg": content = "[图片]"; break;
+    case "miss_you": content = "[想你]"; break;
+    case "mood": content = p.mood === "angry" ? "[生气了]" : "[原谅了]"; break;
+    case "apology": content = `[道歉] ${p.text || ""}`; break;
+    case "trigger": { const amap = {hug:"抱抱", kiss:"亲亲", dance:"跳舞", pat:"摸头", sulk:"闹脾气"}; content = `[${amap[p.action] || p.action}]`; break; }
+    case "voice_cmd": content = `[发了语音条] ${VOICE_MAP[p.voice_id] || ""}`; break;
+    default: return null;
+  }
+  if (!content) return null;
+  return `[${timeStr}] ${sender}: ${content}`;
+}
 function logout() { if (confirm("退出登录?")) { if (location_sharing) stopLocationSharing(true); localStorage.removeItem("xiaochen_cfg"); if (ws) ws.close(); location.reload(); } }
 
 setInterval(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({type:"ping"})); }, 30000);
