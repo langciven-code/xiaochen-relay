@@ -320,7 +320,7 @@ async def main():
     init_db()
     log.info(f"xiaochen-relay v3 on 0.0.0.0:{PORT}   pwa={PWA_PATH.exists()}")
     async with websockets.serve(handler, "0.0.0.0", PORT, process_request=process_request,
-                                 ping_interval=30, ping_timeout=60, max_size=2*1024*1024):
+                                 ping_interval=30, ping_timeout=60, max_size=8*1024*1024):
         await asyncio.Future()
 
 
