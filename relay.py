@@ -34,7 +34,7 @@ SHARING = defaultdict(dict)
 LAST_LOC = defaultdict(dict)
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
-                   "location_update"}  # location_update 不存历史(隐私,太频繁)
+                   "location_update", "avatar_update"}  # 这些不进消息历史
 
 
 def init_db():
@@ -43,8 +43,40 @@ def init_db():
         id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, sender TEXT NOT NULL,
         type TEXT NOT NULL, payload TEXT, ts REAL NOT NULL)""")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_room_ts ON messages(room, ts DESC)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS avatars (
+        room TEXT NOT NULL, client_id TEXT NOT NULL, data TEXT, ts REAL,
+        PRIMARY KEY (room, client_id))""")
     conn.commit(); conn.close()
     log.info(f"DB ready at {DB_PATH}")
+
+
+def store_avatar(room, client_id, data):
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        conn.execute("INSERT OR REPLACE INTO avatars (room, client_id, data, ts) VALUES (?, ?, ?, ?)",
+                     (room, client_id, data, time.time()))
+        conn.commit(); conn.close()
+    except Exception as e: log.warning(f"store_avatar fail: {e}")
+
+
+def fetch_avatars(room):
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        rows = conn.execute("SELECT client_id, data FROM avatars WHERE room=?", (room,)).fetchall()
+        conn.close()
+        return {r[0]: r[1] for r in rows}
+    except Exception as e: log.warning(f"fetch_avatars fail: {e}"); return {}
+
+
+async def handle_avatar_update(room, sender, msg):
+    """某人换了自己的头像 — 存库 + 广播给房间其他人。"""
+    data = msg.get("data", "")
+    if not data:
+        return
+    store_avatar(room, sender, data)
+    log.info(f"[{room}] {sender} 换了头像 ({len(data)} chars)")
+    await broadcast(room, {"type": "avatar_update", "from": sender, "data": data, "ts": time.time()},
+                    exclude_cid=sender)
 
 
 def store_message(room, sender, mtype, payload):
@@ -95,6 +127,15 @@ async def process_request(path, request_headers):
             online = {cid: len(wss) for cid, wss in ROOMS[room].items() if wss}
             sharing = {cid: bool(s) for cid, s in SHARING[room].items()}
             return http_resp(http.HTTPStatus.OK, json.dumps({"online":online,"sharing":sharing,"ts":time.time()}, ensure_ascii=False), "application/json; charset=utf-8")
+        except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
+    if path.startswith("/avatars/"):
+        try:
+            u = urlparse(path); parts = u.path.split("/")
+            room = parts[2] if len(parts) > 2 else ""
+            q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
+            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            avs = fetch_avatars(room)
+            return http_resp(http.HTTPStatus.OK, json.dumps(avs, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
     if path in ("/app", "/app/"):
         if PWA_PATH.exists():
@@ -243,6 +284,9 @@ async def handler(ws, path=None):
                 continue
             if t == "location_update":
                 await handle_location_update(room, client_id, msg)
+                continue
+            if t == "avatar_update":
+                await handle_avatar_update(room, client_id, msg)
                 continue
 
             # 存历史
