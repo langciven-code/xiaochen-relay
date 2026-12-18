@@ -34,7 +34,7 @@ SHARING = defaultdict(dict)
 LAST_LOC = defaultdict(dict)
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
-                   "location_update", "avatar_update", "read_receipt"}  # 这些不进消息历史
+                   "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened"}  # 这些不进消息历史
 
 
 def init_db():
