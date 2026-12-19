@@ -101,6 +101,39 @@ def fetch_history(room, limit=200, before_ts=None):
     except Exception as e: log.warning(f"fetch fail: {e}"); return []
 
 
+def fetch_trail(room, sender, since_ts, until_ts):
+    """某个人在 [since_ts, until_ts) 这段时间里的轨迹点,按时间升序。"""
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        rows = conn.execute(
+            "SELECT payload, ts FROM messages WHERE room=? AND sender=? AND type='trail_point' AND ts>=? AND ts<? ORDER BY ts ASC",
+            (room, sender, since_ts, until_ts)).fetchall()
+        conn.close()
+        out = []
+        for payload, ts in rows:
+            try:
+                p = json.loads(payload) if payload else {}
+                if "lat" in p and "lng" in p:
+                    out.append({"lat": p["lat"], "lng": p["lng"], "ts": ts})
+            except Exception:
+                pass
+        return out
+    except Exception as e:
+        log.warning(f"fetch_trail fail: {e}")
+        return []
+
+
+def prune_old_trail(room, sender, keep_days=30):
+    """只留最近 keep_days 天的轨迹点,别让表无限变大。"""
+    try:
+        cutoff = time.time() - keep_days * 86400
+        conn = sqlite3.connect(DB_PATH)
+        conn.execute("DELETE FROM messages WHERE room=? AND sender=? AND type='trail_point' AND ts<?", (room, sender, cutoff))
+        conn.commit(); conn.close()
+    except Exception as e:
+        log.warning(f"prune_old_trail fail: {e}")
+
+
 def http_resp(status, body, ctype="text/plain; charset=utf-8"):
     return (status, [("Content-Type", ctype)], body.encode("utf-8") if isinstance(body, str) else body)
 
@@ -128,6 +161,19 @@ async def process_request(path, request_headers):
             online = {cid: len(wss) for cid, wss in ROOMS[room].items() if wss}
             sharing = {cid: bool(s) for cid, s in SHARING[room].items()}
             return http_resp(http.HTTPStatus.OK, json.dumps({"online":online,"sharing":sharing,"ts":time.time()}, ensure_ascii=False), "application/json; charset=utf-8")
+        except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
+    if path.startswith("/trail/"):
+        try:
+            u = urlparse(path); parts = u.path.split("/")
+            room = parts[2] if len(parts) > 2 else ""
+            q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
+            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            peer = (q.get("peer") or [""])[0]
+            if not peer: return http_resp(http.HTTPStatus.BAD_REQUEST, "missing peer\n")
+            until = float((q.get("until") or [str(time.time())])[0])
+            since = float((q.get("since") or [str(until - 30*86400)])[0])
+            points = fetch_trail(room, peer, since, until)
+            return http_resp(http.HTTPStatus.OK, json.dumps(points, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
     if path.startswith("/avatars/"):
         try:
@@ -293,6 +339,8 @@ async def handler(ws, path=None):
             # 存历史
             if t and t not in EPHEMERAL_TYPES:
                 store_message(room, client_id, t, msg)
+                if t == "trail_point":
+                    prune_old_trail(room, client_id)
 
             to = msg.get("to", "*")
             if to == "*":
