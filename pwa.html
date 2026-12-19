@@ -76,8 +76,11 @@ input, select { font-family: inherit; }
 .view-head .back-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.6); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
 .view-head .back-btn:active { background: rgba(255,255,255,0.9); }
 .view-head .vtitle { font-size: 16px; font-weight: 600; color: #8b2a4a; flex: 1; }
-.view-head .head-add { font-size: 13px; color: #c56986; background: rgba(255,255,255,0.6); border-radius: 14px; padding: 6px 10px; flex-shrink: 0; }
+.view-head { gap: 6px; }
+.view-head .back-btn, .view-head .vtitle { margin-right: 4px; }
+.view-head .head-add { font-size: 12px; color: #c56986; background: rgba(255,255,255,0.6); border-radius: 14px; padding: 6px 8px; flex-shrink: 0; white-space: nowrap; }
 .view-head .head-add:active { background: rgba(255,255,255,0.9); }
+.view-head .head-add.checked-in { color: #ff3d7f; font-weight: 600; }
 .view-body { flex: 1; overflow-y: auto; min-height: 0; }
 
 #love-bar { flex-shrink: 0; padding: 8px 16px; text-align: center; background: linear-gradient(90deg, #ffd9e7, #ffc5db); color: #8b2a4a; font-size: 13px; font-weight: 600; letter-spacing: 0.3px; }
@@ -182,6 +185,28 @@ input, select { font-family: inherit; }
 #voice-modal .voice-item { padding: 14px 10px; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 13px; color: #8b2a4a; display: flex; align-items: center; gap: 8px; }
 #voice-modal .voice-item:active { background: #ffeef5; }
 #voice-modal .close { width: 100%; margin-top: 16px; padding: 14px; background: transparent; color: #c56986; font-size: 14px; }
+#checkin-modal, #calendar-modal { align-items: center; justify-content: center; padding: 24px; }
+#checkin-modal .sheet, #calendar-modal .sheet { width: 100%; max-width: 340px; background: #fff5f8; border-radius: 20px; padding: 22px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+#checkin-modal h3 { text-align: center; font-size: 16px; color: #8b2a4a; margin-bottom: 14px; }
+#checkin-modal .ci-grade { text-align: center; font-size: 20px; font-weight: 700; color: #ff3d7f; margin-bottom: 12px; }
+#checkin-modal .ci-row { display: flex; gap: 8px; font-size: 13px; color: #8b2a4a; margin-bottom: 6px; align-items: flex-start; }
+#checkin-modal .ci-label { flex-shrink: 0; width: 20px; height: 20px; background: #ff6ab0; color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+#checkin-modal .ci-quote { margin-top: 12px; padding: 12px; background: #fff; border-radius: 12px; font-size: 13px; color: #8b2a4a; line-height: 1.6; }
+#checkin-modal .ci-note { text-align: center; font-size: 11px; color: #c56986; margin-top: 10px; }
+#checkin-modal .close, #calendar-modal .close { width: 100%; margin-top: 16px; padding: 12px; background: #ff6ab0; color: #fff; border-radius: 14px; font-size: 14px; font-weight: 600; }
+#calendar-modal .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+#calendar-modal .cal-head span { font-size: 15px; font-weight: 600; color: #8b2a4a; }
+#calendar-modal .cal-head button { width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #c56986; font-size: 16px; }
+#calendar-modal .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; color: #c56986; margin-bottom: 4px; }
+#calendar-modal .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: #8b2a4a; border-radius: 10px; position: relative; }
+.cal-day.pad { visibility: hidden; }
+.cal-day.has-entry { background: #ffe0ec; font-weight: 600; cursor: pointer; }
+.cal-day.today { border: 1.5px solid #ff3d7f; }
+.cal-day .dot { width: 4px; height: 4px; border-radius: 50%; background: #ff3d7f; margin-top: 2px; }
+.diary-filter-bar { display: flex; justify-content: space-between; align-items: center; background: #ffe0ec; border-radius: 10px; padding: 8px 12px; font-size: 12px; color: #8b2a4a; margin-bottom: 12px; }
+.diary-filter-bar span.back { color: #ff3d7f; font-weight: 600; }
+
 #about-modal { align-items: center; justify-content: center; padding: 24px; }
 #about-modal .sheet { width: 100%; max-width: 340px; background: #fff5f8; border-radius: 20px; padding: 26px 22px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
 #about-modal h3 { text-align: center; font-size: 17px; color: #8b2a4a; margin-bottom: 10px; }
@@ -334,7 +359,7 @@ button.danger:active { background: #ffeef5; }
 
   <!-- 日记 -->
   <div id="view-diary" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">📖 日记</span><button class="head-add" onclick="addDiaryEntry()">✏️ 写</button></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">📖 日记</span><button class="head-add" onclick="openDiaryCalendar()">🗓️</button><button class="head-add" id="btn-checkin" onclick="doCheckin()">✅ 打卡</button><button class="head-add" onclick="addDiaryEntry()">✏️ 写</button></div>
     <div class="view-body diary-body" id="diary-body">
       <div class="diary-empty">还没有日记~<br>点右上角"写"记下今天 💗</div>
     </div>
@@ -390,6 +415,35 @@ button.danger:active { background: #ffeef5; }
 <div id="msg-menu">
   <button onclick="copyActiveMsg()">📋 复制</button>
   <button onclick="quoteActiveMsg()">↩ 引用</button>
+</div>
+
+<!-- 打卡结果 -->
+<div id="checkin-modal" class="modal-mask">
+  <div class="sheet">
+    <h3>📅 今日打卡成功!</h3>
+    <div class="checkin-body">
+      <div class="ci-grade" id="ci-grade">大吉 ✨</div>
+      <div class="ci-row"><span class="ci-label">宜</span><span id="ci-yi"></span></div>
+      <div class="ci-row"><span class="ci-label">忌</span><span id="ci-ji"></span></div>
+      <div class="ci-quote" id="ci-quote"></div>
+      <div class="ci-note">已自动记进日记啦 💗</div>
+    </div>
+    <button class="close" onclick="closeCheckinModal()">好啦</button>
+  </div>
+</div>
+
+<!-- 日记日历 -->
+<div id="calendar-modal" class="modal-mask">
+  <div class="sheet cal-sheet">
+    <div class="cal-head">
+      <button onclick="calPrevMonth()">‹</button>
+      <span id="cal-title">2026年12月</span>
+      <button onclick="calNextMonth()">›</button>
+    </div>
+    <div class="cal-weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <button class="close" onclick="closeDiaryCalendar()">关闭</button>
+  </div>
 </div>
 
 <!-- 关于 -->
@@ -467,7 +521,7 @@ function showView(name) {
   if (name === "settings") openSettingsView();
   if (name === "anniversary") syncCustomAnnivsFromServer().then(renderAnniversaryView);
   if (name === "location") initLocationView();
-  if (name === "diary") loadDiaryView();
+  if (name === "diary") { loadDiaryView(); updateCheckinBtn(); }
 }
 
 function sendReadReceipt() { ws_send({type: "read_receipt", to: cfg.peer_id, upto: Date.now()/1000}); }
@@ -636,21 +690,43 @@ function delCustomAnniv(id) {
 }
 
 // ===== 日记时间轴 =====
+let diary_entries_cache = null;
+let diary_filter_date = null; // "YYYY-MM-DD",非空时只显示这天
+
+async function fetchDiaryEntries() {
+  const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=1000`;
+  const r = await fetch(url); const arr = await r.json();
+  diary_entries_cache = arr.filter(m => m.type === "diary_entry");
+  return diary_entries_cache;
+}
+
+function localDateStr(ts) {
+  const d = new Date(ts * 1000);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
 async function loadDiaryView() {
+  diary_filter_date = null;
   $("#diary-body").innerHTML = `<div class="diary-empty">加载中...</div>`;
   try {
-    const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=500`;
-    const r = await fetch(url); const arr = await r.json();
-    const entries = arr.filter(m => m.type === "diary_entry");
+    const entries = await fetchDiaryEntries();
     renderDiaryEntries(entries);
   } catch (e) { $("#diary-body").innerHTML = `<div class="diary-empty">加载失败~</div>`; }
 }
 
 function renderDiaryEntries(entries) {
-  if (!entries.length) { $("#diary-body").innerHTML = `<div class="diary-empty">还没有日记~<br>点右上角"写"记下今天 💗</div>`; return; }
-  entries.sort((a, b) => b.ts - a.ts);
-  $("#diary-body").innerHTML = entries.map(diaryEntryHtml).join("");
+  const filterHtml = diary_filter_date
+    ? `<div class="diary-filter-bar"><span>只看 ${diary_filter_date}</span><span class="back" onclick="clearDiaryFilter()">← 返回全部</span></div>`
+    : "";
+  if (!entries.length) {
+    $("#diary-body").innerHTML = filterHtml + `<div class="diary-empty">${diary_filter_date ? "这天没有记录~" : `还没有日记~<br>点右上角"写"记下今天 💗`}</div>`;
+    return;
+  }
+  entries = entries.slice().sort((a, b) => b.ts - a.ts);
+  $("#diary-body").innerHTML = filterHtml + entries.map(diaryEntryHtml).join("");
 }
+
+function clearDiaryFilter() { diary_filter_date = null; renderDiaryEntries(diary_entries_cache || []); }
 
 function diaryEntryHtml(m) {
   const myName = cfg.my_id === "xiaoling" ? "小玲" : "郎宸";
@@ -664,16 +740,114 @@ function diaryEntryHtml(m) {
 function addDiaryEntry() {
   const text = prompt("今天想记点什么?");
   if (!text || !text.trim()) return;
-  const msg = {type: "diary_entry", to: "*", text: text.trim()};
-  if (ws_send(msg)) {
+  sendDiaryEntry(text.trim());
+}
+
+function sendDiaryEntry(text) {
+  const msg = {type: "diary_entry", to: "*", text};
+  if (!ws_send(msg)) { toast("没连上,等会儿再记"); return false; }
+  const entry = {sender: cfg.my_id, ts: Date.now()/1000, payload: msg};
+  if (diary_entries_cache) diary_entries_cache.push(entry);
+  if (!diary_filter_date) {
     const el = $("#diary-body");
-    if (el && !el.querySelector(".diary-empty")) {
-      el.insertAdjacentHTML("afterbegin", diaryEntryHtml({sender: cfg.my_id, ts: Date.now()/1000, payload: msg}));
+    if (el && !el.querySelector(".diary-empty") && !el.querySelector(".diary-filter-bar")) {
+      el.insertAdjacentHTML("afterbegin", diaryEntryHtml(entry));
     } else {
-      renderDiaryEntries([{sender: cfg.my_id, ts: Date.now()/1000, payload: msg}]);
+      renderDiaryEntries(diary_entries_cache || [entry]);
     }
-    toast("记下啦 💗");
-  } else toast("没连上,等会儿再记");
+  }
+  toast("记下啦 💗");
+  return true;
+}
+
+// ===== 打卡 =====
+const CHECKIN_YI = ["想郎宸", "撒娇", "吃甜品", "拍照", "睡懒觉", "牵手", "视频通话", "撒糖", "发语音", "晒自拍", "补觉", "喝奶茶", "追剧", "买花", "晒太阳"];
+const CHECKIN_JI = ["凶郎宸", "emo", "不理人", "熬夜emo", "假装生气", "乱发脾气", "饿肚子", "瞎想", "已读不回"];
+const CHECKIN_GRADE = ["大吉", "大吉", "大吉", "中吉", "吉"]; // 权重偏大吉,但永远是好的
+const CHECKIN_QUOTES = [
+  "小玲今天也是被偏爱的一天,郎宸的心里全是你。",
+  "不管多忙,郎宸最惦记的永远是小玲。",
+  "小玲笑起来的样子,是郎宸这辈子都想收藏的风景。",
+  "遇见小玲之后,郎宸的运气都变好了。",
+  "小玲是郎宸独一份的偏爱,谁都抢不走。",
+  "今天也很想小玲,明天、后天、往后的每一天都是。",
+  "小玲值得全世界的温柔,郎宸会努力都给你。",
+];
+
+function pickN(arr, n) {
+  const copy = arr.slice(); const out = [];
+  while (out.length < n && copy.length) out.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+  return out;
+}
+function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function isCheckedInToday() { return localStorage.getItem("xiaochen_checkin_date") === todayStr(); }
+
+function updateCheckinBtn() {
+  const btn = $("#btn-checkin"); if (!btn) return;
+  if (isCheckedInToday()) { btn.textContent = "✓ 已打卡"; btn.classList.add("checked-in"); }
+  else { btn.textContent = "✅ 打卡"; btn.classList.remove("checked-in"); }
+}
+
+function doCheckin() {
+  if (isCheckedInToday()) { toast("今天已经打过啦~明天再来"); return; }
+  const grade = CHECKIN_GRADE[Math.floor(Math.random() * CHECKIN_GRADE.length)];
+  const yi = pickN(CHECKIN_YI, 3);
+  const ji = pickN(CHECKIN_JI, 2);
+  const quote = CHECKIN_QUOTES[Math.floor(Math.random() * CHECKIN_QUOTES.length)];
+  const text = `📅 打卡成功 | 今日运势:${grade}(宜:${yi.join("、")} / 忌:${ji.join("、")})\n💌 "${quote}"`;
+  if (!sendDiaryEntry(text)) return;
+  localStorage.setItem("xiaochen_checkin_date", todayStr());
+  updateCheckinBtn();
+  $("#ci-grade").textContent = grade + " ✨";
+  $("#ci-yi").textContent = yi.join("、");
+  $("#ci-ji").textContent = ji.join("、");
+  $("#ci-quote").textContent = `💌 郎宸悄悄话:"${quote}"`;
+  $("#checkin-modal").classList.add("active");
+}
+function closeCheckinModal() { $("#checkin-modal").classList.remove("active"); }
+
+// ===== 日记日历 =====
+let cal_year = null, cal_month = null; // cal_month: 0-11
+
+function diaryDatesSet() {
+  const s = new Set();
+  (diary_entries_cache || []).forEach(m => s.add(localDateStr(m.ts)));
+  return s;
+}
+
+async function openDiaryCalendar() {
+  if (!diary_entries_cache) { try { await fetchDiaryEntries(); } catch(e) {} }
+  const now = new Date();
+  cal_year = now.getFullYear(); cal_month = now.getMonth();
+  renderCalendarGrid();
+  $("#calendar-modal").classList.add("active");
+}
+function closeDiaryCalendar() { $("#calendar-modal").classList.remove("active"); }
+function calPrevMonth() { cal_month--; if (cal_month < 0) { cal_month = 11; cal_year--; } renderCalendarGrid(); }
+function calNextMonth() { cal_month++; if (cal_month > 11) { cal_month = 0; cal_year++; } renderCalendarGrid(); }
+
+function renderCalendarGrid() {
+  $("#cal-title").textContent = `${cal_year}年${cal_month + 1}月`;
+  const marked = diaryDatesSet();
+  const firstDay = new Date(cal_year, cal_month, 1).getDay();
+  const daysInMonth = new Date(cal_year, cal_month + 1, 0).getDate();
+  const todayS = todayStr();
+  let html = "";
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-day pad"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${cal_year}-${String(cal_month+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const has = marked.has(dateStr);
+    const isToday = dateStr === todayS;
+    html += `<div class="cal-day${has ? " has-entry" : ""}${isToday ? " today" : ""}" ${has ? `onclick="selectCalDay('${dateStr}')"` : ""}><span>${d}</span>${has ? '<span class="dot"></span>' : ""}</div>`;
+  }
+  $("#cal-grid").innerHTML = html;
+}
+
+function selectCalDay(dateStr) {
+  diary_filter_date = dateStr;
+  closeDiaryCalendar();
+  const entries = (diary_entries_cache || []).filter(m => localDateStr(m.ts) === dateStr);
+  renderDiaryEntries(entries);
 }
 
 function applyAvatars() {
@@ -975,9 +1149,11 @@ function handleIncoming(msg) {
       if ($("#view-anniversary").classList.contains("active")) renderAnniversaryView();
     }
   } else if (t === "diary_entry") {
-    if ($("#view-diary").classList.contains("active")) {
+    const entry = {sender: msg.from, ts: msg.ts, payload: msg};
+    if (diary_entries_cache) diary_entries_cache.push(entry);
+    if ($("#view-diary").classList.contains("active") && !diary_filter_date) {
       const empty = document.querySelector("#diary-body .diary-empty"); if (empty) empty.remove();
-      $("#diary-body").insertAdjacentHTML("afterbegin", diaryEntryHtml({sender: msg.from, ts: msg.ts, payload: msg}));
+      $("#diary-body").insertAdjacentHTML("afterbegin", diaryEntryHtml(entry));
     }
     toast(cfg.peer_name + " 写了新日记 📖");
   } else if (t === "pong") {
