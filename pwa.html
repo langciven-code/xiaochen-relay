@@ -220,12 +220,25 @@ input, select { font-family: inherit; }
 .nest-body { flex: 1; overflow-y: auto; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
 .nest-empty { text-align: center; color: #c56986; font-size: 13px; padding: 60px 0; line-height: 1.8; }
 .nest-post { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(139,42,74,0.06); }
-.nest-post .np-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.nest-post .np-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .nest-post .np-who { font-size: 13px; font-weight: 600; color: #8b2a4a; }
-.nest-post .np-time { font-size: 11px; color: #c56986; }
+.nest-post .np-time { font-size: 11px; color: #c56986; flex: 1; }
+.nest-post .np-read { font-size: 11px; color: #c56986; }
+.nest-post .np-del { font-size: 13px; color: #c56986; cursor: pointer; }
 .nest-post .np-text { font-size: 13px; color: #593042; line-height: 1.6; margin-bottom: 8px; white-space: pre-wrap; }
-.nest-post .np-imgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.nest-post .np-imgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 8px; }
 .nest-post .np-imgs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.nest-post .np-actions { display: flex; gap: 16px; padding-top: 6px; border-top: 0.5px solid #ffe0ec; }
+.nest-post .np-like, .nest-post .np-comment-btn { font-size: 12px; color: #a84565; cursor: pointer; }
+.nest-post .np-like.liked { color: #ff3d7f; font-weight: 600; }
+.nest-post .np-comments { margin-top: 8px; }
+.nest-post .np-comment { font-size: 12px; color: #593042; padding: 5px 0; border-top: 0.5px solid #fff0f5; display: flex; gap: 4px; align-items: baseline; }
+.nest-post .np-comment .nc-who { font-weight: 600; color: #8b2a4a; flex-shrink: 0; }
+.nest-post .np-comment .nc-text { flex: 1; word-break: break-word; }
+.nest-post .np-comment .nc-del { color: #c56986; cursor: pointer; font-size: 11px; }
+.nest-post .np-comment-input { gap: 6px; margin-top: 8px; }
+.nest-post .np-comment-input input { flex: 1; border: 0.5px solid #ffc5db; border-radius: 10px; padding: 7px 10px; font-size: 12px; }
+.nest-post .np-comment-input button { padding: 7px 12px; background: #ff6ab0; color: #fff; border-radius: 10px; font-size: 12px; }
 .nest-album-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .nest-album-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
 #nest-viewer { align-items: center; justify-content: center; flex-direction: column; }
@@ -248,9 +261,10 @@ input, select { font-family: inherit; }
 #view-settings .view-body { padding: 18px; }
 .avatar-row { display: flex; justify-content: space-around; margin: 4px 0 20px; }
 .avatar-row .a-box { text-align: center; }
-.avatar-row .a-img { width: 72px; height: 72px; border-radius: 50%; background: #ffb7ce; display: flex; align-items: center; justify-content: center; font-size: 32px; overflow: hidden; margin: 0 auto 6px; border: 2px solid #ff6ab0; }
+.avatar-row .a-img { width: 72px; height: 72px; border-radius: 50%; background: #ffb7ce; display: flex; align-items: center; justify-content: center; font-size: 32px; overflow: hidden; margin: 0 auto 6px; border: 2px solid #ff6ab0; position: relative; }
 .avatar-row .a-img.clickable { cursor: pointer; }
-.avatar-row .a-img img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-row .a-img img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+.avatar-row .a-img .a-zoom { position: absolute; bottom: 0; right: 0; width: 20px; height: 20px; background: rgba(0,0,0,0.45); color: #fff; font-size: 11px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .avatar-row .a-label { font-size: 12px; color: #c56986; }
 .set-row { padding: 12px 0; border-bottom: 1px solid #ffe4ee; display: flex; justify-content: space-between; align-items: center; }
 .set-row .label { font-size: 14px; color: #8b2a4a; }
@@ -872,6 +886,13 @@ let nest_posts_cache = null;
 let nest_tab = "feed";
 let nest_viewer_list = [];
 let nest_viewer_idx = 0;
+let post_likes = {};              // pid -> Set(发赞的人的 id)
+let post_comments = {};           // pid -> [{cid, sender, ts, text}]
+let post_comment_deleted = new Set();
+let post_deleted = new Set();
+let opened_post_ids = new Set();  // 对方已读的帖子 pid
+let sent_post_opened = new Set(); // 本机已经上报过已读的 pid,防止重复发
+let open_comment_boxes = new Set();
 
 async function fetchNestPosts() {
   const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=1000`;
@@ -880,9 +901,26 @@ async function fetchNestPosts() {
   return nest_posts_cache;
 }
 
+async function syncPostInteractions() {
+  try {
+    const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=1000`;
+    const r = await fetch(url); const arr = await r.json();
+    const likes = {}, comments = {}, commentDel = new Set(), postDel = new Set();
+    arr.slice().sort((a, b) => a.ts - b.ts).forEach(m => {
+      const p = m.payload || {};
+      if (m.type === "like_post" && p.pid) { (likes[p.pid] = likes[p.pid] || new Set()).add(m.sender); }
+      else if (m.type === "unlike_post" && p.pid) { if (likes[p.pid]) likes[p.pid].delete(m.sender); }
+      else if (m.type === "comment_post" && p.pid && p.cid) { (comments[p.pid] = comments[p.pid] || []).push({cid: p.cid, sender: m.sender, ts: m.ts, text: p.text || ""}); }
+      else if (m.type === "comment_del" && p.cid) { commentDel.add(p.cid); }
+      else if (m.type === "post_del" && p.pid) { postDel.add(p.pid); }
+    });
+    post_likes = likes; post_comments = comments; post_comment_deleted = commentDel; post_deleted = postDel;
+  } catch (e) { /* 拉不到就先用已有的 */ }
+}
+
 async function loadNestView() {
   $("#nest-feed-body").innerHTML = `<div class="nest-empty">加载中...</div>`;
-  try { await fetchNestPosts(); renderNestViews(); }
+  try { await Promise.all([fetchNestPosts(), syncPostInteractions()]); renderNestViews(); }
   catch (e) { $("#nest-feed-body").innerHTML = `<div class="nest-empty">加载失败~</div>`; }
 }
 
@@ -895,7 +933,8 @@ function switchNestTab(tab) {
 }
 
 function renderNestViews() {
-  const posts = (nest_posts_cache || []).slice().sort((a, b) => b.ts - a.ts);
+  const posts = (nest_posts_cache || []).filter(m => !post_deleted.has((m.payload || {}).pid)).slice().sort((a, b) => b.ts - a.ts);
+  markPostsOpened(posts);
   if (!posts.length) {
     $("#nest-feed-body").innerHTML = `<div class="nest-empty">还没有动态~<br>点右上角"发帖"记录点什么吧 💗</div>`;
     $("#nest-album-body").innerHTML = `<div class="nest-empty">还没有照片~</div>`;
@@ -913,12 +952,24 @@ let nest_album_images = [];
 
 let nest_post_image_map = {};
 
+function markPostsOpened(posts) {
+  posts.forEach(m => {
+    const p = m.payload || {};
+    const pid = p.pid;
+    if (!pid || m.sender === cfg.my_id || sent_post_opened.has(pid)) return;
+    sent_post_opened.add(pid);
+    ws_send({type: "post_opened", to: cfg.peer_id, pid});
+  });
+}
+
 function nestPostHtml(m) {
   const myName = cfg.my_id === "xiaoling" ? "小玲" : "郎宸";
   const who = m.sender === cfg.my_id ? myName : cfg.peer_name;
+  const isMe = m.sender === cfg.my_id;
   const d = new Date(m.ts * 1000);
   const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
   const p = m.payload || {};
+  const pid = p.pid || ("legacy" + m.ts);
   const text = (p.text || "").replace(/</g, "&lt;");
   const images = p.images || [];
   const postId = "p" + m.ts;
@@ -926,7 +977,70 @@ function nestPostHtml(m) {
   const imgsHtml = images.length
     ? `<div class="np-imgs">${images.map((src, i) => `<img src="${src}" onclick="openNestViewer(${i}, 'post', '${postId}')">`).join("")}</div>`
     : "";
-  return `<div class="nest-post"><div class="np-head"><span class="np-who">${who}</span><span class="np-time">${dateStr}</span></div>${text ? `<div class="np-text">${text}</div>` : ""}${imgsHtml}</div>`;
+  const likeSet = post_likes[pid] || new Set();
+  const iLiked = likeSet.has(cfg.my_id);
+  const likeCount = likeSet.size;
+  const comments = (post_comments[pid] || []).filter(c => !post_comment_deleted.has(c.cid));
+  const commentsHtml = comments.map(c => {
+    const cwho = c.sender === cfg.my_id ? myName : cfg.peer_name;
+    const canDel = c.sender === cfg.my_id;
+    return `<div class="np-comment"><span class="nc-who">${cwho}:</span><span class="nc-text">${(c.text || "").replace(/</g, "&lt;")}</span>${canDel ? `<span class="nc-del" onclick="delPostComment('${pid}','${c.cid}')">🗑</span>` : ""}</div>`;
+  }).join("");
+  const readHtml = isMe ? `<span class="np-read">${opened_post_ids.has(pid) ? "已读" : "未读"}</span>` : "";
+  const delHtml = isMe ? `<span class="np-del" onclick="deleteNestPost('${pid}')">🗑</span>` : "";
+  const showComments = open_comment_boxes.has(pid);
+  return `<div class="nest-post">
+    <div class="np-head"><span class="np-who">${who}</span><span class="np-time">${dateStr}</span>${readHtml}${delHtml}</div>
+    ${text ? `<div class="np-text">${text}</div>` : ""}
+    ${imgsHtml}
+    <div class="np-actions">
+      <span class="np-like${iLiked ? " liked" : ""}" onclick="togglePostLike('${pid}')">${iLiked ? "❤️" : "🤍"}${likeCount ? " " + likeCount : ""}</span>
+      <span class="np-comment-btn" onclick="toggleCommentBox('${pid}')">💬 评论${comments.length ? " " + comments.length : ""}</span>
+    </div>
+    ${comments.length ? `<div class="np-comments">${commentsHtml}</div>` : ""}
+    <div class="np-comment-input" style="display:${showComments ? "flex" : "none"};">
+      <input type="text" placeholder="说点什么..." id="nc-text-${pid}">
+      <button onclick="sendPostComment('${pid}')">发送</button>
+    </div>
+  </div>`;
+}
+
+function togglePostLike(pid) {
+  const set = post_likes[pid] || (post_likes[pid] = new Set());
+  const liked = set.has(cfg.my_id);
+  if (liked) { set.delete(cfg.my_id); ws_send({type: "unlike_post", to: "*", pid}); }
+  else { set.add(cfg.my_id); ws_send({type: "like_post", to: "*", pid}); }
+  renderNestViews();
+}
+
+function toggleCommentBox(pid) {
+  if (open_comment_boxes.has(pid)) open_comment_boxes.delete(pid); else open_comment_boxes.add(pid);
+  renderNestViews();
+  if (open_comment_boxes.has(pid)) setTimeout(() => { const el = document.getElementById("nc-text-" + pid); if (el) el.focus(); }, 50);
+}
+
+function sendPostComment(pid) {
+  const inp = document.getElementById("nc-text-" + pid);
+  const text = (inp ? inp.value : "").trim();
+  if (!text) { toast("写点什么再发吧"); return; }
+  const cid = "c" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+  if (!ws_send({type: "comment_post", to: "*", pid, cid, text})) { toast("没连上,发送失败"); return; }
+  (post_comments[pid] = post_comments[pid] || []).push({cid, sender: cfg.my_id, ts: Date.now() / 1000, text});
+  renderNestViews();
+}
+
+function delPostComment(pid, cid) {
+  if (!confirm("删除这条评论?")) return;
+  post_comment_deleted.add(cid);
+  ws_send({type: "comment_del", to: "*", pid, cid});
+  renderNestViews();
+}
+
+function deleteNestPost(pid) {
+  if (!confirm("删除这条帖子?带的图也会一起从相册撤下")) return;
+  post_deleted.add(pid);
+  ws_send({type: "post_del", to: "*", pid});
+  renderNestViews();
 }
 
 function openNestViewer(idx, from, postId) {
@@ -947,7 +1061,13 @@ function nestViewerStep(dir) {
 function closeNestViewer() { $("#nest-viewer").classList.remove("active"); $("#nv-img").src = ""; }
 
 function addNestPost() {
-  const text = prompt("发点什么?(可以不写字,直接选图片发)") || "";
+  const text = (prompt("发点什么?(可以不写字,只发图片)") || "").trim();
+  const wantImg = confirm("要加图片吗?\n「确定」= 选图片\n「取消」= 不加图" + (text ? ",直接发文字" : ""));
+  if (!wantImg) {
+    if (!text) { toast("啥都没有,取消了"); return; }
+    sendNestPost(text, []);
+    return;
+  }
   const fi = $("#nest-img-file");
   fi.dataset.pendingText = text;
   fi.click();
@@ -1000,7 +1120,8 @@ function compressImagesForNest(files) {
 }
 
 function sendNestPost(text, images) {
-  const msg = {type: "post", to: "*", text, images};
+  const pid = "p" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+  const msg = {type: "post", to: "*", text, images, pid};
   if (!ws_send(msg)) { toast("没连上,发送失败"); return; }
   const entry = {sender: cfg.my_id, ts: Date.now()/1000, payload: msg};
   if (nest_posts_cache) nest_posts_cache.unshift(entry);
@@ -1088,9 +1209,14 @@ function applyAvatars() {
   const peerImg = getAvatar("peer"); const avatarEl = $("#peer-avatar");
   if (peerImg) { avatarEl.innerHTML = `<img src="${peerImg}" alt="peer">`; } else { avatarEl.textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺"; }
   const myImg = getAvatar("me"); const myPrev = $("#my-avatar-preview");
-  if (myPrev) { if (myImg) myPrev.innerHTML = `<img src="${myImg}" alt="me">`; else myPrev.textContent = cfg.my_id === "langchen" ? "🐺" : "🌸"; }
+  if (myPrev) { if (myImg) myPrev.innerHTML = `<img src="${myImg}" alt="me"><span class="a-zoom" onclick="event.stopPropagation(); viewSingleImage(this.previousElementSibling.src)">🔍</span>`; else myPrev.textContent = cfg.my_id === "langchen" ? "🐺" : "🌸"; }
   const peerPrev = $("#peer-avatar-preview");
-  if (peerPrev) { if (peerImg) peerPrev.innerHTML = `<img src="${peerImg}" alt="peer">`; else peerPrev.textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺"; }
+  if (peerPrev) { if (peerImg) peerPrev.innerHTML = `<img src="${peerImg}" alt="peer" onclick="viewSingleImage(this.src)">`; else peerPrev.textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺"; }
+}
+
+function viewSingleImage(src) {
+  nest_viewer_list = [src]; nest_viewer_idx = 0; showNestViewerImg();
+  $("#nest-viewer").classList.add("active");
 }
 
 function bindUI() {
@@ -1409,6 +1535,22 @@ function handleIncoming(msg) {
     if (nest_posts_cache) nest_posts_cache.unshift(entry);
     if ($("#view-nest").classList.contains("active")) renderNestViews();
     toast(cfg.peer_name + " 在小窝发了新帖 🏠");
+  } else if (t === "post_opened") {
+    if (msg.pid) { opened_post_ids.add(msg.pid); if ($("#view-nest").classList.contains("active")) renderNestViews(); }
+  } else if (t === "like_post") {
+    if (msg.pid) { (post_likes[msg.pid] = post_likes[msg.pid] || new Set()).add(msg.from); if ($("#view-nest").classList.contains("active")) renderNestViews(); }
+  } else if (t === "unlike_post") {
+    if (msg.pid && post_likes[msg.pid]) { post_likes[msg.pid].delete(msg.from); if ($("#view-nest").classList.contains("active")) renderNestViews(); }
+  } else if (t === "comment_post") {
+    if (msg.pid && msg.cid) {
+      (post_comments[msg.pid] = post_comments[msg.pid] || []).push({cid: msg.cid, sender: msg.from, ts: msg.ts, text: msg.text || ""});
+      if ($("#view-nest").classList.contains("active")) renderNestViews();
+      toast(cfg.peer_name + " 评论了你的帖子 💬");
+    }
+  } else if (t === "comment_del") {
+    if (msg.cid) { post_comment_deleted.add(msg.cid); if ($("#view-nest").classList.contains("active")) renderNestViews(); }
+  } else if (t === "post_del") {
+    if (msg.pid) { post_deleted.add(msg.pid); if ($("#view-nest").classList.contains("active")) renderNestViews(); }
   } else if (t === "pong") {
   } else if (msg.from && msg.from !== cfg.my_id) {
     renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
@@ -1726,7 +1868,7 @@ function toggleNotifPref() {
 }
 
 // ===== 关于 =====
-const PWA_VERSION = "1.4.0";
+const PWA_VERSION = "1.5.0";
 function openAboutModal() { $("#about-ver").textContent = PWA_VERSION; $("#about-modal").classList.add("active"); }
 function closeAboutModal() { $("#about-modal").classList.remove("active"); }
 
