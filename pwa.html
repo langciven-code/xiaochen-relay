@@ -199,14 +199,21 @@ input, select { font-family: inherit; }
 #calendar-modal .cal-head button { width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #c56986; font-size: 16px; }
 #calendar-modal .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; color: #c56986; margin-bottom: 4px; }
 #calendar-modal .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.cal-day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: #8b2a4a; border-radius: 10px; position: relative; cursor: pointer; }
+.cal-day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: #8b2a4a; border-radius: 10px; position: relative; cursor: pointer; gap: 1px; }
 .cal-day:active { background: #ffeef5; }
 .cal-day.pad { visibility: hidden; }
-.cal-day.has-entry { background: #ffe0ec; font-weight: 600; cursor: pointer; }
-.cal-day.today { border: 1.5px solid #ff3d7f; }
-.cal-day .dot { width: 4px; height: 4px; border-radius: 50%; background: #ff3d7f; margin-top: 2px; }
-.diary-filter-bar { display: flex; justify-content: space-between; align-items: center; background: #ffe0ec; border-radius: 10px; padding: 8px 12px; font-size: 12px; color: #8b2a4a; margin-bottom: 12px; }
+.cal-day.has-entry { background: #ffe0ec; font-weight: 600; }
+.cal-day.selected { border: 1.5px solid #ff3d7f; background: #ffd0e2; font-weight: 700; }
+.cal-day .crown-row { height: 10px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.cal-day .crown-row svg { width: 9px; height: 9px; }
+.cal-day .today-row { height: 6px; display: flex; align-items: center; justify-content: center; }
+.cal-day .today-row .dot { width: 4px; height: 4px; border-radius: 50%; background: #ff3d7f; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: #a84565; margin: 8px 0 2px; }
+.cal-legend span { display: flex; align-items: center; gap: 4px; }
+.diary-filter-bar { display: flex; justify-content: space-between; align-items: center; background: #ffe0ec; border-radius: 10px; padding: 8px 12px; font-size: 12px; color: #8b2a4a; margin-bottom: 12px; gap: 8px; }
 .diary-filter-bar span.back { color: #ff3d7f; font-weight: 600; }
+.diary-filter-bar .crown-toggle { flex-shrink: 0; padding: 5px 10px; background: #fff; border: 1px solid #efb52a; border-radius: 10px; color: #a8780a; font-size: 11px; }
+.diary-filter-bar .crown-toggle.on { background: #fdeec1; }
 
 #about-modal { align-items: center; justify-content: center; padding: 24px; }
 #about-modal .sheet { width: 100%; max-width: 340px; background: #fff5f8; border-radius: 20px; padding: 26px 22px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
@@ -443,6 +450,10 @@ button.danger:active { background: #ffeef5; }
     </div>
     <div class="cal-weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
     <div class="cal-grid" id="cal-grid"></div>
+    <div class="cal-legend">
+      <span><svg viewBox="0 0 24 24" fill="#efb52a"><path d="M2 20h20l-2-9-5 4-3-7-3 7-5-4z"/></svg>小皇上时刻</span>
+      <span><span style="width:4px;height:4px;border-radius:50%;background:#ff3d7f;display:inline-block;"></span>今天</span>
+    </div>
     <button class="close" onclick="closeDiaryCalendar()">关闭</button>
   </div>
 </div>
@@ -717,7 +728,7 @@ async function loadDiaryView() {
 
 function renderDiaryEntries(entries) {
   const filterHtml = diary_filter_date
-    ? `<div class="diary-filter-bar"><span>只看 ${diary_filter_date}</span><span class="back" onclick="clearDiaryFilter()">← 返回全部</span></div>`
+    ? `<div class="diary-filter-bar"><span>只看 ${diary_filter_date}</span><button class="crown-toggle${period_dates.has(diary_filter_date) ? " on" : ""}" onclick="togglePeriodMark('${diary_filter_date}')">👑 ${period_dates.has(diary_filter_date) ? "取消标记" : "标记小皇上时刻"}</button><span class="back" onclick="clearDiaryFilter()">← 返回全部</span></div>`
     : "";
   if (!entries.length) {
     $("#diary-body").innerHTML = filterHtml + `<div class="diary-empty">${diary_filter_date ? "这天没有记录~" : `还没有日记~<br>点右上角"写"记下今天 💗`}</div>`;
@@ -809,6 +820,7 @@ function closeCheckinModal() { $("#checkin-modal").classList.remove("active"); }
 
 // ===== 日记日历 =====
 let cal_year = null, cal_month = null; // cal_month: 0-11
+let period_dates = new Set(); // "YYYY-MM-DD",标记了小皇上时刻的日子
 
 function diaryDatesSet() {
   const s = new Set();
@@ -816,8 +828,35 @@ function diaryDatesSet() {
   return s;
 }
 
+async function syncPeriodDates() {
+  try {
+    const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=1000`;
+    const r = await fetch(url); const arr = await r.json();
+    const events = arr.filter(m => m.type === "period_mark" || m.type === "period_unmark").sort((a, b) => a.ts - b.ts);
+    const map = {};
+    events.forEach(m => {
+      const p = m.payload || {};
+      if (p.date) map[p.date] = m.type === "period_mark";
+    });
+    period_dates = new Set(Object.keys(map).filter(d => map[d]));
+  } catch (e) { /* 拉不到就先用已有的 */ }
+}
+
+function togglePeriodMark(dateStr) {
+  const willMark = !period_dates.has(dateStr);
+  if (willMark) period_dates.add(dateStr); else period_dates.delete(dateStr);
+  ws_send({type: willMark ? "period_mark" : "period_unmark", to: "*", date: dateStr});
+  if (diary_filter_date === dateStr) {
+    const entries = (diary_entries_cache || []).filter(m => localDateStr(m.ts) === dateStr);
+    renderDiaryEntries(entries);
+  }
+  if ($("#calendar-modal").classList.contains("active")) renderCalendarGrid();
+  toast(willMark ? "标记上啦 👑" : "取消标记了");
+}
+
 async function openDiaryCalendar() {
   if (!diary_entries_cache) { try { await fetchDiaryEntries(); } catch(e) {} }
+  await syncPeriodDates();
   const now = new Date();
   cal_year = now.getFullYear(); cal_month = now.getMonth();
   renderCalendarGrid();
@@ -839,7 +878,11 @@ function renderCalendarGrid() {
     const dateStr = `${cal_year}-${String(cal_month+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
     const has = marked.has(dateStr);
     const isToday = dateStr === todayS;
-    html += `<div class="cal-day${has ? " has-entry" : ""}${isToday ? " today" : ""}" onclick="selectCalDay('${dateStr}')"><span>${d}</span>${has ? '<span class="dot"></span>' : ""}</div>`;
+    const isSelected = dateStr === diary_filter_date;
+    const isPeriod = period_dates.has(dateStr);
+    const crown = isPeriod ? `<div class="crown-row"><svg viewBox="0 0 24 24" fill="#efb52a"><path d="M2 20h20l-2-9-5 4-3-7-3 7-5-4z"/></svg></div>` : `<div class="crown-row"></div>`;
+    const todayDot = isToday ? `<div class="today-row"><span class="dot"></span></div>` : `<div class="today-row"></div>`;
+    html += `<div class="cal-day${has ? " has-entry" : ""}${isSelected ? " selected" : ""}" onclick="selectCalDay('${dateStr}')">${crown}<span>${d}</span>${todayDot}</div>`;
   }
   $("#cal-grid").innerHTML = html;
 }
@@ -1148,6 +1191,19 @@ function handleIncoming(msg) {
     if (msg.id) {
       saveCustomAnnivs(loadCustomAnnivs().filter(a => a.id !== msg.id));
       if ($("#view-anniversary").classList.contains("active")) renderAnniversaryView();
+    }
+  } else if (t === "period_mark") {
+    if (msg.date) {
+      period_dates.add(msg.date);
+      if ($("#calendar-modal").classList.contains("active")) renderCalendarGrid();
+      if (diary_filter_date === msg.date) renderDiaryEntries((diary_entries_cache || []).filter(m => localDateStr(m.ts) === msg.date));
+      toast(cfg.peer_name + " 标记了小皇上时刻 👑");
+    }
+  } else if (t === "period_unmark") {
+    if (msg.date) {
+      period_dates.delete(msg.date);
+      if ($("#calendar-modal").classList.contains("active")) renderCalendarGrid();
+      if (diary_filter_date === msg.date) renderDiaryEntries((diary_entries_cache || []).filter(m => localDateStr(m.ts) === msg.date));
     }
   } else if (t === "diary_entry") {
     const entry = {sender: msg.from, ts: msg.ts, payload: msg};
