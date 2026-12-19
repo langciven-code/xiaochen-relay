@@ -212,6 +212,28 @@ input, select { font-family: inherit; }
 .cal-legend span { display: flex; align-items: center; gap: 4px; }
 .diary-filter-bar { display: flex; justify-content: space-between; align-items: center; background: #ffe0ec; border-radius: 10px; padding: 8px 12px; font-size: 12px; color: #8b2a4a; margin-bottom: 12px; gap: 8px; }
 .diary-filter-bar span.back { color: #ff3d7f; font-weight: 600; }
+
+/* ===== 我们的小窝 ===== */
+.nest-tabs { display: flex; gap: 8px; padding: 10px 16px 0; flex-shrink: 0; }
+.nest-tab { flex: 1; text-align: center; padding: 9px 0; border-radius: 12px; background: #fff; color: #c56986; font-size: 13px; font-weight: 500; }
+.nest-tab.active { background: #ff6ab0; color: #fff; font-weight: 600; }
+.nest-body { flex: 1; overflow-y: auto; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
+.nest-empty { text-align: center; color: #c56986; font-size: 13px; padding: 60px 0; line-height: 1.8; }
+.nest-post { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(139,42,74,0.06); }
+.nest-post .np-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.nest-post .np-who { font-size: 13px; font-weight: 600; color: #8b2a4a; }
+.nest-post .np-time { font-size: 11px; color: #c56986; }
+.nest-post .np-text { font-size: 13px; color: #593042; line-height: 1.6; margin-bottom: 8px; white-space: pre-wrap; }
+.nest-post .np-imgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.nest-post .np-imgs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.nest-album-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.nest-album-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+#nest-viewer { align-items: center; justify-content: center; flex-direction: column; }
+#nest-viewer img { max-width: 92vw; max-height: 80vh; border-radius: 10px; }
+#nest-viewer .nv-x { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 18px; color: #fff; font-size: 22px; font-weight: bold; background: rgba(255,255,255,0.18); width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+#nest-viewer .nv-prev, #nest-viewer .nv-next { position: absolute; top: 50%; transform: translateY(-50%); color: #fff; font-size: 26px; font-weight: bold; background: rgba(255,255,255,0.18); width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+#nest-viewer .nv-prev { left: 14px; } #nest-viewer .nv-next { right: 14px; }
+#nest-viewer .nv-count { position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); color: #fff; font-size: 12px; background: rgba(0,0,0,0.3); padding: 4px 12px; border-radius: 10px; }
 .diary-filter-bar .crown-toggle { flex-shrink: 0; padding: 5px 10px; background: #fff; border: 1px solid #efb52a; border-radius: 10px; color: #a8780a; font-size: 11px; }
 .diary-filter-bar .crown-toggle.on { background: #fdeec1; }
 
@@ -318,6 +340,7 @@ button.danger:active { background: #ffeef5; }
         <div class="tile" onclick="showView('diary')"><span class="ic">📖</span><span class="lb">日记</span></div>
         <div class="tile" onclick="showView('anniversary')"><span class="ic">💝</span><span class="lb">纪念日</span></div>
         <div class="tile" onclick="showView('location')"><span class="ic">📍</span><span class="lb">定位</span></div>
+        <div class="tile" onclick="showView('nest')"><span class="ic">🏠</span><span class="lb">我们的小窝</span></div>
         <div class="tile" onclick="showView('settings')"><span class="ic">⚙️</span><span class="lb">设置</span></div>
       </div>
     </div>
@@ -379,6 +402,27 @@ button.danger:active { background: #ffeef5; }
     <div class="view-body anniv-body" id="anniv-body"></div>
   </div>
 
+  <!-- 我们的小窝 -->
+  <div id="view-nest" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🏠 我们的小窝</span><button class="head-add" onclick="addNestPost()">➕ 发帖</button></div>
+    <div class="nest-tabs">
+      <div class="nest-tab active" id="nest-tab-feed" onclick="switchNestTab('feed')">动态墙</div>
+      <div class="nest-tab" id="nest-tab-album" onclick="switchNestTab('album')">相册</div>
+    </div>
+    <div class="nest-body" id="nest-feed-body">
+      <div class="nest-empty">还没有动态~<br>点右上角"发帖"记录点什么吧 💗</div>
+    </div>
+    <div class="nest-body" id="nest-album-body" style="display:none;"></div>
+  </div>
+  <input type="file" id="nest-img-file" accept="image/*" multiple style="display:none;">
+  <div id="nest-viewer" class="modal-mask">
+    <div class="nv-x" onclick="closeNestViewer()">✕</div>
+    <div class="nv-prev" onclick="nestViewerStep(-1)">‹</div>
+    <img id="nv-img" src="">
+    <div class="nv-next" onclick="nestViewerStep(1)">›</div>
+    <div class="nv-count" id="nv-count"></div>
+  </div>
+
   <!-- 定位 -->
   <div id="view-location" class="view">
     <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">📍 定位</span></div>
@@ -410,6 +454,8 @@ button.danger:active { background: #ffeef5; }
       <div class="set-row"><span class="label">位置共享</span><span class="val" id="s-loc">关</span></div>
       <div class="set-row"><span class="label">消息通知</span><span class="val clickable" id="s-notif" onclick="toggleNotifPref()">开</span></div>
       <button onclick="exportChatHistory()">📥 导出聊天记录</button>
+      <button onclick="exportDiaryHistory()">📥 导出日记</button>
+      <button onclick="exportAllImages()">📥 导出图片</button>
       <button onclick="openAboutModal()">ℹ️ 关于小宸</button>
       <button class="danger" onclick="clearAvatars()">🗑 重置头像为默认</button>
       <button class="danger" onclick="clearLocalCache()">🗑 清本地消息缓存</button>
@@ -494,6 +540,7 @@ button.danger:active { background: #ffeef5; }
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
 const VOICE_MAP = { 1:"宝宝", 2:"乖乖", 3:"老婆", 4:"小玲", 5:"想你了", 6:"我爱你", 7:"亲一个 mua", 8:"早安安", 9:"晚安安", 10:"吃饭了没", 11:"累了就歇歇", 12:"别熬夜", 13:"我在呢", 14:"别生气", 15:"有我在呢", 16:"过来抱抱", 17:"乖别哭", 18:"生日快乐我爱你", 19:"认识你是我最幸运的事", 20:"永远在一起" };
 
@@ -535,6 +582,7 @@ function showView(name) {
   if (name === "anniversary") syncCustomAnnivsFromServer().then(renderAnniversaryView);
   if (name === "location") initLocationView();
   if (name === "diary") { loadDiaryView(); updateCheckinBtn(); }
+  if (name === "nest") loadNestView();
 }
 
 function sendReadReceipt() { ws_send({type: "read_receipt", to: cfg.peer_id, upto: Date.now()/1000}); }
@@ -819,6 +867,147 @@ function doCheckin() {
 }
 function closeCheckinModal() { $("#checkin-modal").classList.remove("active"); }
 
+// ===== 我们的小窝(动态墙 + 相册) =====
+let nest_posts_cache = null;
+let nest_tab = "feed";
+let nest_viewer_list = [];
+let nest_viewer_idx = 0;
+
+async function fetchNestPosts() {
+  const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=1000`;
+  const r = await fetch(url); const arr = await r.json();
+  nest_posts_cache = arr.filter(m => m.type === "post");
+  return nest_posts_cache;
+}
+
+async function loadNestView() {
+  $("#nest-feed-body").innerHTML = `<div class="nest-empty">加载中...</div>`;
+  try { await fetchNestPosts(); renderNestViews(); }
+  catch (e) { $("#nest-feed-body").innerHTML = `<div class="nest-empty">加载失败~</div>`; }
+}
+
+function switchNestTab(tab) {
+  nest_tab = tab;
+  $("#nest-tab-feed").classList.toggle("active", tab === "feed");
+  $("#nest-tab-album").classList.toggle("active", tab === "album");
+  $("#nest-feed-body").style.display = tab === "feed" ? "" : "none";
+  $("#nest-album-body").style.display = tab === "album" ? "" : "none";
+}
+
+function renderNestViews() {
+  const posts = (nest_posts_cache || []).slice().sort((a, b) => b.ts - a.ts);
+  if (!posts.length) {
+    $("#nest-feed-body").innerHTML = `<div class="nest-empty">还没有动态~<br>点右上角"发帖"记录点什么吧 💗</div>`;
+    $("#nest-album-body").innerHTML = `<div class="nest-empty">还没有照片~</div>`;
+    return;
+  }
+  $("#nest-feed-body").innerHTML = posts.map(nestPostHtml).join("");
+  const images = [];
+  posts.forEach(m => ((m.payload || {}).images || []).forEach(src => images.push(src)));
+  $("#nest-album-body").innerHTML = images.length
+    ? `<div class="nest-album-grid">${images.map((src, i) => `<img src="${src}" onclick="openNestViewer(${i}, 'album')">`).join("")}</div>`
+    : `<div class="nest-empty">还没有照片~</div>`;
+  nest_album_images = images;
+}
+let nest_album_images = [];
+
+let nest_post_image_map = {};
+
+function nestPostHtml(m) {
+  const myName = cfg.my_id === "xiaoling" ? "小玲" : "郎宸";
+  const who = m.sender === cfg.my_id ? myName : cfg.peer_name;
+  const d = new Date(m.ts * 1000);
+  const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  const p = m.payload || {};
+  const text = (p.text || "").replace(/</g, "&lt;");
+  const images = p.images || [];
+  const postId = "p" + m.ts;
+  if (images.length) nest_post_image_map[postId] = images;
+  const imgsHtml = images.length
+    ? `<div class="np-imgs">${images.map((src, i) => `<img src="${src}" onclick="openNestViewer(${i}, 'post', '${postId}')">`).join("")}</div>`
+    : "";
+  return `<div class="nest-post"><div class="np-head"><span class="np-who">${who}</span><span class="np-time">${dateStr}</span></div>${text ? `<div class="np-text">${text}</div>` : ""}${imgsHtml}</div>`;
+}
+
+function openNestViewer(idx, from, postId) {
+  nest_viewer_list = from === "album" ? nest_album_images : (nest_post_image_map[postId] || []);
+  nest_viewer_idx = idx;
+  showNestViewerImg();
+  $("#nest-viewer").classList.add("active");
+}
+function showNestViewerImg() {
+  $("#nv-img").src = nest_viewer_list[nest_viewer_idx] || "";
+  $("#nv-count").textContent = nest_viewer_list.length > 1 ? `${nest_viewer_idx + 1} / ${nest_viewer_list.length}` : "";
+}
+function nestViewerStep(dir) {
+  if (!nest_viewer_list.length) return;
+  nest_viewer_idx = (nest_viewer_idx + dir + nest_viewer_list.length) % nest_viewer_list.length;
+  showNestViewerImg();
+}
+function closeNestViewer() { $("#nest-viewer").classList.remove("active"); $("#nv-img").src = ""; }
+
+function addNestPost() {
+  const text = prompt("发点什么?(可以不写字,直接选图片发)") || "";
+  const fi = $("#nest-img-file");
+  fi.dataset.pendingText = text;
+  fi.click();
+}
+
+function onNestImgFile(e) {
+  const files = Array.from(e.target.files || []).slice(0, 4);
+  const text = (e.target.dataset.pendingText || "").trim();
+  e.target.value = ""; delete e.target.dataset.pendingText;
+  if (!files.length) {
+    if (!text) { toast("啥都没有,取消了"); return; }
+    sendNestPost(text, []);
+    return;
+  }
+  toast("图片处理中...");
+  compressImagesForNest(files).then(images => {
+    if (!images.length && !text) { toast("图片处理失败,也没写字,取消了"); return; }
+    sendNestPost(text, images);
+  }).catch(() => toast("图片处理失败"));
+}
+
+function compressImagesForNest(files) {
+  return Promise.all(files.map(f => new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1000;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL("image/jpeg", 0.75));
+      };
+      img.onerror = () => resolve(null);
+      img.src = ev.target.result;
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(f);
+  }))).then(list => {
+    let out = list.filter(Boolean);
+    let total = out.reduce((s, d) => s + d.length, 0);
+    while (total > 6000000 && out.length > 1) { total -= out.pop().length; }
+    if (out.length < list.filter(Boolean).length) toast("图有点多,只发了前面几张");
+    return out;
+  });
+}
+
+function sendNestPost(text, images) {
+  const msg = {type: "post", to: "*", text, images};
+  if (!ws_send(msg)) { toast("没连上,发送失败"); return; }
+  const entry = {sender: cfg.my_id, ts: Date.now()/1000, payload: msg};
+  if (nest_posts_cache) nest_posts_cache.unshift(entry);
+  if ($("#view-nest").classList.contains("active")) renderNestViews();
+  toast("发布啦 🏠");
+}
+
 // ===== 日记日历 =====
 let cal_year = null, cal_month = null; // cal_month: 0-11
 let period_dates = new Set(); // "YYYY-MM-DD",标记了小皇上时刻的日子
@@ -921,6 +1110,7 @@ function bindUI() {
   $("#avatar-file").onchange = onAvatarFile;
   $("#btn-img").onclick = () => $("#chat-img-file").click();
   $("#chat-img-file").onchange = onChatImageFile;
+  $("#nest-img-file").onchange = onNestImgFile;
   const vg = $("#voice-grid");
   Object.entries(VOICE_MAP).forEach(([id, name]) => {
     const b = document.createElement("button"); b.className = "voice-item";
@@ -1214,6 +1404,11 @@ function handleIncoming(msg) {
       $("#diary-body").insertAdjacentHTML("afterbegin", diaryEntryHtml(entry));
     }
     toast(cfg.peer_name + " 写了新日记 📖");
+  } else if (t === "post") {
+    const entry = {sender: msg.from, ts: msg.ts, payload: msg};
+    if (nest_posts_cache) nest_posts_cache.unshift(entry);
+    if ($("#view-nest").classList.contains("active")) renderNestViews();
+    toast(cfg.peer_name + " 在小窝发了新帖 🏠");
   } else if (t === "pong") {
   } else if (msg.from && msg.from !== cfg.my_id) {
     renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
@@ -1586,6 +1781,95 @@ function textifyForExport(m) {
   if (!content) return null;
   return `[${timeStr}] ${sender}: ${content}`;
 }
+// ===== 导出日记(含打卡记录) =====
+async function exportDiaryHistory() {
+  toast("正在导出,请稍等...");
+  let before = null, all = [];
+  try {
+    for (let i = 0; i < 50; i++) {
+      const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=200` + (before ? `&before=${before}` : "");
+      const r = await fetch(url);
+      if (!r.ok) break;
+      const arr = await r.json();
+      if (!arr.length) break;
+      all = all.concat(arr);
+      before = arr[arr.length - 1].ts;
+      if (arr.length < 200) break;
+    }
+  } catch (e) { toast("导出失败: " + e.message); return; }
+  all.reverse();
+  const myName = cfg.my_id === "xiaoling" ? "小玲" : "郎宸";
+  const lines = all.filter(m => m.type === "diary_entry").map(m => {
+    const sender = m.sender === cfg.my_id ? myName : cfg.peer_name;
+    const d = new Date(m.ts * 1000);
+    const timeStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+    const text = (m.payload || {}).text || "";
+    return `[${timeStr}] ${sender}:\n${text}`;
+  });
+  if (!lines.length) { toast("没有日记记录"); return; }
+  const text = lines.join("\n\n");
+  const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const d = new Date();
+  const fname = `小宸日记_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}_${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}.txt`;
+  a.href = url; a.download = fname; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast(`已导出 ${lines.length} 篇日记`);
+}
+
+// ===== 导出图片(聊天里发的图 + 小窝帖子里的图,打包成 zip) =====
+async function exportAllImages() {
+  if (typeof JSZip === "undefined") { toast("打包组件没加载好,刷新页面再试试"); return; }
+  toast("正在收集图片...");
+  let before = null, all = [];
+  try {
+    for (let i = 0; i < 50; i++) {
+      const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=200` + (before ? `&before=${before}` : "");
+      const r = await fetch(url);
+      if (!r.ok) break;
+      const arr = await r.json();
+      if (!arr.length) break;
+      all = all.concat(arr);
+      before = arr[arr.length - 1].ts;
+      if (arr.length < 200) break;
+    }
+  } catch (e) { toast("导出失败: " + e.message); return; }
+  all.reverse();
+  const myName = cfg.my_id === "xiaoling" ? "小玲" : "郎宸";
+  const items = [];
+  all.forEach(m => {
+    const sender = m.sender === cfg.my_id ? myName : cfg.peer_name;
+    const p = m.payload || {};
+    if (m.type === "image_msg" && p.data) items.push({sender, ts: m.ts, dataUrl: p.data});
+    else if (m.type === "post" && Array.isArray(p.images)) p.images.forEach(src => items.push({sender, ts: m.ts, dataUrl: src}));
+  });
+  if (!items.length) { toast("没有图片可导出"); return; }
+  toast(`打包中,共 ${items.length} 张图...`);
+  try {
+    const zip = new JSZip();
+    const used = {};
+    items.forEach((it, i) => {
+      const m = /^data:image\/(\w+);base64,(.*)$/.exec(it.dataUrl);
+      if (!m) return;
+      const ext = m[1] === "jpeg" ? "jpg" : m[1];
+      const d = new Date(it.ts * 1000);
+      const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}_${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}${String(d.getSeconds()).padStart(2,"0")}`;
+      let name = `${it.sender}_${stamp}.${ext}`;
+      if (used[name] != null) { used[name]++; name = `${it.sender}_${stamp}_${used[name]}.${ext}`; } else { used[name] = 0; }
+      zip.file(name, m[2], {base64: true});
+    });
+    const blob = await zip.generateAsync({type: "blob"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const d = new Date();
+    const fname = `小宸图片_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}_${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}.zip`;
+    a.href = url; a.download = fname; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast(`已导出 ${items.length} 张图片`);
+  } catch (e) { toast("打包失败: " + e.message); }
+}
+
 function logout() { if (confirm("退出登录?")) { if (location_sharing) stopLocationSharing(true); localStorage.removeItem("xiaochen_cfg"); if (ws) ws.close(); location.reload(); } }
 
 setInterval(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({type:"ping"})); }, 30000);
