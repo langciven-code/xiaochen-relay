@@ -4,6 +4,11 @@
   - 维护每个 client 的 sharing_location 状态
   - 只有双方都打开共享时,才转发 location_update
   - 对方关闭 → 自己端立刻收到通知
+批 8:
+  - battery_update: 缓存最后电量,对方上线时重发(不入历史)
+  - game: 五子棋 / 你画我猜的实时对局消息,纯转发(不入历史、不进离线队列)
+  - game_record: 对局结束由发起人上报,存 game_records 表,GET /games/<room>?secret= 取回(含棋谱)
+  - pet_*: 小宸喂食成长,服务端权威(饱食度随时间衰减,经验/等级由客户端按 exp 算)
 """
 import asyncio
 import json
@@ -32,10 +37,18 @@ OFFLINE_QUEUE = defaultdict(lambda: defaultdict(lambda: deque(maxlen=1000)))
 SHARING = defaultdict(dict)
 # room_id -> {client_id -> last_location_dict}  最后一次已知位置(对方上线时重发)
 LAST_LOC = defaultdict(dict)
+# room_id -> {client_id -> last battery_update msg}  对方上线时重发
+LAST_BAT = defaultdict(dict)
+
+# 小宸成长: 饱食度每小时掉 PET_DECAY_PER_H 点; 道具 (饱食 +x, 经验 +y)
+PET_DECAY_PER_H = 4.0
+PET_FULL_LIMIT = 90          # 饱食度 >= 这个值就吃不下
+PET_ITEMS = {"bone": (25, 10), "fish": (15, 6), "cake": (40, 16)}
+PET_PLAY_DAILY_CAP = 20      # 玩游戏每天最多给小宸加多少经验
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
-                   "post_opened"}  # 这些不进消息历史
+                   "post_opened", "battery_update", "game"}  # 这些不进消息历史
 
 
 def init_db():
@@ -47,6 +60,15 @@ def init_db():
     conn.execute("""CREATE TABLE IF NOT EXISTS avatars (
         room TEXT NOT NULL, client_id TEXT NOT NULL, data TEXT, ts REAL,
         PRIMARY KEY (room, client_id))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS game_records (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, game TEXT NOT NULL,
+        started REAL NOT NULL, ended REAL NOT NULL, host TEXT NOT NULL, other TEXT, winner TEXT, reason TEXT, data TEXT,
+        UNIQUE(room, game, started, host))""")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_games_room ON game_records(room, ended DESC)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS pet (
+        room TEXT PRIMARY KEY, exp INTEGER NOT NULL DEFAULT 0, fullness REAL NOT NULL DEFAULT 60,
+        ts REAL NOT NULL, fed_total INTEGER NOT NULL DEFAULT 0, last_by TEXT DEFAULT '',
+        play_day TEXT DEFAULT '', play_exp INTEGER NOT NULL DEFAULT 0)""")
     conn.commit(); conn.close()
     log.info(f"DB ready at {DB_PATH}")
 
@@ -175,6 +197,15 @@ async def process_request(path, request_headers):
             points = fetch_trail(room, peer, since, until)
             return http_resp(http.HTTPStatus.OK, json.dumps(points, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
+    if path.startswith("/games/"):
+        try:
+            u = urlparse(path); parts = u.path.split("/")
+            room = parts[2] if len(parts) > 2 else ""
+            q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
+            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            limit = min(int((q.get("limit") or ["200"])[0]), 500)
+            return http_resp(http.HTTPStatus.OK, json.dumps(fetch_game_records(room, limit), ensure_ascii=False), "application/json; charset=utf-8")
+        except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
     if path.startswith("/avatars/"):
         try:
             u = urlparse(path); parts = u.path.split("/")
@@ -271,6 +302,106 @@ async def handle_location_update(room, sender, msg):
             await send_to(room, peer_cid, msg)
 
 
+def store_game_record(room, sender, msg):
+    """一局结束,由发起人那端上报: 开始/结束时间、谁赢、棋谱。UNIQUE 防重复上报。"""
+    try:
+        game = msg.get("game")
+        if game not in ("gomoku", "draw"): return
+        started, ended = float(msg["started"]), float(msg["ended"])
+        d = msg.get("data") or {}
+        if game == "gomoku":
+            moves = [[int(x), int(y), int(c)] for x, y, c in (d.get("moves") or [])][:400]
+            data = {"moves": moves, "undos": int(d.get("undos", 0)), "black": str(d.get("black", ""))[:32]}
+        else:
+            data = {"word": str(d.get("word", ""))[:20], "secs": int(d.get("secs", 0))}
+        conn = sqlite3.connect(DB_PATH)
+        conn.execute("INSERT OR IGNORE INTO game_records (room, game, started, ended, host, other, winner, reason, data) VALUES (?,?,?,?,?,?,?,?,?)",
+                     (room, game, started, ended, sender, str(msg.get("other", ""))[:32], str(msg.get("winner", ""))[:32],
+                      str(msg.get("reason", ""))[:20], json.dumps(data, ensure_ascii=False)))
+        conn.commit(); conn.close()
+        log.info(f"[{room}] game_record {game} host={sender} winner={msg.get('winner')} reason={msg.get('reason')}")
+    except Exception as e: log.warning(f"store_game_record fail: {e}")
+
+
+def fetch_game_records(room, limit=200):
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        rows = conn.execute("SELECT id, game, started, ended, host, other, winner, reason, data FROM game_records WHERE room=? ORDER BY ended DESC LIMIT ?", (room, limit)).fetchall()
+        conn.close()
+        return [{"id": r[0], "game": r[1], "started": r[2], "ended": r[3], "host": r[4], "other": r[5], "winner": r[6],
+                 "reason": r[7], "data": json.loads(r[8]) if r[8] else {}} for r in rows]
+    except Exception as e: log.warning(f"fetch_game_records fail: {e}"); return []
+
+
+def pet_load(room, now):
+    """读小宸状态并按时间衰减饱食度。"""
+    p = {"exp": 0, "fullness": 60.0, "ts": now, "fed_total": 0, "last_by": "", "play_day": "", "play_exp": 0}
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        r = conn.execute("SELECT exp, fullness, ts, fed_total, last_by, play_day, play_exp FROM pet WHERE room=?", (room,)).fetchone()
+        conn.close()
+        if r:
+            p = {"exp": r[0], "fullness": r[1], "ts": r[2], "fed_total": r[3], "last_by": r[4] or "",
+                 "play_day": r[5] or "", "play_exp": r[6]}
+    except Exception as e: log.warning(f"pet_load fail: {e}")
+    p["fullness"] = max(0.0, p["fullness"] - max(0.0, now - p["ts"]) / 3600 * PET_DECAY_PER_H)
+    p["ts"] = now
+    return p
+
+
+def pet_save(room, p):
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        conn.execute("INSERT OR REPLACE INTO pet (room, exp, fullness, ts, fed_total, last_by, play_day, play_exp) VALUES (?,?,?,?,?,?,?,?)",
+                     (room, p["exp"], p["fullness"], p["ts"], p["fed_total"], p["last_by"], p["play_day"], p["play_exp"]))
+        conn.commit(); conn.close()
+    except Exception as e: log.warning(f"pet_save fail: {e}")
+
+
+def pet_msg(p, **extra):
+    return {"type": "pet_state", "exp": int(p["exp"]), "fullness": round(p["fullness"], 1),
+            "fed_total": p["fed_total"], "last_by": p["last_by"], "ts": time.time(), **extra}
+
+
+async def handle_pet(room, sender, msg, ws):
+    """pet_get / pet_feed / pet_play。状态存服务端,两个人喂的是同一只小宸。"""
+    t = msg.get("type")
+    now = time.time()
+    p = pet_load(room, now)
+    if t == "pet_feed":
+        item = PET_ITEMS.get(str(msg.get("item", "")))
+        if not item:
+            return
+        if p["fullness"] >= PET_FULL_LIMIT:
+            await ws.send(json.dumps(pet_msg(p, reject="full"), ensure_ascii=False))
+            return
+        full_gain, exp_gain = item
+        if p["fullness"] < 30:
+            exp_gain = int(exp_gain * 1.5)   # 饿坏了再喂,吃得更香
+        p["fullness"] = min(100.0, p["fullness"] + full_gain)
+        p["exp"] += exp_gain
+        p["fed_total"] += 1
+        p["last_by"] = sender
+        pet_save(room, p)
+        log.info(f"[{room}] {sender} 喂了小宸 {msg.get('item')} +{exp_gain}exp -> {p['exp']}")
+        await broadcast(room, pet_msg(p, event={"by": sender, "item": msg.get("item"), "exp": exp_gain}))
+    elif t == "pet_play":
+        today = time.strftime("%Y-%m-%d")
+        if p["play_day"] != today:
+            p["play_day"], p["play_exp"] = today, 0
+        n = max(0, min(5, PET_PLAY_DAILY_CAP - p["play_exp"]))
+        if n > 0:
+            p["play_exp"] += n
+            p["exp"] += n
+            pet_save(room, p)
+            await broadcast(room, pet_msg(p, event={"by": sender, "play": n}))
+        else:
+            await ws.send(json.dumps(pet_msg(p), ensure_ascii=False))
+    else:  # pet_get
+        pet_save(room, p)
+        await ws.send(json.dumps(pet_msg(p), ensure_ascii=False))
+
+
 async def handler(ws, path=None):
     try:
         hello_raw = await asyncio.wait_for(ws.recv(), timeout=10)
@@ -298,6 +429,11 @@ async def handler(ws, path=None):
             "ts": time.time(),
         }, ensure_ascii=False))
     except: pass
+
+    for cid, bat in list(LAST_BAT[room].items()):
+        if cid != client_id:
+            try: await ws.send(json.dumps(bat, ensure_ascii=False))
+            except: break
 
     first_conn = (conn_count == 1)
     if first_conn:
@@ -334,6 +470,25 @@ async def handler(ws, path=None):
                 continue
             if t == "avatar_update":
                 await handle_avatar_update(room, client_id, msg)
+                continue
+            if t == "battery_update":
+                if msg.get("off"):   # 关了电量共享
+                    LAST_BAT[room].pop(client_id, None)
+                    await broadcast(room, {"type": "battery_update", "from": client_id, "off": True, "ts": msg["ts"]}, exclude_cid=client_id)
+                    continue
+                try:
+                    msg = {"type": "battery_update", "from": client_id, "ts": msg["ts"],
+                           "level": max(0, min(100, int(msg.get("level", 0)))), "charging": bool(msg.get("charging"))}
+                except (TypeError, ValueError):
+                    continue
+                LAST_BAT[room][client_id] = msg
+                await broadcast(room, msg, exclude_cid=client_id)
+                continue
+            if t == "game_record":
+                store_game_record(room, client_id, msg)
+                continue
+            if t in ("pet_get", "pet_feed", "pet_play"):
+                await handle_pet(room, client_id, msg, ws)
                 continue
 
             # 存历史
