@@ -374,6 +374,19 @@ button.danger:active { background: #ffeef5; }
 .rec-mid { font-size: 13px; color: #8b2a4a; margin-top: 6px; }
 .rec-sub { font-size: 11px; color: #c56986; margin-top: 4px; line-height: 1.6; }
 .rec-btn { margin-top: 8px; padding: 7px 14px; border-radius: 12px; background: #ff6ab0; color: #fff; font-size: 12px; font-weight: 600; }
+.game-card2 { background: #ffeef5; border: 1px solid #ffc5db; border-radius: 18px; padding: 16px 16px 14px; }
+.game-card2 .gc-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; text-align: left; }
+.game-card2 .gi { font-size: 34px; }
+.game-card2 .gt { font-size: 16px; font-weight: 700; color: #8b2a4a; }
+.game-card2 .gd { font-size: 12px; color: #c56986; margin-top: 3px; }
+.game-card2 .gc-btns { display: flex; gap: 10px; }
+.game-card2 .gc-btns button { flex: 1; padding: 11px 4px; border-radius: 12px; background: #fff; border: 1px solid #ffc5db; color: #8b2a4a; font-size: 13px; font-weight: 600; }
+.game-card2 .gc-btns button:active { background: #ffe0ec; }
+.g-clock { font-size: 13px; color: #8b2a4a; text-align: center; }
+.g-clock .run { font-weight: 700; color: #ff3d7f; }
+.g-clock b.warn { color: #e23434; }
+.dr-pick input { flex: 1; min-width: 180px; padding: 12px 14px; border: 1.5px solid #ffc5db; border-radius: 14px; background: #fff; color: #8b2a4a; font-size: 15px; outline: none; }
+.dr-pick { align-items: center; }
 </style>
 </head>
 <body>
@@ -584,10 +597,20 @@ button.danger:active { background: #ffeef5; }
   <div id="view-games" class="view">
     <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🎲 玩一把</span></div>
     <div class="view-body games-body">
-      <button class="game-card" onclick="inviteGame('gomoku')"><span class="gi">⚫</span><span><div class="gt">五子棋</div><div class="gd">邀请 TA 对弈 · 发起的人执黑先手</div></span></button>
-      <button class="game-card" onclick="inviteGame('draw')"><span class="gi">🎨</span><span><div class="gt">你画我猜</div><div class="gd">轮流画、轮流猜 · 每轮 90 秒</div></span></button>
+      <div class="game-card2">
+        <div class="gc-top"><span class="gi">⚫</span><span><div class="gt">五子棋</div><div class="gd">每步 30 秒 · 每人共 10 分钟 · 可悔棋 · 有棋谱复盘</div></span></div>
+        <div class="gc-btns"><button onclick="inviteGame('gomoku')">👫 和 TA 对弈</button><button onclick="startGomokuAI()">🤖 人机对战</button></div>
+      </div>
+      <div class="game-card2">
+        <div class="gc-top"><span class="gi">🎨</span><span><div class="gt">你画我猜</div><div class="gd">自己想词 · 轮流画、轮流猜 · 每轮 90 秒</div></span></div>
+        <div class="gc-btns"><button onclick="inviteGame('draw')">👫 和 TA 玩</button><button onclick="startDrawSolo()">✏️ 单人涂鸦</button></div>
+      </div>
+      <div class="game-card2">
+        <div class="gc-top"><span class="gi">🦘</span><span><div class="gt">跳一跳</div><div class="gd">按住蓄力,松手起跳 · 落中心连击加分</div></span></div>
+        <div class="gc-btns"><button onclick="startJump()">🎮 开始(单人)</button></div>
+      </div>
       <button class="game-card" onclick="showView('records')"><span class="gi">📜</span><span><div class="gt">对局记录</div><div class="gd">时间 · 输赢 · 棋谱复盘</div></span></button>
-      <div class="games-note">需要 TA 同时在线<br>发出邀请后,TA 点"接受"就开始</div>
+      <div class="games-note">和 TA 一起玩需要 TA 同时在线<br>发出邀请后,TA 点"接受"就开始 · 单人模式随时能玩</div>
     </div>
   </div>
 
@@ -596,11 +619,12 @@ button.danger:active { background: #ffeef5; }
     <div class="view-head"><button class="back-btn" onclick="leaveGame('gomoku')">‹</button><span class="vtitle">⚫ 五子棋</span></div>
     <div class="view-body g-body">
       <div class="g-status" id="go-status">-</div>
+      <div class="g-clock" id="go-clock"></div>
       <canvas id="go-canvas"></canvas>
       <div class="g-btns">
         <button id="go-undo" onclick="goUndoReq()">↩ 悔棋</button>
         <button id="go-resign" onclick="goResign()">🏳️ 认输</button>
-        <button class="pri" id="go-again" onclick="inviteGame('gomoku')" style="display:none;">🔁 再来一局</button>
+        <button class="pri" id="go-again" onclick="goAgain()" style="display:none;">🔁 再来一局</button>
       </div>
     </div>
   </div>
@@ -618,6 +642,17 @@ button.danger:active { background: #ffeef5; }
         <input id="dr-guess-input" placeholder="猜猜画的是啥..." maxlength="20">
         <button id="dr-guess-btn">📨</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 跳一跳 -->
+  <div id="view-jump" class="view">
+    <div class="view-head"><button class="back-btn" onclick="jpStop();showView('games')">‹</button><span class="vtitle">🦘 跳一跳</span><span class="head-add" id="jp-score">得分 0</span></div>
+    <div class="view-body g-body">
+      <div class="g-status" id="jp-status">按住蓄力,松手起跳</div>
+      <canvas id="jp-canvas" style="touch-action:none;border-radius:12px;box-shadow:0 2px 10px rgba(139,42,74,.15);user-select:none;-webkit-user-select:none;"></canvas>
+      <div class="g-btns"><button class="pri" id="jp-again" onclick="jpStart()" style="display:none;">🔁 再来一局</button></div>
+      <div class="games-note" id="jp-best"></div>
     </div>
   </div>
 
@@ -657,6 +692,7 @@ button.danger:active { background: #ffeef5; }
       <div class="set-row"><span class="label">连接状态</span><span class="val" id="s-conn">-</span></div>
       <div class="set-row"><span class="label">位置共享</span><span class="val" id="s-loc">关</span></div>
       <div class="set-row"><span class="label">把我的电量共享给 TA</span><span class="val clickable" id="s-bat" onclick="toggleBatShare()">开</span></div>
+      <div class="set-row"><span class="label">音效</span><span class="val clickable" id="s-sfx" onclick="toggleSfx()">开</span></div>
       <div class="set-row"><span class="label">消息通知</span><span class="val clickable" id="s-notif" onclick="toggleNotifPref()">开</span></div>
       <button onclick="exportChatHistory()">📥 导出聊天记录</button>
       <button onclick="exportDiaryHistory()">📥 导出日记</button>
@@ -889,6 +925,7 @@ function updateLoveDays() {
 }
 
 function showMilestoneModal(m) {
+  sfx("levelup");
   $("#m-emoji").textContent = m.emoji;
   $("#m-title").textContent = m.title;
   $("#m-text").textContent = m.text;
@@ -1048,7 +1085,7 @@ function sendDiaryEntry(text) {
       renderDiaryEntries(diary_entries_cache || [entry]);
     }
   }
-  toast("记下啦 💗");
+  sfx("send"); toast("记下啦 💗");
   return true;
 }
 
@@ -1094,7 +1131,7 @@ function doCheckin() {
   $("#ci-yi").textContent = yi.join("、");
   $("#ci-ji").textContent = ji.join("、");
   $("#ci-quote").textContent = `💌 郎宸悄悄话:"${quote}"`;
-  $("#checkin-modal").classList.add("active");
+  $("#checkin-modal").classList.add("active"); sfx("win");
 }
 function closeCheckinModal() { $("#checkin-modal").classList.remove("active"); }
 
@@ -1223,6 +1260,7 @@ function nestPostHtml(m) {
 }
 
 function togglePostLike(pid) {
+  sfx("ding");
   const set = post_likes[pid] || (post_likes[pid] = new Set());
   const liked = set.has(cfg.my_id);
   if (liked) { set.delete(cfg.my_id); ws_send({type: "unlike_post", to: "*", pid}); }
@@ -1337,6 +1375,7 @@ function compressImagesForNest(files) {
 }
 
 function sendNestPost(text, images) {
+  sfx("send");
   const pid = "p" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
   const msg = {type: "post", to: "*", text, images, pid};
   if (!ws_send(msg)) { toast("没连上,发送失败"); return; }
@@ -1473,6 +1512,7 @@ function toggleLocationSharing() {
 }
 
 function startLocationSharing(ask) {
+  sfx("ding");
   if (!("geolocation" in navigator)) { toast("浏览器不支持定位"); return; }
   if (ask && !confirm("开位置共享吗?\n\n开一次就会一直共享,直到你自己关掉。\n两边都开才能互相看到,每 2 分钟更新。")) return;
   navigator.geolocation.getCurrentPosition(
@@ -1511,6 +1551,7 @@ function restoreLocationSharing() {
 }
 
 function stopLocationSharing(manual) {
+  sfx("offline");
   location_sharing = false;
   localStorage.removeItem("xiaochen_loc_sharing");
   if (watch_id !== null) { navigator.geolocation.clearWatch(watch_id); watch_id = null; }
@@ -1777,6 +1818,7 @@ function ws_send(msg) {
 
 function handleIncoming(msg) {
   const t = msg.type;
+  if (msg.from === cfg.peer_id && INCOMING_SFX[t]) sfx(INCOMING_SFX[t]);
   if (t === "hello_ack") {
     const peers = msg.peers || [];
     if (peers.includes(cfg.peer_id)) setPeerOnline(true);
@@ -1876,6 +1918,7 @@ function handleIncoming(msg) {
   } else if (t === "pong") {
   } else if (msg.from && msg.from !== cfg.my_id) {
     renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
+    sfx(t === "miss_you" || t === "trigger" || t === "mood" ? "heart" : "msg_in");
     scrollBottom(); tryNotify(msg);
     if (chat_view_active) sendReadReceipt(); else bumpChatBadge();
   }
@@ -1895,7 +1938,7 @@ function sendRaw(msg) {
   if (!ws || ws.readyState !== 1) { toast("没连上,等会儿"); return false; }
   ws.send(JSON.stringify(msg));
   renderMsg({sender: cfg.my_id, type: msg.type, payload: msg, ts: Date.now()/1000});
-  scrollBottom(); return true;
+  sfx("send"); scrollBottom(); return true;
 }
 
 function sendCustom(type, extra) { const msg = {type, to: cfg.peer_id, ...extra}; if (quoted_text) { msg.quote = quoted_text; } if (sendRaw(msg)) { if (type === "miss_you") toast("已发!💗"); else if (type !== "voice_cmd") toast("已发"); clearQuote(); } }
@@ -2031,6 +2074,7 @@ function onChatImageFile(e) {
 }
 
 function sendImageMsg(dataUrl) {
+  sfx("send");
   const imid = "i" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
   const msg = {type: "image_msg", to: cfg.peer_id, data: dataUrl, imid};
   if (sendRaw(msg)) toast("图片已发 📷");
@@ -2143,6 +2187,7 @@ function arrayBufferToBase64(buf) {
 }
 
 function sendVoiceMsg(dataUrl, durationSec) {
+  sfx("send");
   if (dataUrl.length > 3000000) { toast("语音太长发不出去,录短一点(10秒内最稳)"); return; }
   const vmid = "v" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
   const msg = {type: "voice_msg", to: cfg.peer_id, data: dataUrl, duration: Math.round(durationSec), vmid};
@@ -2174,6 +2219,7 @@ function openSettingsView() {
   $("#s-peerid").textContent = cfg.peer_name + " (" + cfg.peer_id + ")";
   $("#s-loc").textContent = location_sharing ? "开" : "关";
   $("#s-notif").textContent = isNotifEnabled() ? "开" : "关";
+  $("#s-sfx").textContent = sfxOn() ? "开" : "关";
   $("#s-bat").textContent = !navigator.getBattery ? "此设备不支持" : (batShareOn() ? "开" : "关");
   applyAvatars();
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
@@ -2191,7 +2237,7 @@ function toggleNotifPref() {
 }
 
 // ===== 关于 =====
-const PWA_VERSION = "1.8.0";
+const PWA_VERSION = "2.0.0";
 function openAboutModal() { $("#about-ver").textContent = PWA_VERSION; $("#about-modal").classList.add("active"); }
 function closeAboutModal() { $("#about-modal").classList.remove("active"); }
 
@@ -2336,6 +2382,78 @@ async function exportAllImages() {
 }
 
 
+// ========== 音效(WebAudio 现场合成,不用音频文件;设置里可关) ==========
+const SFX = {ctx: null, chg: null};
+function sfxOn() { return localStorage.getItem("xiaochen_sfx") !== "0"; }
+function sfxCtx() {
+  if (!sfxOn()) return null;
+  try {
+    if (!SFX.ctx) SFX.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (SFX.ctx.state === "suspended") SFX.ctx.resume();
+  } catch (e) { return null; }
+  return SFX.ctx;
+}
+function tone(f, d, o) {
+  o = o || {}; const c = sfxCtx(); if (!c) return;
+  const t = c.currentTime + (o.at || 0), os = c.createOscillator(), g = c.createGain();
+  os.type = o.type || "sine"; os.frequency.setValueAtTime(f, t);
+  if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.2, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  os.connect(g); g.connect(c.destination); os.start(t); os.stop(t + d + 0.03);
+}
+function noise(d, o) {
+  o = o || {}; const c = sfxCtx(); if (!c) return;
+  const t = c.currentTime + (o.at || 0), n = Math.max(1, Math.floor(c.sampleRate * d)), buf = c.createBuffer(1, n, c.sampleRate), data = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) data[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = buf; bp.type = "bandpass"; bp.frequency.value = o.freq || 1500;
+  g.gain.setValueAtTime(o.vol || 0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  src.connect(bp); bp.connect(g); g.connect(c.destination); src.start(t);
+}
+const SFX_LIB = {
+  tap:       () => tone(1000, 0.035, {type: "triangle", vol: 0.05}),
+  send:      () => tone(520, 0.09, {to: 900, vol: 0.12}),
+  msg_in:    () => { tone(784, 0.12, {vol: 0.16}); tone(1047, 0.18, {at: 0.1, vol: 0.16}); },
+  heart:     () => { tone(660, 0.1, {type: "triangle", vol: 0.18}); tone(880, 0.1, {type: "triangle", at: 0.1, vol: 0.18}); tone(1100, 0.24, {type: "triangle", at: 0.2, vol: 0.18}); },
+  online:    () => { tone(523, 0.1, {vol: 0.15}); tone(784, 0.16, {at: 0.09, vol: 0.15}); },
+  offline:   () => { tone(659, 0.1, {vol: 0.12}); tone(440, 0.18, {at: 0.09, vol: 0.12}); },
+  ding:      () => tone(1175, 0.28, {vol: 0.15}),
+  warn:      () => { tone(440, 0.15, {type: "square", vol: 0.07}); tone(440, 0.15, {type: "square", at: 0.22, vol: 0.07}); },
+  no:        () => tone(230, 0.22, {type: "sawtooth", to: 150, vol: 0.1}),
+  eat:       () => { [0, 0.13, 0.26].forEach(a => { noise(0.07, {at: a, freq: 1800, vol: 0.3}); tone(320, 0.06, {at: a, type: "triangle", vol: 0.12}); }); tone(900, 0.15, {at: 0.4, vol: 0.1}); },
+  levelup:   () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.14, {at: 0.3 + i * 0.11, type: "triangle", vol: 0.2})),
+  place_me:  () => { tone(260, 0.09, {type: "triangle", to: 150, vol: 0.32}); noise(0.03, {freq: 2500, vol: 0.15}); },
+  place_opp: () => { tone(330, 0.09, {type: "triangle", to: 190, vol: 0.28}); noise(0.03, {freq: 2800, vol: 0.12}); },
+  win:       () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.5 : 0.14, {at: 0.12 + i * 0.12, type: "triangle", vol: 0.22})),
+  lose:      () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, {at: 0.12 + i * 0.2, type: "sawtooth", vol: 0.09})),
+  draw:      () => { tone(440, 0.2, {at: 0.1, vol: 0.14}); tone(440, 0.2, {at: 0.35, vol: 0.14}); },
+  tick:      () => tone(1400, 0.03, {type: "square", vol: 0.06}),
+  buzz:      () => tone(150, 0.5, {type: "sawtooth", vol: 0.14}),
+  undo:      () => tone(520, 0.14, {to: 300, vol: 0.16}),
+  invite:    () => { tone(880, 0.12, {vol: 0.16}); tone(880, 0.12, {at: 0.2, vol: 0.16}); tone(1175, 0.22, {at: 0.4, vol: 0.16}); },
+  start:     () => { tone(600, 0.08, {vol: 0.14}); tone(900, 0.14, {at: 0.08, vol: 0.14}); },
+  jump:      () => tone(300, 0.28, {to: 760, vol: 0.2}),
+  land:      () => { tone(150, 0.12, {type: "triangle", to: 90, vol: 0.32}); noise(0.04, {freq: 600, vol: 0.2}); },
+  perfect:   () => [880, 1175, 1568].forEach((f, i) => tone(f, 0.14, {at: i * 0.08, type: "triangle", vol: 0.2})),
+  fall:      () => tone(700, 0.7, {to: 110, vol: 0.2})
+};
+function sfx(name) { const f = SFX_LIB[name]; if (f) { try { f(); } catch (e) {} } }
+// 跳一跳蓄力: 一个随蓄力升调的持续音
+function sfxChargeStart() { const c = sfxCtx(); if (!c || SFX.chg) return; const os = c.createOscillator(), g = c.createGain(); os.type = "sine"; os.frequency.value = 260; g.gain.value = 0.06; os.connect(g); g.connect(c.destination); os.start(); SFX.chg = {os, g}; }
+function sfxChargeSet(p) { if (SFX.chg) SFX.chg.os.frequency.value = 260 + p * 520; }
+function sfxChargeStop() { if (SFX.chg) { try { SFX.chg.os.stop(); } catch (e) {} SFX.chg = null; } }
+function toggleSfx() {
+  const next = !sfxOn(); localStorage.setItem("xiaochen_sfx", next ? "1" : "0");
+  $("#s-sfx").textContent = next ? "开" : "关";
+  if (!next) sfxChargeStop(); else sfx("ding");
+  toast(next ? "音效已开启" : "音效已关闭");
+}
+// 第一次触摸时解锁音频;所有按钮/入口统一一个轻点音,各功能再叠自己的音效
+document.addEventListener("pointerdown", () => sfxCtx());
+document.addEventListener("click", e => { if (e.target.closest("button, .tile, .nest-tab, .cal-day, .set-row .clickable")) sfx("tap"); });
+const INCOMING_SFX = {peer_online: "online", peer_offline: "offline", location_sharing_status: "ding", diary_entry: "msg_in", post: "msg_in",
+                      comment_post: "msg_in", like_post: "ding", anniv_add: "ding", period_mark: "ding", avatar_update: "ding"};
+
 // ========== 电量共享(Battery Status API: Android Chrome 可用,iOS Safari 不支持) ==========
 const BAT_LOW = 20;
 let my_bat = null;        // {level, charging}
@@ -2362,6 +2480,7 @@ function onBatteryMsg(msg) {
   const was_low = peer_bat && peer_bat.level <= BAT_LOW && !peer_bat.charging;
   peer_bat = {level: msg.level, charging: !!msg.charging, ts: msg.ts};
   const low = peer_bat.level <= BAT_LOW && !peer_bat.charging;
+  if (low && !was_low) sfx("warn");
   if (low && !was_low) toast(cfg.peer_name + " 手机只剩 " + peer_bat.level + "% 了,点首页电量可以催 TA 充电 🔋");
   renderBat();
 }
@@ -2409,12 +2528,12 @@ function petBounce() { const d = $("#pet-dog"); d.classList.remove("bounce"); vo
 function onPetState(msg) {
   const oldLv = pet ? petLevel(pet.exp) : null;
   pet = {exp: msg.exp, fullness: msg.fullness, at: Date.now(), fed_total: msg.fed_total, last_by: msg.last_by};
-  if (msg.reject === "full") toast("小宸吃撑啦,等它消化消化 🐕");
+  if (msg.reject === "full") { sfx("no"); toast("小宸吃撑啦,等它消化消化 🐕"); }
   const e = msg.event;
   if (e) {
     const who = e.by === cfg.my_id ? "你" : cfg.peer_name;
-    if (e.item) { toast(who + "喂了小宸" + (PET_ITEM_NAME[e.item] || "") + " +" + e.exp + "经验"); petBounce(); }
-    else if (e.play) toast("一起玩真开心,小宸 +" + e.play + " 经验 🎉");
+    if (e.item) { sfx("eat"); toast(who + "喂了小宸" + (PET_ITEM_NAME[e.item] || "") + " +" + e.exp + "经验"); petBounce(); }
+    else if (e.play) { sfx("ding"); toast("一起玩真开心,小宸 +" + e.play + " 经验 🎉"); }
     const nl = petLevel(pet.exp);
     if (oldLv !== null && nl > oldLv) {
       const st = petStage(nl);
@@ -2454,7 +2573,12 @@ setInterval(() => { if ($("#view-pet") && $("#view-pet").classList.contains("act
 // ========== 小游戏:五子棋 / 你画我猜(type:"game",relay 纯转发,不入历史) ==========
 const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜"};
 const GM = {inviting: null, invTimer: null, pending: null};
-function gameSend(game, op, extra) { return ws_send({type: "game", game, op, ...(extra || {})}); }
+// 单人模式(人机 / 单人涂鸦)不往对方发任何对局消息,邀请类除外
+function gameSend(game, op, extra) {
+  const solo = (game === "gomoku" && GO.mode === "ai") || (game === "draw" && DR.mode === "solo");
+  if (solo && !["invite", "accept", "decline"].includes(op)) return true;
+  return ws_send({type: "game", game, op, ...(extra || {})});
+}
 
 function inviteGame(kind) {
   if (!peer_online) { toast(cfg.peer_name + " 不在线,等 TA 上线再玩"); return; }
@@ -2471,6 +2595,7 @@ function onGameInvite(kind) {
     gameSend(kind, "accept"); startGame(kind, false); return;
   }
   GM.pending = kind;
+  sfx("invite");
   $("#gi-text").textContent = cfg.peer_name + " 想和你玩「" + GAME_NAME[kind] + "」";
   $("#game-invite-modal").classList.add("active");
 }
@@ -2483,29 +2608,42 @@ function declineInvite() {
   if (k) gameSend(k, "decline");
 }
 function startGame(kind, iAmHost) {
-  if (kind === "gomoku") { goStart(iAmHost); showView("gomoku"); }
-  else if (kind === "draw") { drStart(iAmHost); showView("draw"); }
+  sfx("start");
+  if (kind === "gomoku") { goStart(iAmHost, "pvp"); showView("gomoku"); }
+  else if (kind === "draw") { drStart(iAmHost, "pvp"); showView("draw"); }
 }
+function startGomokuAI() { sfx("start"); goStart(true, "ai"); showView("gomoku"); }
+function startDrawSolo() { sfx("start"); drStartSolo(); showView("draw"); }
+function startJump() { sfx("start"); showView("jump"); jpStart(); }
 function onGameMsg(m) {
   if (m.from !== cfg.peer_id) return;
   const g = m.game, op = m.op;
   if (op === "invite") return onGameInvite(g);
   if (op === "accept") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); startGame(g, true); } return; }
-  if (op === "decline") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); toast(cfg.peer_name + " 这会儿不想玩,下次吧"); } return; }
+  if (op === "decline") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); sfx("no"); toast(cfg.peer_name + " 这会儿不想玩,下次吧"); } return; }
   if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m);
 }
 function leaveGame(kind) {
   const st = kind === "gomoku" ? GO : DR;
   if (st.active && !confirm("对局还没结束,确定退出?")) return;
   if (st.active) { if (kind === "gomoku" && GO.host) goRecord(2, "leave"); gameSend(kind, "leave"); }
-  st.active = false; if (kind === "draw") drStopTimer();
+  st.active = false;
+  if (kind === "gomoku") { goStopTimer(); clearTimeout(GO.aiTimer); GO.mode = "pvp"; }
+  if (kind === "draw") { drStopTimer(); DR.mode = "pvp"; }
   showView("games");
 }
 function gameAbort(why) {
-  if (GO.active) { goRecord(0, "disconnect"); GO.active = false; GO.over = true; goStatus(cfg.peer_name + " " + why); goBtns(); }
-  if (DR.active) { DR.active = false; drStopTimer(); drRender(); $("#dr-status").textContent = cfg.peer_name + " " + why; }
+  if (GO.active && GO.mode === "pvp") { goRecord(0, "disconnect"); goStopTimer(); GO.active = false; GO.over = true; goStatus(cfg.peer_name + " " + why); goBtns(); }
+  if (DR.active && DR.mode === "pvp") { DR.active = false; drStopTimer(); drRender(); $("#dr-status").textContent = cfg.peer_name + " " + why; }
 }
 function rewardPlay() { ws_send({type: "pet_play"}); }
+function canvasFitWH(cv, w, h) {
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = w + "px"; cv.style.height = h + "px";
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
 function canvasFit(cv, size) {
   const dpr = window.devicePixelRatio || 1;
   cv.style.width = size + "px"; cv.style.height = size + "px";
@@ -2514,34 +2652,73 @@ function canvasFit(cv, size) {
   return ctx;
 }
 
-// ----- 五子棋 -----
-const GO_N = 15;
-const GO = {board: null, my: 1, host: false, turn: 1, over: true, active: false, last: null, win: null, size: 320,
-            moves: [], startedAt: 0, undos: 0, undoPending: false, undoAsk: null, recorded: false};
+// ----- 五子棋(每步 30 秒 · 每人共 10 分钟 · 悔棋 · 人机) -----
+const GO_N = 15, GO_MOVE_SEC = 30, GO_TOTAL_SEC = 600;
+const GO = {board: null, my: 1, host: false, mode: "pvp", turn: 1, over: true, active: false, last: null, win: null, size: 320,
+            moves: [], startedAt: 0, undos: 0, undoPending: false, undoAsk: null, recorded: false,
+            total: {1: GO_TOTAL_SEC, 2: GO_TOTAL_SEC}, turnStart: 0, holdAt: 0, timer: null, aiTimer: null, lastTick: 0};
+const goOppName = () => GO.mode === "ai" ? "小宸AI" : cfg.peer_name;
 function goEmptyBoard() { return Array.from({length: GO_N}, () => Array(GO_N).fill(0)); }
-function goStart(iAmHost) {
+function goStart(iAmHost, mode) {
+  clearTimeout(GO.aiTimer); clearInterval(GO.timer);
+  GO.mode = mode || "pvp";
   GO.board = goEmptyBoard(); GO.moves = []; GO.undos = 0; GO.undoPending = false; GO.undoAsk = null; GO.recorded = false;
   GO.host = iAmHost; GO.my = iAmHost ? 1 : 2; GO.turn = 1; GO.over = false; GO.active = true; GO.last = null; GO.win = null;
+  GO.total = {1: GO_TOTAL_SEC, 2: GO_TOTAL_SEC}; GO.turnStart = Date.now(); GO.holdAt = 0;
   GO.startedAt = Date.now() / 1000;
   $("#undo-modal").classList.remove("active");
-  goStatus(); goBtns();
+  goStatus(); goBtns(); goClockRender(); goDraw();
+  GO.timer = setInterval(goTick, 250);
+}
+function goStopTimer() { clearInterval(GO.timer); GO.timer = null; }
+function goAgain() { if (GO.mode === "ai") goStart(true, "ai"); else inviteGame("gomoku"); }
+// ---- 计时: 当前走子方的时间 = 本步已用(上限 30s) 且 总时间(10min)扣到 0 即超时 ----
+function goElapsed() { return ((GO.holdAt || Date.now()) - GO.turnStart) / 1000; }
+function goSetHold(on) {   // 悔棋请求期间暂停读秒
+  if (on && !GO.holdAt) GO.holdAt = Date.now();
+  else if (!on && GO.holdAt) { GO.turnStart += Date.now() - GO.holdAt; GO.holdAt = 0; }
+}
+function fmtClock(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function goClockRender() {
+  const el = $("#go-clock"); if (!el) return;
+  const side = c => {
+    const nm = c === GO.my ? cfg.me_name : goOppName();
+    const running = GO.active && !GO.over && GO.turn === c;
+    const txt = (GO.mode === "ai" && c === 2) ? "--" : fmtClock(GO.total[c] - (running ? goElapsed() : 0));
+    return '<span class="' + (running ? "run" : "") + '">' + (c === 1 ? "⚫" : "⚪") + nm + " " + txt + "</span>";
+  };
+  let mv = "";
+  if (GO.active && !GO.over && !(GO.mode === "ai" && GO.turn === 2)) {
+    const left = Math.min(GO_MOVE_SEC, GO.total[GO.turn]) - goElapsed();
+    mv = ' · 本步 <b class="' + (left <= 8 ? "warn" : "") + '">' + Math.max(0, Math.ceil(left)) + "s</b>" + (GO.holdAt ? " ⏸" : "");
+  }
+  el.innerHTML = side(1) + "　" + side(2) + mv;
+}
+function goTick() {
+  if (!GO.active || GO.over) return;
+  goClockRender();
+  if (GO.holdAt || (GO.mode === "ai" && GO.turn === 2)) return;
+  const c = GO.turn, left = Math.min(GO_MOVE_SEC, GO.total[c]) - goElapsed();
+  if (c === GO.my && left > 0 && left <= 8) { const sec = Math.ceil(left); if (sec !== GO.lastTick) { GO.lastTick = sec; sfx("tick"); } }
+  if (c === GO.my && left <= 0) { gameSend("gomoku", "timeout"); goEnd("你超时了,输了 ⏰", c === 1 ? 2 : 1, "timeout"); goDraw(); }
+  else if (c !== GO.my && left < -5) { goEnd(goOppName() + " 超时了,你赢啦 🎉", GO.my, "timeout"); goDraw(); }   // 对方没发 timeout,5s 宽限后自己判
 }
 function goStatus(txt) {
   const el = $("#go-status");
   if (txt) { el.textContent = txt; return; }
   const me = GO.my === 1 ? "黑" : "白";
   if (GO.over) return;
-  el.textContent = "你执" + me + (GO.my === 1 ? "⚫" : "⚪") + " · " + (GO.turn === GO.my ? "轮到你下" : "等 " + cfg.peer_name + " 落子…");
+  el.textContent = "你执" + me + (GO.my === 1 ? "⚫" : "⚪") + " · " + (GO.turn === GO.my ? "轮到你下" : (GO.mode === "ai" ? goOppName() + " 思考中…" : "等 " + goOppName() + " 落子…"));
 }
 function goBtns() {
   const live = GO.active && !GO.over;
   $("#go-resign").style.display = live ? "" : "none";
-  $("#go-undo").style.display = live ? "" : "none";
+  const u = $("#go-undo"); u.style.display = live ? "" : "none"; u.textContent = GO.undoPending ? "✋ 取消悔棋" : "↩ 悔棋";
   $("#go-again").style.display = GO.over ? "" : "none";
 }
 function goLayout() {
   const cv = $("#go-canvas"); if (!cv) return;
-  GO.size = Math.max(240, Math.min(window.innerWidth - 24, window.innerHeight - 220, 480));
+  GO.size = Math.max(240, Math.min(window.innerWidth - 24, window.innerHeight - 250, 480));
   goDraw();
 }
 function goDraw() { goPaint($("#go-canvas"), GO.size, GO.board, GO.last, GO.win, null); }
@@ -2583,128 +2760,213 @@ function goWinLine(board, x, y, c) {
   }
   return null;
 }
-function goPlace(x, y, c) {
+// used: 走子方自己量的本步用时(秒),随 move 消息发来;人机里 AI 传 0
+function goPlace(x, y, c, used) {
+  sfx(c === GO.my ? "place_me" : "place_opp"); GO.lastTick = 0;
+  const u = (used == null) ? goElapsed() : Math.min(Math.max(+used || 0, 0), GO_MOVE_SEC + 1);
+  GO.total[c] = Math.max(0, GO.total[c] - u); GO.turnStart = Date.now(); GO.holdAt = 0;
   GO.board[y][x] = c; GO.moves.push([x, y, c]); GO.last = [x, y]; GO.turn = c === 1 ? 2 : 1;
   const w = goWinLine(GO.board, x, y, c);
-  if (w) { GO.win = w; goEnd(c === GO.my ? "你赢啦 🎉" : cfg.peer_name + " 赢了", c, "five"); }
+  if (w) { GO.win = w; goEnd(c === GO.my ? "你赢啦 🎉" : goOppName() + " 赢了", c, "five"); }
   else if (GO.board.every(row => row.every(v => v))) goEnd("平局 🤝", 0, "full");
-  else goStatus();
-  goDraw();
+  else { goStatus(); if (GO.mode === "ai" && GO.turn === 2) goAiSchedule(); }
+  goClockRender(); goDraw();
 }
 // winnerColor: 1 黑 / 2 白 / 0 无(平局、掉线)
 function goEnd(txt, winnerColor, reason) {
-  GO.over = true; GO.active = false; GO.undoPending = false; GO.undoAsk = null;
+  sfx(winnerColor === 0 ? "draw" : winnerColor === GO.my ? "win" : "lose"); if (reason === "timeout" && winnerColor !== GO.my) sfx("buzz");
+  GO.over = true; GO.active = false; GO.undoPending = false; GO.undoAsk = null; GO.holdAt = 0;
+  clearTimeout(GO.aiTimer); goStopTimer();
   $("#undo-modal").classList.remove("active");
-  goStatus(txt); goBtns();
+  goStatus(txt); goBtns(); goClockRender();
   goRecord(winnerColor, reason);
-  if (GO.host) rewardPlay();
+  if (GO.host && GO.mode === "pvp") rewardPlay();
 }
-// 只有发起人(执黑)这端上报,服务端有 UNIQUE 防重复
+// 只有发起人(执黑)这端上报,服务端有 UNIQUE 防重复; 人机局也记,对手记为 ai
 function goRecord(winnerColor, reason) {
   if (!GO.host || GO.recorded || !GO.moves.length) return;
   GO.recorded = true;
-  const winner = winnerColor === 0 ? "" : (winnerColor === GO.my ? cfg.my_id : cfg.peer_id);
-  ws_send({type: "game_record", game: "gomoku", started: GO.startedAt, ended: Date.now() / 1000, other: cfg.peer_id, winner, reason,
+  const ai = GO.mode === "ai";
+  const winner = winnerColor === 0 ? "" : (winnerColor === GO.my ? cfg.my_id : (ai ? "ai" : cfg.peer_id));
+  ws_send({type: "game_record", game: "gomoku", started: GO.startedAt, ended: Date.now() / 1000, other: ai ? "ai" : cfg.peer_id, winner, reason,
            data: {moves: GO.moves, undos: GO.undos, black: cfg.my_id}});
 }
 function goResign() {
   if (!GO.active || GO.over) return; if (!confirm("认输?")) return;
   gameSend("gomoku", "resign"); goEnd("你认输了", GO.my === 1 ? 2 : 1, "resign"); goDraw();
 }
-// ---- 悔棋: 对方同意才生效。n = 请求时的总手数,对不上说明棋局已变,自动拒绝 ----
+// ---- 悔棋: 双人要对方同意(请求期间暂停读秒); 人机直接悔。n = 请求时总手数,对不上自动拒绝 ----
 function goUndoReq() {
   if (!GO.active || GO.over) return;
-  if (GO.undoPending) { toast("已经请求过了,等 TA 回应"); return; }
+  if (GO.mode === "ai") {
+    if (!GO.moves.some(m => m[2] === GO.my)) { toast("你还没落子呢"); return; }
+    clearTimeout(GO.aiTimer); goApplyUndo(GO.my); return;
+  }
+  if (GO.undoPending) { GO.undoPending = false; goSetHold(false); gameSend("gomoku", "undo_cancel"); goBtns(); toast("已取消悔棋请求"); return; }
   if (!GO.moves.some(m => m[2] === GO.my)) { toast("你还没落子呢"); return; }
-  GO.undoPending = true; setTimeout(() => { GO.undoPending = false; }, 20000);
-  gameSend("gomoku", "undo_req", {n: GO.moves.length}); toast("已请求悔棋,等 " + cfg.peer_name + " 同意…");
+  GO.undoPending = true; goSetHold(true); goBtns();
+  gameSend("gomoku", "undo_req", {n: GO.moves.length}); toast("已请求悔棋,等 " + cfg.peer_name + " 同意…(期间暂停读秒)");
 }
 function goUndoAnswer(ok) {
-  const ask = GO.undoAsk; GO.undoAsk = null; $("#undo-modal").classList.remove("active");
+  const ask = GO.undoAsk; GO.undoAsk = null; $("#undo-modal").classList.remove("active"); goSetHold(false);
   if (!ask) return;
   gameSend("gomoku", ok ? "undo_ok" : "undo_no", {n: ask.n});
   if (ok) goApplyUndo(GO.my === 1 ? 2 : 1);
 }
-// 撤到 color 最后一手之前,轮到 color 重下
+// 撤到 color 最后一手之前,轮到 color 重下(已用的时间不退)
 function goApplyUndo(color) {
   let i = GO.moves.length - 1; while (i >= 0 && GO.moves[i][2] !== color) i--;
   if (i < 0) return;
   GO.moves = GO.moves.slice(0, i); GO.undos++;
   GO.board = goEmptyBoard(); GO.moves.forEach(([x, y, c]) => { GO.board[y][x] = c; });
   const l = GO.moves[GO.moves.length - 1]; GO.last = l ? [l[0], l[1]] : null; GO.win = null; GO.turn = color;
-  goStatus(); goDraw();
+  GO.turnStart = Date.now(); GO.holdAt = 0; sfx("undo");
+  goStatus(); goBtns(); goClockRender(); goDraw();
 }
 function goOnMsg(m) {
+  if (GO.mode !== "pvp") return;
   if (m.op === "move") {
     const x = m.x | 0, y = m.y | 0, c = GO.my === 1 ? 2 : 1;
     if (!GO.active || GO.over || GO.turn !== c || x < 0 || y < 0 || x >= GO_N || y >= GO_N || GO.board[y][x]) return;
-    GO.undoPending = false; if (GO.undoAsk) { GO.undoAsk = null; $("#undo-modal").classList.remove("active"); }
-    goPlace(x, y, c);
+    GO.undoPending = false; goSetHold(false); goBtns();
+    if (GO.undoAsk) { GO.undoAsk = null; $("#undo-modal").classList.remove("active"); }
+    goPlace(x, y, c, m.used);
   } else if (m.op === "resign") { if (GO.active && !GO.over) { goEnd(cfg.peer_name + " 认输了,你赢啦 🎉", GO.my, "resign"); goDraw(); } }
   else if (m.op === "leave") { if (GO.active && !GO.over) { goEnd(cfg.peer_name + " 离开了对局,算你赢 🎉", GO.my, "leave"); goDraw(); } }
+  else if (m.op === "timeout") { if (GO.active && !GO.over && GO.turn !== GO.my) { goEnd(cfg.peer_name + " 超时了,你赢啦 🎉", GO.my, "timeout"); goDraw(); } }
   else if (m.op === "undo_req") {
     if (!GO.active || GO.over || (m.n | 0) !== GO.moves.length) { gameSend("gomoku", "undo_no", {n: m.n}); return; }
-    GO.undoAsk = {n: m.n | 0};
-    $("#undo-text").textContent = cfg.peer_name + " 想悔棋,让 TA 悔吗?";
+    GO.undoAsk = {n: m.n | 0}; goSetHold(true); sfx("ding");
+    $("#undo-text").textContent = cfg.peer_name + " 想悔棋,让 TA 悔吗?(期间暂停读秒)";
     $("#undo-modal").classList.add("active");
   }
+  else if (m.op === "undo_cancel") { if (GO.undoAsk) { GO.undoAsk = null; goSetHold(false); $("#undo-modal").classList.remove("active"); toast(cfg.peer_name + " 取消了悔棋请求"); } }
   else if (m.op === "undo_ok") {
-    if (GO.undoPending && GO.active && !GO.over && (m.n | 0) === GO.moves.length) { GO.undoPending = false; goApplyUndo(GO.my); toast(cfg.peer_name + " 同意了,重下吧"); }
+    // 即使我刚取消,只要棋局没变(n 对得上)也跟着撤,保证两边一致
+    if (GO.active && !GO.over && (m.n | 0) === GO.moves.length) { GO.undoPending = false; goSetHold(false); goApplyUndo(GO.my); toast(cfg.peer_name + " 同意了,重下吧"); }
   }
-  else if (m.op === "undo_no") { if (GO.undoPending) { GO.undoPending = false; toast(cfg.peer_name + " 不让悔棋 😤"); } }
+  else if (m.op === "undo_no") { if (GO.undoPending) { GO.undoPending = false; goSetHold(false); goBtns(); sfx("no"); toast(cfg.peer_name + " 不让悔棋 😤"); } }
 }
 $("#go-canvas").addEventListener("pointerup", e => {
   if (!GO.active || GO.over || GO.turn !== GO.my || GO.undoPending || GO.undoAsk) return;
   const rect = e.currentTarget.getBoundingClientRect(), S = GO.size, m = S / 16, gap = (S - 2 * m) / (GO_N - 1);
   const x = Math.round((e.clientX - rect.left - m) / gap), y = Math.round((e.clientY - rect.top - m) / gap);
   if (x < 0 || y < 0 || x >= GO_N || y >= GO_N || GO.board[y][x]) return;
-  gameSend("gomoku", "move", {x, y}); goPlace(x, y, GO.my);
+  const used = goElapsed();
+  gameSend("gomoku", "move", {x, y, used}); goPlace(x, y, GO.my, used);
 });
+// ---- 人机: 按棋型打分(自己的进攻分 + 对方的防守分),够"普通"水平 ----
+function goAiScore(board, x, y, c) {
+  let total = 0;
+  for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    let cnt = 1, open = 0;
+    for (const s of [1, -1]) {
+      let i = x + dx * s, j = y + dy * s;
+      while (i >= 0 && j >= 0 && i < GO_N && j < GO_N && board[j][i] === c) { cnt++; i += dx * s; j += dy * s; }
+      if (i >= 0 && j >= 0 && i < GO_N && j < GO_N && board[j][i] === 0) open++;
+    }
+    total += cnt >= 5 ? 100000 : cnt === 4 ? (open === 2 ? 10000 : open === 1 ? 1000 : 0)
+           : cnt === 3 ? (open === 2 ? 1000 : open === 1 ? 100 : 0) : cnt === 2 ? (open === 2 ? 100 : open === 1 ? 10 : 0) : (open === 2 ? 1 : 0);
+  }
+  return total;
+}
+function goAiPick() {
+  const b = GO.board; let any = false, best = -1, pick = [7, 7];
+  for (let y = 0; y < GO_N; y++) for (let x = 0; x < GO_N; x++) if (b[y][x]) any = true;
+  if (!any) return [7, 7];
+  for (let y = 0; y < GO_N; y++) for (let x = 0; x < GO_N; x++) {
+    if (b[y][x]) continue;
+    let near = false;
+    for (let j = Math.max(0, y - 2); j <= Math.min(GO_N - 1, y + 2) && !near; j++) for (let i = Math.max(0, x - 2); i <= Math.min(GO_N - 1, x + 2); i++) if (b[j][i]) { near = true; break; }
+    if (!near) continue;
+    const a = goAiScore(b, x, y, 2), d = goAiScore(b, x, y, 1);
+    const sc = (a >= 100000 ? 1e9 : d >= 100000 ? 5e8 : a + d * 0.95) + Math.random() * 3;
+    if (sc > best) { best = sc; pick = [x, y]; }
+  }
+  return pick;
+}
+function goAiSchedule() {
+  clearTimeout(GO.aiTimer);
+  GO.aiTimer = setTimeout(() => {
+    if (!GO.active || GO.over || GO.turn !== 2 || GO.mode !== "ai") return;
+    const [x, y] = goAiPick(); goPlace(x, y, 2, 0);
+  }, 450);
+}
 
 // ----- 你画我猜 -----
 const DR_WORDS = ["小狗","爱心","蛋糕","月亮","太阳","雨伞","西瓜","气球","手机","眼镜","自行车","雪人","冰淇淋","火锅","奶茶","彩虹","玫瑰","兔子","熊猫","小猫","房子","飞机","星星","钥匙","帽子","耳机","相机","书包","红绿灯","烟花","蜡烛","戒指","拥抱","电视","吉他","香蕉","草莓","蘑菇","蝴蝶","鲸鱼","企鹅","火箭","汉堡","披萨","饺子","面条","咖啡","枕头","牙刷","眼泪","圣诞树","礼物","雪花","向日葵","摩天轮","电脑","吹风机","拖鞋","大树"];
 const DR_COLORS = ["#222222", "#e23434", "#ff6ab0", "#f5a623", "#4ab863", "#2f78d4", "#8e44ad", "#ffffff"]; // 最后一个是橡皮
 const DR_SIZES = [3, 7, 14];
 const DR_SECS = 90;
-const DR = {active: false, drawer: null, word: null, wordLen: 0, phase: "pick", endsAt: 0, timer: null, strokes: [], cur: null, lastSend: 0, pend: [],
+const DR = {mode: "pvp", active: false, drawer: null, word: null, wordLen: 0, phase: "pick", endsAt: 0, timer: null, strokes: [], cur: null, lastSend: 0, pend: [],
             color: DR_COLORS[0], size: DR_SIZES[1], score: {ok: 0, total: 0}, size_px: 300, nextTimer: null, seq: 0, remote: {}};
 function drStopTimer() { clearInterval(DR.timer); DR.timer = null; clearTimeout(DR.nextTimer); }
-function drStart(iAmHost) {
-  drStopTimer(); DR.active = true; DR.score = {ok: 0, total: 0}; $("#dr-log").innerHTML = "";
+function drStart(iAmHost, mode) {
+  drStopTimer(); DR.mode = mode || "pvp"; DR.active = true; DR.score = {ok: 0, total: 0}; $("#dr-log").innerHTML = "";
   drNewRound(iAmHost ? cfg.my_id : cfg.peer_id);
+}
+// 单人涂鸦: 系统随机给个词,自己在 90 秒里画,可以保存成图片(不发给对方)
+function drStartSolo() {
+  drStopTimer(); DR.mode = "solo"; DR.active = true; DR.score = {ok: 0, total: 0}; DR.drawer = cfg.my_id; $("#dr-log").innerHTML = "";
+  drSoloWord();
+}
+function drSoloWord() {
+  drStopTimer(); DR.strokes = []; DR.cur = null; DR.pend = []; DR.remote = {};
+  DR.word = DR_WORDS[Math.floor(Math.random() * DR_WORDS.length)]; DR.wordLen = DR.word.length;
+  DR.phase = "draw"; DR.endsAt = Date.now() + DR_SECS * 1000; DR.hint = "";
+  drStartTimer(); drRender(); drRedraw();
+}
+function drSave() {
+  $("#dr-canvas").toBlob(b => {
+    if (!b) return;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "小宸涂鸦-" + (DR.word || "画") + ".png";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  toast("已保存(iOS 不弹下载的话,长按画布存图)");
 }
 function drNewRound(drawerId) {
   drStopTimer(); DR.drawer = drawerId; DR.word = null; DR.wordLen = 0; DR.phase = "pick"; DR.strokes = []; DR.cur = null; DR.pend = []; DR.remote = {};
   $("#dr-log").innerHTML = ""; drRender(); drRedraw();
 }
 const drMine = () => DR.drawer === cfg.my_id;
+function drSubmitWord() {
+  const inp = $("#dr-word-input"); const w = (inp ? inp.value : "").trim();
+  if (!w) { toast("先写一个要画的词"); return; }
+  if (w.length > 10) { toast("词太长了,10 个字以内"); return; }
+  drPickWord(w);
+}
 function drRender() {
-  $("#dr-score").textContent = "猜对 " + DR.score.ok + "/" + DR.score.total;
+  const solo = DR.mode === "solo";
+  $("#dr-score").textContent = solo ? "涂鸦练习" : "猜对 " + DR.score.ok + "/" + DR.score.total;
   const st = $("#dr-status"), tools = $("#dr-tools"), pick = $("#dr-pick"), gu = $("#dr-guess");
-  tools.style.display = (DR.active && drMine() && DR.phase === "draw") ? "" : "none";
-  gu.style.display = (DR.active && !drMine() && DR.phase === "draw") ? "" : "none";
+  const canTools = DR.active && drMine() && (DR.phase === "draw" || (solo && DR.phase === "solo_done"));
+  tools.style.display = canTools ? "" : "none";
+  gu.style.display = (DR.active && !solo && !drMine() && DR.phase === "draw") ? "" : "none";
   pick.innerHTML = "";
   if (!DR.active) { return; }
   if (DR.phase === "pick") {
     if (drMine()) {
-      st.textContent = "选一个词来画";
-      const words = DR_WORDS.slice().sort(() => Math.random() - .5).slice(0, 3);
-      words.forEach(w => { const b = document.createElement("button"); b.textContent = w; b.onclick = () => drPickWord(w); pick.appendChild(b); });
-    } else st.textContent = cfg.peer_name + " 正在选词…";
+      st.textContent = "想一个词,画给 " + cfg.peer_name + " 猜(先别告诉 TA)";
+      pick.innerHTML = '<input id="dr-word-input" placeholder="输入你要画的词(1-10个字)" maxlength="10" autocomplete="off"><button id="dr-word-go">开始画</button>';
+      $("#dr-word-go").onclick = drSubmitWord;
+      $("#dr-word-input").addEventListener("keypress", e => { if (e.key === "Enter") drSubmitWord(); });
+    } else st.textContent = cfg.peer_name + " 正在想词…";
   } else if (DR.phase === "draw") {
     const left = Math.max(0, Math.ceil((DR.endsAt - Date.now()) / 1000));
     st.textContent = drMine() ? "你画「" + DR.word + "」 · " + left + "s" : "猜猜画的什么(" + DR.wordLen + "个字) · " + left + "s" + (DR.hint ? " · 提示:" + DR.hint : "");
-  }
-  if (drMine() && DR.phase === "draw") drBuildTools();
+  } else if (DR.phase === "solo_done") st.textContent = "时间到!想留着就点保存,或者换个词再来";
+  if (canTools) drBuildTools();
 }
 function drBuildTools() {
   const t = $("#dr-tools"); t.innerHTML = "";
   DR_COLORS.forEach((c, i) => { const b = document.createElement("button"); b.className = "clr" + (DR.color === c ? " on" : ""); b.style.background = c; if (i === DR_COLORS.length - 1) b.textContent = "🧽"; b.onclick = () => { DR.color = c; if (i === DR_COLORS.length - 1 && DR.size < 14) DR.size = 14; drBuildTools(); }; t.appendChild(b); });
   DR_SIZES.forEach(s => { const b = document.createElement("button"); b.className = "sz" + (DR.size === s ? " on" : ""); b.innerHTML = '<i style="width:' + (s + 2) + 'px;height:' + (s + 2) + 'px"></i>'; b.onclick = () => { DR.size = s; drBuildTools(); }; t.appendChild(b); });
-  [["↩ 撤销", drUndo], ["🗑 清空", drClear], ["💡 提示", drHint]].forEach(([n, f]) => { const b = document.createElement("button"); b.className = "tb"; b.textContent = n; b.onclick = f; t.appendChild(b); });
+  const list = DR.mode === "solo" ? [["↩ 撤销", drUndo], ["🗑 清空", drClear], ["🎲 换词", drSoloWord], ["💾 保存", drSave]] : [["↩ 撤销", drUndo], ["🗑 清空", drClear], ["💡 提示", drHint]];
+  list.forEach(([n, f]) => { const b = document.createElement("button"); b.className = "tb"; b.textContent = n; b.onclick = f; t.appendChild(b); });
 }
 function drPickWord(w) {
   DR.roundStart = Date.now() / 1000;
+  sfx("start");
   DR.word = w; DR.wordLen = w.length; DR.phase = "draw"; DR.endsAt = Date.now() + DR_SECS * 1000; DR.hint = "";
   gameSend("draw", "round", {len: w.length, secs: DR_SECS});
   drStartTimer(); drRender();
@@ -2715,6 +2977,7 @@ function drStartTimer() {
     if (DR.phase !== "draw") return;
     drRender();
     const over = Date.now() >= DR.endsAt;
+    if (DR.mode === "solo") { if (over) { DR.phase = "solo_done"; drStopTimer(); sfx("ding"); drRender(); } return; }
     if (over && drMine()) drRoundEnd(false, "");
     else if (over && Date.now() > DR.endsAt + 6000) drRoundEnd(false, "?", true);  // 对方没发 timeup,自己兜底
   }, 500);
@@ -2729,7 +2992,7 @@ function drRoundEnd(correct, guess, fallback) {
 function drFinishRound(correct, word, guess) {
   drStopTimer(); DR.phase = "between"; DR.endsAt = 0;
   const log = $("#dr-log");
-  DR.score.total++;
+  DR.score.total++; sfx(correct ? "win" : "lose");
   if (drMine() && word && word !== "?") {   // 画的人这端上报本轮
     const now = Date.now() / 1000;
     ws_send({type: "game_record", game: "draw", started: DR.roundStart || now, ended: now, other: cfg.peer_id, winner: "",
@@ -2748,13 +3011,14 @@ function drFinishRound(correct, word, guess) {
 }
 function drHint() { if (!drMine() || DR.phase !== "draw") return; const h = DR.word[0] + "○".repeat(DR.word.length - 1); DR.hint = h; gameSend("draw", "hint", {text: h}); toast("已给 TA 提示首字"); }
 function drOnMsg(m) {
-  if (m.op === "round") { DR.phase = "draw"; DR.wordLen = m.len | 0; DR.endsAt = Date.now() + (m.secs || DR_SECS) * 1000; DR.hint = ""; drStartTimer(); drRender(); }
-  else if (m.op === "hint") { DR.hint = String(m.text || ""); drRender(); }
+  if (DR.mode !== "pvp") return;
+  if (m.op === "round") { sfx("start"); DR.phase = "draw"; DR.wordLen = m.len | 0; DR.endsAt = Date.now() + (m.secs || DR_SECS) * 1000; DR.hint = ""; drStartTimer(); drRender(); }
+  else if (m.op === "hint") { sfx("ding"); DR.hint = String(m.text || ""); drRender(); }
   else if (m.op === "guess") {
     if (!drMine() || DR.phase !== "draw") return;
-    const g = String(m.text || "").trim(); if (!g) return;
+    const g = String(m.text || "").trim(); if (!g) return; sfx("msg_in");
     const log = $("#dr-log"); log.insertAdjacentHTML("beforeend", "<div>" + cfg.peer_name + ":" + g.replace(/</g, "&lt;") + "</div>"); log.scrollTop = log.scrollHeight;
-    if (g === DR.word) drRoundEnd(true, g);
+    if (g.toLowerCase() === DR.word.trim().toLowerCase()) drRoundEnd(true, g);
   }
   else if (m.op === "correct") drFinishRound(true, m.word, m.guess);
   else if (m.op === "timeup") drFinishRound(false, m.word, "");
@@ -2820,7 +3084,7 @@ function drClear() { if (!drMine() || DR.phase !== "draw") return; DR.strokes = 
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
   const send = () => {
     const inp = $("#dr-guess-input"), g = inp.value.trim(); if (!g || DR.phase !== "draw" || drMine()) return;
-    gameSend("draw", "guess", {text: g}); inp.value = "";
+    sfx("send"); gameSend("draw", "guess", {text: g}); inp.value = "";
     const log = $("#dr-log"); log.insertAdjacentHTML("beforeend", "<div>我:" + g.replace(/</g, "&lt;") + "</div>"); log.scrollTop = log.scrollHeight;
   };
   $("#dr-guess-btn").onclick = send;
@@ -2829,12 +3093,101 @@ function drClear() { if (!drMine() || DR.phase !== "draw") return; DR.strokes = 
 })();
 
 
+// ========== 跳一跳(单人): 按住蓄力,松手起跳,落在下一块平台上得分;落中心连击加倍 ==========
+const JP = {W: 320, H: 352, GY: 240, plats: [], cur: 0, px: 0, py: 0, state: "idle", chargeAt: 0, power: 0, t0: 0, dur: 500, from: 0, dist: 0, h: 0, vy: 0,
+            cam: 0, camT: 0, score: 0, combo: 0, startedAt: 0, raf: 0, flash: 0};
+function jpBest() { return parseInt(localStorage.getItem("xiaochen_jump_best") || "0") || 0; }
+function jpSize() {
+  JP.W = Math.max(260, Math.min(window.innerWidth - 24, 420));
+  JP.H = Math.round(Math.max(300, Math.min(JP.W * 1.1, window.innerHeight - 250)));
+  JP.GY = Math.round(JP.H * 0.68);
+  canvasFitWH($("#jp-canvas"), JP.W, JP.H);
+}
+function jpAddPlat() {
+  const last = JP.plats[JP.plats.length - 1];
+  const minW = JP.W * 0.12, maxW = Math.max(minW + 2, JP.W * 0.3 - Math.min(JP.score, 40) * JP.W * 0.0025);
+  const w = minW + Math.random() * (maxW - minW);
+  JP.plats.push({x: last.x + (last.w + w) / 2 + JP.W * (0.07 + Math.random() * 0.22), w});
+}
+function jpStart() {
+  jpSize(); cancelAnimationFrame(JP.raf);
+  JP.score = 0; JP.combo = 0; JP.state = "idle"; JP.power = 0; JP.startedAt = Date.now() / 1000;
+  JP.plats = [{x: JP.W * 0.25, w: JP.W * 0.26}]; JP.cur = 0; jpAddPlat(); jpAddPlat();
+  JP.px = JP.plats[0].x; JP.py = JP.GY; JP.cam = 0; JP.camT = 0;
+  $("#jp-again").style.display = "none"; $("#jp-score").textContent = "得分 0";
+  $("#jp-status").textContent = "按住蓄力,松手起跳"; $("#jp-best").textContent = "最高分 " + jpBest();
+  JP.raf = requestAnimationFrame(jpLoop);
+}
+function jpStop() { cancelAnimationFrame(JP.raf); JP.raf = 0; sfxChargeStop(); }
+function jpLoop() {
+  JP.raf = requestAnimationFrame(jpLoop);
+  if (!$("#view-jump").classList.contains("active")) { jpStop(); return; }
+  const now = performance.now();
+  if (JP.state === "charge") { JP.power = Math.min(1, (now - JP.chargeAt) / 1400); sfxChargeSet(JP.power); }
+  else if (JP.state === "jump") {
+    const t = Math.min(1, (now - JP.t0) / JP.dur);
+    JP.px = JP.from + JP.dist * t; JP.py = JP.GY - 4 * JP.h * t * (1 - t);
+    if (t >= 1) jpLand();
+  } else if (JP.state === "fall") { JP.vy += 0.7; JP.py += JP.vy; if (JP.py > JP.H + 60) jpOver(); }
+  JP.cam += (JP.camT - JP.cam) * 0.12;
+  jpDraw();
+}
+function jpJump() {
+  if (JP.state !== "charge") return;
+  sfxChargeStop(); sfx("jump");
+  JP.dist = JP.power * JP.W * 0.85; JP.from = JP.px; JP.h = 36 + JP.dist * 0.25; JP.dur = 320 + JP.dist * 0.9;
+  JP.t0 = performance.now(); JP.state = "jump"; JP.power = 0;
+}
+function jpLand() {
+  const lx = JP.px, cur = JP.plats[JP.cur], next = JP.plats[JP.cur + 1];
+  const on = p => Math.abs(lx - p.x) <= p.w / 2;
+  if (on(next)) {
+    JP.cur++; JP.py = JP.GY; JP.state = "idle";
+    if (Math.abs(lx - next.x) <= Math.max(5, next.w * 0.08)) { sfx("perfect"); JP.combo++; JP.score += 2 * JP.combo; JP.flash = performance.now(); $("#jp-status").textContent = "完美!连击 ×" + JP.combo; }
+    else { sfx("land"); JP.combo = 0; JP.score += 1; $("#jp-status").textContent = "按住蓄力,松手起跳"; }
+    jpAddPlat(); JP.camT = JP.plats[JP.cur].x - JP.W * 0.25;
+    $("#jp-score").textContent = "得分 " + JP.score;
+  } else if (on(cur)) { sfx("land"); JP.py = JP.GY; JP.state = "idle"; JP.combo = 0; }
+  else { sfx("fall"); JP.state = "fall"; JP.vy = 0; }
+}
+function jpOver() {
+  JP.state = "over"; sfx("lose");
+  const best = Math.max(jpBest(), JP.score); localStorage.setItem("xiaochen_jump_best", String(best));
+  $("#jp-status").textContent = "掉下去啦 · 得分 " + JP.score + (JP.score >= best && JP.score > 0 ? " 🎉 新纪录" : "");
+  $("#jp-best").textContent = "最高分 " + best; $("#jp-again").style.display = "";
+  if (JP.score > 0) ws_send({type: "game_record", game: "jump", started: JP.startedAt, ended: Date.now() / 1000, other: "", winner: "", reason: "", data: {score: JP.score}});
+}
+function jpDraw() {
+  const cv = $("#jp-canvas"), ctx = cv.getContext("2d"), W = JP.W, H = JP.H, GY = JP.GY;
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#ffd9e7"); g.addColorStop(1, "#fff5f8");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  JP.plats.forEach((p, i) => {
+    const sx = p.x - JP.cam - p.w / 2; if (sx > W || sx + p.w < 0) return;
+    ctx.fillStyle = i === JP.cur ? "#ff6ab0" : "#ff9cc8"; ctx.fillRect(sx, GY, p.w, H - GY);
+    ctx.fillStyle = "#ffb7ce"; ctx.fillRect(sx, GY, p.w, 6);
+    if (i === JP.cur + 1) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(p.x - JP.cam, GY + 3, 2.5, 0, 7); ctx.fill(); }   // 中心点
+  });
+  const dx = JP.px - JP.cam, sq = JP.state === "charge" ? JP.power : 0;
+  ctx.save(); ctx.translate(dx, JP.py); ctx.scale(1 + 0.18 * sq, 1 - 0.35 * sq);
+  ctx.font = "34px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText("🐕", 0, 0); ctx.restore();
+  if (JP.state === "charge") { ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fillRect(dx - 24, JP.py - 58, 48, 6); ctx.fillStyle = "#ff3d7f"; ctx.fillRect(dx - 24, JP.py - 58, 48 * JP.power, 6); }
+  if (performance.now() - JP.flash < 700) { ctx.fillStyle = "#ff3d7f"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center"; ctx.fillText("PERFECT +" + 2 * JP.combo, dx, JP.GY - 70); }
+  if (JP.state === "over") { ctx.fillStyle = "rgba(139,42,74,.45)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#fff"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center"; ctx.fillText("得分 " + JP.score, W / 2, H / 2); }
+}
+(function bindJump() {
+  const cv = $("#jp-canvas");
+  cv.addEventListener("pointerdown", e => { if (JP.state !== "idle") return; e.preventDefault(); cv.setPointerCapture(e.pointerId); JP.state = "charge"; JP.chargeAt = performance.now(); JP.power = 0; sfxChargeStart(); });
+  const up = () => jpJump();
+  cv.addEventListener("pointerup", up);
+  cv.addEventListener("pointercancel", () => { if (JP.state === "charge") { JP.state = "idle"; JP.power = 0; sfxChargeStop(); } });
+})();
+
 // ========== 对局记录 + 棋谱复盘 ==========
 let rec_cache = [];
-const nameOf = id => id === cfg.my_id ? cfg.me_name : cfg.peer_name;
+const nameOf = id => id === "ai" ? "小宸AI" : (id === cfg.my_id ? cfg.me_name : cfg.peer_name);
 function fmtT(ts) { const d = new Date(ts * 1000); const z = n => String(n).padStart(2, "0"); return z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
 function fmtDur(sec) { sec = Math.max(0, Math.round(sec)); return sec >= 60 ? Math.floor(sec / 60) + "分" + (sec % 60) + "秒" : sec + "秒"; }
-const REASON_TXT = {five: "五连取胜", full: "棋盘下满", resign: "认输", leave: "中途离开", disconnect: "掉线中断"};
+const REASON_TXT = {five: "五连取胜", full: "棋盘下满", resign: "认输", leave: "中途离开", disconnect: "掉线中断", timeout: "超时判负"};
 async function loadRecords() {
   $("#rec-list").innerHTML = '<div class="games-note">加载中…</div>';
   try {
@@ -2844,11 +3197,17 @@ async function loadRecords() {
   renderRecords();
 }
 function renderRecords() {
-  const goRecs = rec_cache.filter(r => r.game === "gomoku");
+  const goAll = rec_cache.filter(r => r.game === "gomoku");
+  const pvp = goAll.filter(r => r.other !== "ai"), ai = goAll.filter(r => r.other === "ai");
   const w = {}; w[cfg.my_id] = 0; w[cfg.peer_id] = 0; let tie = 0;
-  goRecs.forEach(r => { if (r.winner && r.winner in w) w[r.winner]++; else tie++; });
-  $("#rec-summary").innerHTML = goRecs.length
-    ? '<div class="rec-sum">⚫ 五子棋战绩 · 共 <b>' + goRecs.length + '</b> 局<br>' + cfg.me_name + ' 胜 <b>' + w[cfg.my_id] + '</b> · ' + cfg.peer_name + ' 胜 <b>' + w[cfg.peer_id] + '</b> · 平/中断 ' + tie + '</div>' : "";
+  pvp.forEach(r => { if (r.winner && r.winner in w) w[r.winner]++; else tie++; });
+  let sum = "";
+  if (pvp.length) sum += '<div class="rec-sum">⚫ 五子棋对战 · 共 <b>' + pvp.length + '</b> 局<br>' + cfg.me_name + ' 胜 <b>' + w[cfg.my_id] + '</b> · ' + cfg.peer_name + ' 胜 <b>' + w[cfg.peer_id] + '</b> · 平/中断 ' + tie + '</div>';
+  if (ai.length) sum += '<div class="rec-sum">🤖 人机 · ' + [cfg.my_id, cfg.peer_id].map(id => { const g = ai.filter(r => r.host === id); return g.length ? nameOf(id) + ' ' + g.filter(r => r.winner === id).length + '胜' + g.filter(r => r.winner !== id).length + '负' : ""; }).filter(Boolean).join(' · ') + '</div>';
+  const jps = rec_cache.filter(r => r.game === "jump");
+  if (jps.length) { const bst = {}; jps.forEach(r => { bst[r.host] = Math.max(bst[r.host] || 0, (r.data || {}).score || 0); });
+    sum += '<div class="rec-sum">🦘 跳一跳最高分 · ' + Object.keys(bst).map(id => nameOf(id) + ' <b>' + bst[id] + '</b>').join(' · ') + '</div>'; }
+  $("#rec-summary").innerHTML = sum;
   if (!rec_cache.length) { $("#rec-list").innerHTML = '<div class="games-note" style="padding:50px 0;">还没有对局记录~<br>去玩一把吧 💗</div>'; return; }
   $("#rec-list").innerHTML = rec_cache.map(r => {
     const dur = fmtDur(r.ended - r.started), tm = fmtT(r.started);
@@ -2859,6 +3218,10 @@ function renderRecords() {
         '<div class="rec-mid">' + nameOf(black) + '(黑) vs ' + nameOf(white) + '(白) · ' + res + '</div>' +
         '<div class="rec-sub">用时 ' + dur + ' · 共 ' + (d.moves || []).length + ' 手 · 悔棋 ' + (d.undos || 0) + ' 次 · ' + (REASON_TXT[r.reason] || r.reason) + '</div>' +
         '<button class="rec-btn" onclick="openReplay(' + r.id + ')">▶ 复盘</button></div>';
+    }
+    if (r.game === "jump") {
+      return '<div class="rec-item"><div class="rec-top"><b>🦘 跳一跳</b><span>' + tm + '</span></div>' +
+        '<div class="rec-mid">' + nameOf(r.host) + ' 得分 <b style="color:#ff3d7f">' + ((r.data || {}).score || 0) + '</b></div><div class="rec-sub">用时 ' + dur + '</div></div>';
     }
     const d = r.data || {};
     return '<div class="rec-item"><div class="rec-top"><b>🎨 你画我猜</b><span>' + tm + '</span></div>' +
