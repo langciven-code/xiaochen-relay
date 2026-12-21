@@ -300,6 +300,80 @@ button.danger:active { background: #ffeef5; }
 #toast { position: fixed; top: calc(60px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%) translateY(-20px); background: #ff6ab0; color: #fff; padding: 10px 20px; border-radius: 14px; font-size: 13px; opacity: 0; transition: all 0.3s; z-index: 200; pointer-events: none; max-width: 90%; text-align: center; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .pixel-dog { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+/* ===== 电量 ===== */
+#home-head .bat-line { margin-top: 8px; font-size: 12px; color: #8b2a4a; display: flex; justify-content: center; gap: 8px; align-items: center; cursor: pointer; }
+#home-head .bat-line .low { color: #e23434; font-weight: 700; }
+#home-head .bat-line .bat-sep { color: #c56986; }
+
+/* ===== 小宸成长 ===== */
+.pet-body { padding: 16px 18px calc(18px + env(safe-area-inset-bottom)); text-align: center; }
+.pet-stage { position: relative; background: linear-gradient(180deg, #fff5f8 0%, #ffe0ec 100%); border-radius: 22px; padding: 26px 10px 18px; margin-bottom: 14px; border: 1px solid #ffc5db; }
+.pet-bubble { display: inline-block; max-width: 86%; background: #fff; border: 1px solid #ffc5db; border-radius: 14px; padding: 8px 14px; font-size: 13px; color: #8b2a4a; margin-bottom: 14px; min-height: 34px; }
+#pet-dog { display: flex; justify-content: center; align-items: flex-end; height: 210px; position: relative; }
+#pet-dog svg { transition: width .4s, height .4s; }
+#pet-dog.bounce { animation: petBounce .6s ease; }
+@keyframes petBounce { 0%,100% { transform: translateY(0); } 30% { transform: translateY(-22px); } 60% { transform: translateY(0); } 80% { transform: translateY(-8px); } }
+#pet-crown { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); font-size: 30px; }
+.pet-name { font-size: 16px; font-weight: 700; color: #8b2a4a; margin: 4px 0 12px; }
+.pet-name b { color: #ff3d7f; }
+.pet-bar-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #c56986; margin-bottom: 8px; }
+.pet-bar-row .lb { width: 40px; text-align: left; flex-shrink: 0; }
+.pet-bar-row .val { width: 64px; text-align: right; flex-shrink: 0; font-size: 11px; }
+.pet-bar { flex: 1; height: 10px; background: #ffe0ec; border-radius: 6px; overflow: hidden; }
+.pet-bar i { display: block; height: 100%; width: 0; background: #ff6ab0; border-radius: 6px; transition: width .4s; }
+.pet-bar i.food { background: #f5a623; }
+.pet-bar i.hungry { background: #e23434; }
+.pet-feed-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 10px; }
+.pet-feed-btn { background: #fff; border: 1px solid #ffc5db; border-radius: 14px; padding: 12px 2px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: #8b2a4a; }
+.pet-feed-btn:active { transform: scale(.95); background: #ffeef5; }
+.pet-feed-btn .emoji { font-size: 26px; }
+.pet-feed-btn .sub { font-size: 10px; color: #c56986; }
+.pet-meta { font-size: 11px; color: #c56986; line-height: 1.7; }
+
+/* ===== 小游戏 ===== */
+.games-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.game-card { background: #ffeef5; border: 1px solid #ffc5db; border-radius: 18px; padding: 20px 18px; display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; }
+.game-card:active { transform: scale(.98); background: #ffe0ec; }
+.game-card .gi { font-size: 36px; }
+.game-card .gt { font-size: 16px; font-weight: 700; color: #8b2a4a; }
+.game-card .gd { font-size: 12px; color: #c56986; margin-top: 3px; }
+.games-note { text-align: center; font-size: 12px; color: #c56986; line-height: 1.7; }
+#game-invite-modal { align-items: center; justify-content: center; padding: 24px; }
+#game-invite-modal .sheet { width: 100%; max-width: 320px; background: #fff5f8; border-radius: 20px; padding: 24px 20px; text-align: center; }
+#game-invite-modal h3 { font-size: 16px; color: #8b2a4a; margin-bottom: 16px; line-height: 1.5; }
+#game-invite-modal .btns { display: flex; gap: 10px; }
+#game-invite-modal .btns button { flex: 1; padding: 12px; border-radius: 14px; font-size: 14px; font-weight: 600; background: #fff; color: #c56986; border: 1px solid #ffc5db; }
+#game-invite-modal .btns button.ok { background: #ff6ab0; color: #fff; border-color: #ff6ab0; }
+.g-body { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.g-status { font-size: 14px; font-weight: 600; color: #8b2a4a; text-align: center; min-height: 20px; }
+.g-btns { display: flex; gap: 10px; justify-content: center; }
+.g-btns button { padding: 10px 18px; border-radius: 14px; background: #fff; color: #8b2a4a; border: 1px solid #ffc5db; font-size: 13px; font-weight: 600; }
+.g-btns button.pri { background: #ff6ab0; color: #fff; border-color: #ff6ab0; }
+#go-canvas, #dr-canvas { touch-action: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(139,42,74,.15); }
+#go-canvas { background: #f3d08a; }
+#dr-canvas { background: #fff; cursor: crosshair; }
+.dr-tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.dr-tools .clr { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #ffc5db; }
+.dr-tools .clr.on { box-shadow: 0 0 0 2.5px #ff3d7f; }
+.dr-tools .sz { width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 1px solid #ffc5db; display: flex; align-items: center; justify-content: center; }
+.dr-tools .sz i { display: block; border-radius: 50%; background: #8b2a4a; }
+.dr-tools .sz.on { border-color: #ff3d7f; background: #ffeef5; }
+.dr-tools .tb { padding: 6px 10px; border-radius: 12px; background: #fff; border: 1px solid #ffc5db; font-size: 12px; color: #8b2a4a; }
+.dr-pick { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.dr-pick button { padding: 12px 18px; border-radius: 14px; background: #ff6ab0; color: #fff; font-size: 15px; font-weight: 600; }
+.dr-log { width: 100%; max-height: 74px; overflow-y: auto; font-size: 12px; color: #8b2a4a; text-align: left; line-height: 1.6; }
+.dr-log .ok { color: #ff3d7f; font-weight: 700; }
+#dr-guess { width: 100%; }
+.rec-body { padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+.rec-sum { background: #fff; border: 1px solid #ffc5db; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px; color: #8b2a4a; line-height: 1.8; }
+.rec-sum b { color: #ff3d7f; }
+.rec-item { background: #fff; border: 1px solid #ffe4ee; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.rec-top { display: flex; justify-content: space-between; font-size: 13px; color: #8b2a4a; font-weight: 600; }
+.rec-top span { font-weight: 400; font-size: 11px; color: #c56986; }
+.rec-mid { font-size: 13px; color: #8b2a4a; margin-top: 6px; }
+.rec-sub { font-size: 11px; color: #c56986; margin-top: 4px; line-height: 1.6; }
+.rec-btn { margin-top: 8px; padding: 7px 14px; border-radius: 12px; background: #ff6ab0; color: #fff; font-size: 12px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -355,6 +429,7 @@ button.danger:active { background: #ffeef5; }
         <span class="location-pin" id="loc-pin" onclick="showView('location')">📍</span>
       </div>
       <div class="love-line">💕 在一起 <b id="love-days">0</b> 天</div>
+      <div class="bat-line" id="bat-line" onclick="onBatLineTap()"><span id="bat-peer">🔋 TA --</span></div>
     </div>
     <div id="home-grid">
       <div class="tile-grid">
@@ -364,6 +439,8 @@ button.danger:active { background: #ffeef5; }
         <div class="tile" onclick="showView('anniversary')"><span class="ic">💝</span><span class="lb">纪念日</span></div>
         <div class="tile" onclick="showView('location')"><span class="ic">📍</span><span class="lb">定位</span></div>
         <div class="tile" onclick="showView('nest')"><span class="ic">🏠</span><span class="lb">我们的小窝</span></div>
+        <div class="tile" onclick="showView('pet')"><span class="ic">🐕</span><span class="lb">养小宸</span></div>
+        <div class="tile" onclick="showView('games')"><span class="ic">🎲</span><span class="lb">玩一把</span></div>
         <div class="tile" onclick="showView('settings')"><span class="ic">⚙️</span><span class="lb">设置</span></div>
       </div>
     </div>
@@ -482,6 +559,90 @@ button.danger:active { background: #ffeef5; }
     </div>
   </div>
 
+  <!-- 养小宸 -->
+  <div id="view-pet" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🐕 养小宸</span></div>
+    <div class="view-body pet-body">
+      <div class="pet-stage">
+        <div class="pet-bubble" id="pet-bubble">连接中…</div>
+        <div id="pet-dog"><span id="pet-crown"></span></div>
+      </div>
+      <div class="pet-name">小宸 · <span id="pet-stage-name">奶狗</span> Lv.<b id="pet-lv">1</b></div>
+      <div class="pet-bar-row"><span class="lb">经验</span><div class="pet-bar"><i id="pet-exp-bar"></i></div><span class="val" id="pet-exp-val">0/20</span></div>
+      <div class="pet-bar-row"><span class="lb">饱食</span><div class="pet-bar"><i class="food" id="pet-food-bar"></i></div><span class="val" id="pet-food-val">0%</span></div>
+      <div class="pet-feed-row">
+        <button class="pet-feed-btn" onclick="feedPet('bone')"><span class="emoji">🦴</span>骨头<span class="sub">饱食+25 经验+10</span></button>
+        <button class="pet-feed-btn" onclick="feedPet('fish')"><span class="emoji">🐟</span>小鱼干<span class="sub">饱食+15 经验+6</span></button>
+        <button class="pet-feed-btn" onclick="feedPet('cake')"><span class="emoji">🍰</span>小蛋糕<span class="sub">饱食+40 经验+16</span></button>
+      </div>
+      <div class="pet-meta" id="pet-meta"></div>
+      <div class="pet-meta" style="margin-top:6px;">你们俩喂的是同一只小宸 · 饿过头再喂经验×1.5<br>一起玩游戏也能给小宸加经验(每天最多 20)</div>
+    </div>
+  </div>
+
+  <!-- 玩一把 -->
+  <div id="view-games" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🎲 玩一把</span></div>
+    <div class="view-body games-body">
+      <button class="game-card" onclick="inviteGame('gomoku')"><span class="gi">⚫</span><span><div class="gt">五子棋</div><div class="gd">邀请 TA 对弈 · 发起的人执黑先手</div></span></button>
+      <button class="game-card" onclick="inviteGame('draw')"><span class="gi">🎨</span><span><div class="gt">你画我猜</div><div class="gd">轮流画、轮流猜 · 每轮 90 秒</div></span></button>
+      <button class="game-card" onclick="showView('records')"><span class="gi">📜</span><span><div class="gt">对局记录</div><div class="gd">时间 · 输赢 · 棋谱复盘</div></span></button>
+      <div class="games-note">需要 TA 同时在线<br>发出邀请后,TA 点"接受"就开始</div>
+    </div>
+  </div>
+
+  <!-- 五子棋 -->
+  <div id="view-gomoku" class="view">
+    <div class="view-head"><button class="back-btn" onclick="leaveGame('gomoku')">‹</button><span class="vtitle">⚫ 五子棋</span></div>
+    <div class="view-body g-body">
+      <div class="g-status" id="go-status">-</div>
+      <canvas id="go-canvas"></canvas>
+      <div class="g-btns">
+        <button id="go-undo" onclick="goUndoReq()">↩ 悔棋</button>
+        <button id="go-resign" onclick="goResign()">🏳️ 认输</button>
+        <button class="pri" id="go-again" onclick="inviteGame('gomoku')" style="display:none;">🔁 再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 你画我猜 -->
+  <div id="view-draw" class="view">
+    <div class="view-head"><button class="back-btn" onclick="leaveGame('draw')">‹</button><span class="vtitle">🎨 你画我猜</span><span class="head-add" id="dr-score">猜对 0/0</span></div>
+    <div class="view-body g-body">
+      <div class="g-status" id="dr-status">-</div>
+      <canvas id="dr-canvas"></canvas>
+      <div class="dr-tools" id="dr-tools"></div>
+      <div class="dr-pick" id="dr-pick"></div>
+      <div class="dr-log" id="dr-log"></div>
+      <div class="input-row" id="dr-guess" style="display:none;">
+        <input id="dr-guess-input" placeholder="猜猜画的是啥..." maxlength="20">
+        <button id="dr-guess-btn">📨</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 对局记录 -->
+  <div id="view-records" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('games')">‹</button><span class="vtitle">📜 对局记录</span></div>
+    <div class="view-body rec-body"><div id="rec-summary"></div><div id="rec-list"></div></div>
+  </div>
+
+  <!-- 棋谱复盘 -->
+  <div id="view-replay" class="view">
+    <div class="view-head"><button class="back-btn" onclick="rpStop();showView('records')">‹</button><span class="vtitle">🔎 棋谱复盘</span></div>
+    <div class="view-body g-body">
+      <div class="g-status" id="rp-status">-</div>
+      <canvas id="rp-canvas" style="touch-action:none;border-radius:12px;background:#f3d08a;box-shadow:0 2px 10px rgba(139,42,74,.15);"></canvas>
+      <input type="range" id="rp-range" min="0" max="0" value="0" style="width:90%;">
+      <div class="g-btns">
+        <button onclick="rpGo(0)">⏮</button><button onclick="rpStep(-1)">◀</button>
+        <button class="pri" id="rp-auto" onclick="rpAuto()">▶ 自动</button>
+        <button onclick="rpStep(1)">▶</button><button onclick="rpGo(99999)">⏭</button>
+      </div>
+      <div class="games-note" id="rp-info"></div>
+    </div>
+  </div>
+
   <!-- 设置 -->
   <div id="view-settings" class="view">
     <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">⚙️ 设置</span></div>
@@ -495,6 +656,7 @@ button.danger:active { background: #ffeef5; }
       <div class="set-row"><span class="label">对方</span><span class="val" id="s-peerid">-</span></div>
       <div class="set-row"><span class="label">连接状态</span><span class="val" id="s-conn">-</span></div>
       <div class="set-row"><span class="label">位置共享</span><span class="val" id="s-loc">关</span></div>
+      <div class="set-row"><span class="label">把我的电量共享给 TA</span><span class="val clickable" id="s-bat" onclick="toggleBatShare()">开</span></div>
       <div class="set-row"><span class="label">消息通知</span><span class="val clickable" id="s-notif" onclick="toggleNotifPref()">开</span></div>
       <button onclick="exportChatHistory()">📥 导出聊天记录</button>
       <button onclick="exportDiaryHistory()">📥 导出日记</button>
@@ -580,6 +742,25 @@ button.danger:active { background: #ffeef5; }
   </div>
 </div>
 
+<!-- 游戏邀请 -->
+<div id="game-invite-modal" class="modal-mask">
+  <div class="sheet">
+    <h3 id="gi-text">TA 想和你玩</h3>
+    <div class="btns"><button onclick="declineInvite()">下次吧</button><button class="ok" onclick="acceptInvite()">接受</button></div>
+  </div>
+</div>
+
+<!-- 悔棋请求 -->
+<div id="undo-modal" class="modal-mask">
+  <div class="sheet" style="width:100%;max-width:320px;background:#fff5f8;border-radius:20px;padding:24px 20px;text-align:center;margin:auto;">
+    <h3 style="font-size:16px;color:#8b2a4a;margin-bottom:16px;" id="undo-text">TA 想悔棋</h3>
+    <div style="display:flex;gap:10px;">
+      <button onclick="goUndoAnswer(false)" style="flex:1;padding:12px;border-radius:14px;font-size:14px;font-weight:600;background:#fff;color:#c56986;border:1px solid #ffc5db;">不行</button>
+      <button onclick="goUndoAnswer(true)" style="flex:1;padding:12px;border-radius:14px;font-size:14px;font-weight:600;background:#ff6ab0;color:#fff;">让你悔</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -627,6 +808,11 @@ function showView(name) {
   if (name === "diary") { loadDiaryView(); updateCheckinBtn(); }
   if (name === "nest") loadNestView();
   if (name === "trail") loadTrailView();
+  if (name === "pet") { ws_send({type: "pet_get"}); renderPet(); }
+  if (name === "gomoku") setTimeout(goLayout, 30);
+  if (name === "records") loadRecords();
+  if (name === "replay") setTimeout(rpLayout, 30);
+  if (name === "draw") setTimeout(drLayout, 30);
 }
 
 function sendReadReceipt() { ws_send({type: "read_receipt", to: cfg.peer_id, upto: Date.now()/1000}); }
@@ -656,6 +842,7 @@ function enterMain() {
   applyAvatars(); loadAvatars(); loadHistory(); connectWS();
   updateLoveDays();
   restoreLocationSharing();
+  initBattery();
 }
 
 // ===== 恋爱天数 =====
@@ -1576,6 +1763,7 @@ function connectWS() {
     if (myAv) setTimeout(() => ws_send({type: "avatar_update", data: myAv}), 500);
     // 重连后如果之前开着位置共享,续上报告位置 + 续上标记给对方
     if (location_sharing) { setTimeout(() => { ws_send({type: "location_sharing_on"}); startWatch(); }, 500); }
+    setTimeout(() => { sendBattery(); ws_send({type: "pet_get"}); }, 600);
   };
   ws.onmessage = e => { try { handleIncoming(JSON.parse(e.data)); } catch(err) {} };
   ws.onclose = () => { updateConn("已断开"); setPeerOnline(false); setTimeout(connectWS, 3000); };
@@ -1597,7 +1785,7 @@ function handleIncoming(msg) {
   } else if (t === "peer_online") {
     if (msg.from === cfg.peer_id) { setPeerOnline(true); toast(cfg.peer_name + " 上线啦 💗"); }
   } else if (t === "peer_offline") {
-    if (msg.from === cfg.peer_id) { setPeerOnline(false); peer_sharing = false; peer_location = null; updateLocationBtnUI(); toast(cfg.peer_name + " 下线了"); }
+    if (msg.from === cfg.peer_id) { setPeerOnline(false); peer_sharing = false; peer_location = null; updateLocationBtnUI(); gameAbort("掉线了"); toast(cfg.peer_name + " 下线了"); }
   } else if (t === "location_sharing_status") {
     if (msg.from === cfg.peer_id) {
       peer_sharing = !!msg.sharing;
@@ -1677,6 +1865,12 @@ function handleIncoming(msg) {
     if (msg.cid) { post_comment_deleted.add(msg.cid); if ($("#view-nest").classList.contains("active")) renderNestViews(); }
   } else if (t === "post_del") {
     if (msg.pid) { post_deleted.add(msg.pid); if ($("#view-nest").classList.contains("active")) renderNestViews(); }
+  } else if (t === "battery_update") {
+    if (msg.from === cfg.peer_id) onBatteryMsg(msg);
+  } else if (t === "pet_state") {
+    onPetState(msg);
+  } else if (t === "game") {
+    onGameMsg(msg);
   } else if (t === "trail_point") {
     // 只存服务器,"行动报告"打开时按需去拉,这里不用处理
   } else if (t === "pong") {
@@ -1980,6 +2174,7 @@ function openSettingsView() {
   $("#s-peerid").textContent = cfg.peer_name + " (" + cfg.peer_id + ")";
   $("#s-loc").textContent = location_sharing ? "开" : "关";
   $("#s-notif").textContent = isNotifEnabled() ? "开" : "关";
+  $("#s-bat").textContent = !navigator.getBattery ? "此设备不支持" : (batShareOn() ? "开" : "关");
   applyAvatars();
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
 }
@@ -1996,7 +2191,7 @@ function toggleNotifPref() {
 }
 
 // ===== 关于 =====
-const PWA_VERSION = "1.6.0";
+const PWA_VERSION = "1.8.0";
 function openAboutModal() { $("#about-ver").textContent = PWA_VERSION; $("#about-modal").classList.add("active"); }
 function closeAboutModal() { $("#about-modal").classList.remove("active"); }
 
@@ -2139,6 +2334,570 @@ async function exportAllImages() {
     toast(`已导出 ${items.length} 张图片`);
   } catch (e) { toast("打包失败: " + e.message); }
 }
+
+
+// ========== 电量共享(Battery Status API: Android Chrome 可用,iOS Safari 不支持) ==========
+const BAT_LOW = 20;
+let my_bat = null;        // {level, charging}
+let peer_bat = null;      // {level, charging, ts}
+let bat_obj = null, bat_timer = null;
+function batShareOn() { return localStorage.getItem("xiaochen_bat_share") !== "0"; }
+async function initBattery() {
+  renderBat();
+  if (!navigator.getBattery) return;
+  try { bat_obj = await navigator.getBattery(); } catch (e) { return; }
+  const upd = () => {
+    my_bat = {level: Math.round(bat_obj.level * 100), charging: bat_obj.charging};
+    renderBat(); sendBattery(); renderPet();
+  };
+  bat_obj.addEventListener("levelchange", upd);
+  bat_obj.addEventListener("chargingchange", upd);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) sendBattery(); });
+  upd();
+  clearInterval(bat_timer); bat_timer = setInterval(() => { sendBattery(); renderBat(); }, 60000);
+}
+function sendBattery() { if (my_bat && batShareOn()) ws_send({type: "battery_update", level: my_bat.level, charging: my_bat.charging}); }
+function onBatteryMsg(msg) {
+  if (msg.off) { peer_bat = null; renderBat(); return; }
+  const was_low = peer_bat && peer_bat.level <= BAT_LOW && !peer_bat.charging;
+  peer_bat = {level: msg.level, charging: !!msg.charging, ts: msg.ts};
+  const low = peer_bat.level <= BAT_LOW && !peer_bat.charging;
+  if (low && !was_low) toast(cfg.peer_name + " 手机只剩 " + peer_bat.level + "% 了,点首页电量可以催 TA 充电 🔋");
+  renderBat();
+}
+function batText(b) { return b.level + "%" + (b.charging ? " ⚡" : ""); }
+function renderBat() {
+  const pe = $("#bat-peer"); if (!pe) return;
+  const nm = cfg && cfg.peer_name ? cfg.peer_name : "TA";
+  if (peer_bat) {
+    const age = Math.max(0, Date.now() / 1000 - peer_bat.ts);
+    pe.textContent = "🔋 " + nm + " " + batText(peer_bat) + (age > 180 ? " · " + Math.round(age / 60) + "分钟前" : "");
+    pe.className = (peer_bat.level <= BAT_LOW && !peer_bat.charging) ? "low" : "";
+  } else { pe.textContent = "🔋 " + nm + " --"; pe.className = ""; }
+}
+function onBatLineTap() {
+  if (peer_bat && peer_bat.level <= BAT_LOW && !peer_bat.charging) {
+    if (confirm(cfg.peer_name + " 手机只剩 " + peer_bat.level + "%,催 TA 去充电?")) sendRaw({type: "whisper", to: cfg.peer_id, text: "宝,你手机快没电了,先去充电再回我 🔋"});
+    return;
+  }
+  toast(peer_bat ? cfg.peer_name + " 的电量是 TA 手机上报的,TA 开着小宸才会更新" : cfg.peer_name + " 的电量还没上报(TA 可能用的 iOS、没开共享,或者没打开小宸)");
+}
+function toggleBatShare() {
+  if (!navigator.getBattery) { toast("这台设备读不到电量,没法共享给 TA"); return; }
+  const next = !batShareOn();
+  localStorage.setItem("xiaochen_bat_share", next ? "1" : "0");
+  $("#s-bat").textContent = next ? "开" : "关";
+  if (next) sendBattery(); else ws_send({type: "battery_update", off: true});
+  toast(next ? "已开启,TA 能看到你的电量" : "已关闭,TA 看不到你的电量了");
+}
+
+// ========== 养小宸(状态在服务端,两个人喂的是同一只) ==========
+const PET_DECAY_PER_H = 4;   // 要和 relay.py 一致,只用来显示
+const PET_FULL_LIMIT = 90;
+const PET_ITEM_NAME = {bone: "🦴骨头", fish: "🐟小鱼干", cake: "🍰小蛋糕"};
+const PET_STAGES = [[1, "奶狗", 100, ""], [3, "小狗", 140, ""], [6, "大狗", 180, ""], [10, "狗狗王", 200, "👑"]]; // [起始等级, 名字, 尺寸px, 头饰]
+let pet = null;   // {exp, fullness, at, fed_total, last_by}
+function petLevel(exp) { return Math.floor(Math.sqrt(exp / 20)) + 1; }   // 升到 Lv.n+1 需要 20*n² 经验
+function petFullNow() { return pet ? Math.max(0, pet.fullness - (Date.now() - pet.at) / 3600000 * PET_DECAY_PER_H) : 0; }
+function petStage(lv) { let s = PET_STAGES[0]; for (const x of PET_STAGES) if (lv >= x[0]) s = x; return s; }
+function feedPet(item) {
+  if (!pet) { toast("还没连上,等会儿"); return; }
+  if (petFullNow() >= PET_FULL_LIMIT) { toast("小宸吃撑啦,等它消化消化 🐕"); return; }
+  if (!ws_send({type: "pet_feed", item})) toast("没连上,等会儿");
+}
+function petBounce() { const d = $("#pet-dog"); d.classList.remove("bounce"); void d.offsetWidth; d.classList.add("bounce"); }
+function onPetState(msg) {
+  const oldLv = pet ? petLevel(pet.exp) : null;
+  pet = {exp: msg.exp, fullness: msg.fullness, at: Date.now(), fed_total: msg.fed_total, last_by: msg.last_by};
+  if (msg.reject === "full") toast("小宸吃撑啦,等它消化消化 🐕");
+  const e = msg.event;
+  if (e) {
+    const who = e.by === cfg.my_id ? "你" : cfg.peer_name;
+    if (e.item) { toast(who + "喂了小宸" + (PET_ITEM_NAME[e.item] || "") + " +" + e.exp + "经验"); petBounce(); }
+    else if (e.play) toast("一起玩真开心,小宸 +" + e.play + " 经验 🎉");
+    const nl = petLevel(pet.exp);
+    if (oldLv !== null && nl > oldLv) {
+      const st = petStage(nl);
+      showMilestoneModal({emoji: st[3] || "🐕", title: "小宸升到 Lv." + nl + " 啦!", text: "现在是「" + st[1] + "」了~ 是你们俩一起养大的 💗"});
+    }
+  }
+  renderPet();
+}
+function renderPet() {
+  const box = $("#pet-dog"); if (!box) return;
+  if (!box.querySelector("svg")) {
+    const src = document.querySelector("#login .hero");
+    if (src) { const c = src.cloneNode(true); c.setAttribute("class", "pixel-dog"); box.insertBefore(c, box.firstChild); }
+  }
+  if (!pet) { $("#pet-bubble").textContent = "连接中…"; return; }
+  const lv = petLevel(pet.exp), st = petStage(lv), full = petFullNow();
+  const svg = box.querySelector("svg"); if (svg) { svg.style.width = st[2] + "px"; svg.style.height = st[2] + "px"; }
+  $("#pet-crown").textContent = st[3];
+  $("#pet-stage-name").textContent = st[1]; $("#pet-lv").textContent = lv;
+  const base = 20 * (lv - 1) * (lv - 1), next = 20 * lv * lv;
+  $("#pet-exp-bar").style.width = Math.min(100, (pet.exp - base) / (next - base) * 100) + "%";
+  $("#pet-exp-val").textContent = pet.exp + "/" + next;
+  const fb = $("#pet-food-bar"); fb.style.width = full + "%"; fb.classList.toggle("hungry", full < 25);
+  $("#pet-food-val").textContent = Math.round(full) + "%";
+  let say;
+  if (my_bat && my_bat.level <= BAT_LOW && !my_bat.charging) say = "你手机快没电啦,先去充电,我等你 🔋";
+  else if (full < 15) say = "肚肚好饿…(´;ω;`)";
+  else if (full < 40) say = "有点饿了,想吃东西~";
+  else if (full < 80) say = "还不错,摇尾巴 🐕";
+  else say = "吃饱啦,最喜欢你们了 💗";
+  $("#pet-bubble").textContent = say;
+  const by = pet.last_by ? (pet.last_by === cfg.my_id ? "你" : cfg.peer_name) : null;
+  $("#pet-meta").textContent = pet.fed_total ? "一共喂了 " + pet.fed_total + " 次 · 上次是" + by + "喂的" : "还没喂过,给小宸来点吃的吧";
+}
+setInterval(() => { if ($("#view-pet") && $("#view-pet").classList.contains("active")) renderPet(); renderBat(); }, 30000);
+
+// ========== 小游戏:五子棋 / 你画我猜(type:"game",relay 纯转发,不入历史) ==========
+const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜"};
+const GM = {inviting: null, invTimer: null, pending: null};
+function gameSend(game, op, extra) { return ws_send({type: "game", game, op, ...(extra || {})}); }
+
+function inviteGame(kind) {
+  if (!peer_online) { toast(cfg.peer_name + " 不在线,等 TA 上线再玩"); return; }
+  GM.inviting = kind; clearTimeout(GM.invTimer);
+  GM.invTimer = setTimeout(() => { if (GM.inviting === kind) { GM.inviting = null; toast("TA 没回应,下次再约"); } }, 30000);
+  if (gameSend(kind, "invite")) toast("已邀请 " + cfg.peer_name + " 玩" + GAME_NAME[kind] + ",等 TA 接受…");
+  else GM.inviting = null;
+}
+function onGameInvite(kind) {
+  // 双方同时发邀请: id 小的当发起人,另一边直接接受
+  if (GM.inviting === kind) {
+    if (cfg.my_id < cfg.peer_id) return;
+    GM.inviting = null; clearTimeout(GM.invTimer);
+    gameSend(kind, "accept"); startGame(kind, false); return;
+  }
+  GM.pending = kind;
+  $("#gi-text").textContent = cfg.peer_name + " 想和你玩「" + GAME_NAME[kind] + "」";
+  $("#game-invite-modal").classList.add("active");
+}
+function acceptInvite() {
+  const k = GM.pending; GM.pending = null; $("#game-invite-modal").classList.remove("active");
+  if (!k) return; gameSend(k, "accept"); startGame(k, false);
+}
+function declineInvite() {
+  const k = GM.pending; GM.pending = null; $("#game-invite-modal").classList.remove("active");
+  if (k) gameSend(k, "decline");
+}
+function startGame(kind, iAmHost) {
+  if (kind === "gomoku") { goStart(iAmHost); showView("gomoku"); }
+  else if (kind === "draw") { drStart(iAmHost); showView("draw"); }
+}
+function onGameMsg(m) {
+  if (m.from !== cfg.peer_id) return;
+  const g = m.game, op = m.op;
+  if (op === "invite") return onGameInvite(g);
+  if (op === "accept") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); startGame(g, true); } return; }
+  if (op === "decline") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); toast(cfg.peer_name + " 这会儿不想玩,下次吧"); } return; }
+  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m);
+}
+function leaveGame(kind) {
+  const st = kind === "gomoku" ? GO : DR;
+  if (st.active && !confirm("对局还没结束,确定退出?")) return;
+  if (st.active) { if (kind === "gomoku" && GO.host) goRecord(2, "leave"); gameSend(kind, "leave"); }
+  st.active = false; if (kind === "draw") drStopTimer();
+  showView("games");
+}
+function gameAbort(why) {
+  if (GO.active) { goRecord(0, "disconnect"); GO.active = false; GO.over = true; goStatus(cfg.peer_name + " " + why); goBtns(); }
+  if (DR.active) { DR.active = false; drStopTimer(); drRender(); $("#dr-status").textContent = cfg.peer_name + " " + why; }
+}
+function rewardPlay() { ws_send({type: "pet_play"}); }
+function canvasFit(cv, size) {
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = size + "px"; cv.style.height = size + "px";
+  cv.width = Math.round(size * dpr); cv.height = Math.round(size * dpr);
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+
+// ----- 五子棋 -----
+const GO_N = 15;
+const GO = {board: null, my: 1, host: false, turn: 1, over: true, active: false, last: null, win: null, size: 320,
+            moves: [], startedAt: 0, undos: 0, undoPending: false, undoAsk: null, recorded: false};
+function goEmptyBoard() { return Array.from({length: GO_N}, () => Array(GO_N).fill(0)); }
+function goStart(iAmHost) {
+  GO.board = goEmptyBoard(); GO.moves = []; GO.undos = 0; GO.undoPending = false; GO.undoAsk = null; GO.recorded = false;
+  GO.host = iAmHost; GO.my = iAmHost ? 1 : 2; GO.turn = 1; GO.over = false; GO.active = true; GO.last = null; GO.win = null;
+  GO.startedAt = Date.now() / 1000;
+  $("#undo-modal").classList.remove("active");
+  goStatus(); goBtns();
+}
+function goStatus(txt) {
+  const el = $("#go-status");
+  if (txt) { el.textContent = txt; return; }
+  const me = GO.my === 1 ? "黑" : "白";
+  if (GO.over) return;
+  el.textContent = "你执" + me + (GO.my === 1 ? "⚫" : "⚪") + " · " + (GO.turn === GO.my ? "轮到你下" : "等 " + cfg.peer_name + " 落子…");
+}
+function goBtns() {
+  const live = GO.active && !GO.over;
+  $("#go-resign").style.display = live ? "" : "none";
+  $("#go-undo").style.display = live ? "" : "none";
+  $("#go-again").style.display = GO.over ? "" : "none";
+}
+function goLayout() {
+  const cv = $("#go-canvas"); if (!cv) return;
+  GO.size = Math.max(240, Math.min(window.innerWidth - 24, window.innerHeight - 220, 480));
+  goDraw();
+}
+function goDraw() { goPaint($("#go-canvas"), GO.size, GO.board, GO.last, GO.win, null); }
+// nums: 传入落子序列则在棋子上标手数(复盘用)
+function goPaint(cv, S, board, last, win, nums) {
+  const ctx = canvasFit(cv, S);
+  const m = S / 16, gap = (S - 2 * m) / (GO_N - 1);
+  ctx.clearRect(0, 0, S, S);
+  ctx.strokeStyle = "#7a5a1e"; ctx.lineWidth = 1;
+  for (let i = 0; i < GO_N; i++) {
+    ctx.beginPath(); ctx.moveTo(m + i * gap, m); ctx.lineTo(m + i * gap, S - m); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(m, m + i * gap); ctx.lineTo(S - m, m + i * gap); ctx.stroke();
+  }
+  ctx.fillStyle = "#7a5a1e";
+  [[3, 3], [3, 11], [11, 3], [11, 11], [7, 7]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(m + x * gap, m + y * gap, 3, 0, 7); ctx.fill(); });
+  if (!board) return;
+  const r = gap * 0.44;
+  for (let y = 0; y < GO_N; y++) for (let x = 0; x < GO_N; x++) {
+    const c = board[y][x]; if (!c) continue;
+    const cx = m + x * gap, cy = m + y * gap;
+    const g = ctx.createRadialGradient(cx - r / 3, cy - r / 3, r / 6, cx, cy, r);
+    if (c === 1) { g.addColorStop(0, "#666"); g.addColorStop(1, "#111"); } else { g.addColorStop(0, "#fff"); g.addColorStop(1, "#cfcfcf"); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+    if (c === 2) { ctx.strokeStyle = "#999"; ctx.lineWidth = .8; ctx.stroke(); }
+  }
+  if (nums) {
+    ctx.font = "bold " + Math.round(gap * 0.5) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    nums.forEach(([x, y, c], i) => { ctx.fillStyle = c === 1 ? "#fff" : "#222"; ctx.fillText(String(i + 1), m + x * gap, m + y * gap + 1); });
+  }
+  if (last) { ctx.fillStyle = "#e23434"; ctx.beginPath(); ctx.arc(m + last[0] * gap, m + last[1] * gap, nums ? 4.5 : 3.5, 0, 7); ctx.fill(); }
+  if (win) { ctx.strokeStyle = "#e23434"; ctx.lineWidth = 3; ctx.beginPath();
+    win.forEach(([x, y], i) => { const px = m + x * gap, py = m + y * gap; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke(); }
+}
+function goWinLine(board, x, y, c) {
+  for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    const line = [[x, y]];
+    for (const s of [1, -1]) { let i = x + dx * s, j = y + dy * s; while (i >= 0 && j >= 0 && i < GO_N && j < GO_N && board[j][i] === c) { line.push([i, j]); i += dx * s; j += dy * s; } }
+    if (line.length >= 5) { line.sort((a, b) => a[0] - b[0] || a[1] - b[1]); return [line[0], line[line.length - 1]]; }
+  }
+  return null;
+}
+function goPlace(x, y, c) {
+  GO.board[y][x] = c; GO.moves.push([x, y, c]); GO.last = [x, y]; GO.turn = c === 1 ? 2 : 1;
+  const w = goWinLine(GO.board, x, y, c);
+  if (w) { GO.win = w; goEnd(c === GO.my ? "你赢啦 🎉" : cfg.peer_name + " 赢了", c, "five"); }
+  else if (GO.board.every(row => row.every(v => v))) goEnd("平局 🤝", 0, "full");
+  else goStatus();
+  goDraw();
+}
+// winnerColor: 1 黑 / 2 白 / 0 无(平局、掉线)
+function goEnd(txt, winnerColor, reason) {
+  GO.over = true; GO.active = false; GO.undoPending = false; GO.undoAsk = null;
+  $("#undo-modal").classList.remove("active");
+  goStatus(txt); goBtns();
+  goRecord(winnerColor, reason);
+  if (GO.host) rewardPlay();
+}
+// 只有发起人(执黑)这端上报,服务端有 UNIQUE 防重复
+function goRecord(winnerColor, reason) {
+  if (!GO.host || GO.recorded || !GO.moves.length) return;
+  GO.recorded = true;
+  const winner = winnerColor === 0 ? "" : (winnerColor === GO.my ? cfg.my_id : cfg.peer_id);
+  ws_send({type: "game_record", game: "gomoku", started: GO.startedAt, ended: Date.now() / 1000, other: cfg.peer_id, winner, reason,
+           data: {moves: GO.moves, undos: GO.undos, black: cfg.my_id}});
+}
+function goResign() {
+  if (!GO.active || GO.over) return; if (!confirm("认输?")) return;
+  gameSend("gomoku", "resign"); goEnd("你认输了", GO.my === 1 ? 2 : 1, "resign"); goDraw();
+}
+// ---- 悔棋: 对方同意才生效。n = 请求时的总手数,对不上说明棋局已变,自动拒绝 ----
+function goUndoReq() {
+  if (!GO.active || GO.over) return;
+  if (GO.undoPending) { toast("已经请求过了,等 TA 回应"); return; }
+  if (!GO.moves.some(m => m[2] === GO.my)) { toast("你还没落子呢"); return; }
+  GO.undoPending = true; setTimeout(() => { GO.undoPending = false; }, 20000);
+  gameSend("gomoku", "undo_req", {n: GO.moves.length}); toast("已请求悔棋,等 " + cfg.peer_name + " 同意…");
+}
+function goUndoAnswer(ok) {
+  const ask = GO.undoAsk; GO.undoAsk = null; $("#undo-modal").classList.remove("active");
+  if (!ask) return;
+  gameSend("gomoku", ok ? "undo_ok" : "undo_no", {n: ask.n});
+  if (ok) goApplyUndo(GO.my === 1 ? 2 : 1);
+}
+// 撤到 color 最后一手之前,轮到 color 重下
+function goApplyUndo(color) {
+  let i = GO.moves.length - 1; while (i >= 0 && GO.moves[i][2] !== color) i--;
+  if (i < 0) return;
+  GO.moves = GO.moves.slice(0, i); GO.undos++;
+  GO.board = goEmptyBoard(); GO.moves.forEach(([x, y, c]) => { GO.board[y][x] = c; });
+  const l = GO.moves[GO.moves.length - 1]; GO.last = l ? [l[0], l[1]] : null; GO.win = null; GO.turn = color;
+  goStatus(); goDraw();
+}
+function goOnMsg(m) {
+  if (m.op === "move") {
+    const x = m.x | 0, y = m.y | 0, c = GO.my === 1 ? 2 : 1;
+    if (!GO.active || GO.over || GO.turn !== c || x < 0 || y < 0 || x >= GO_N || y >= GO_N || GO.board[y][x]) return;
+    GO.undoPending = false; if (GO.undoAsk) { GO.undoAsk = null; $("#undo-modal").classList.remove("active"); }
+    goPlace(x, y, c);
+  } else if (m.op === "resign") { if (GO.active && !GO.over) { goEnd(cfg.peer_name + " 认输了,你赢啦 🎉", GO.my, "resign"); goDraw(); } }
+  else if (m.op === "leave") { if (GO.active && !GO.over) { goEnd(cfg.peer_name + " 离开了对局,算你赢 🎉", GO.my, "leave"); goDraw(); } }
+  else if (m.op === "undo_req") {
+    if (!GO.active || GO.over || (m.n | 0) !== GO.moves.length) { gameSend("gomoku", "undo_no", {n: m.n}); return; }
+    GO.undoAsk = {n: m.n | 0};
+    $("#undo-text").textContent = cfg.peer_name + " 想悔棋,让 TA 悔吗?";
+    $("#undo-modal").classList.add("active");
+  }
+  else if (m.op === "undo_ok") {
+    if (GO.undoPending && GO.active && !GO.over && (m.n | 0) === GO.moves.length) { GO.undoPending = false; goApplyUndo(GO.my); toast(cfg.peer_name + " 同意了,重下吧"); }
+  }
+  else if (m.op === "undo_no") { if (GO.undoPending) { GO.undoPending = false; toast(cfg.peer_name + " 不让悔棋 😤"); } }
+}
+$("#go-canvas").addEventListener("pointerup", e => {
+  if (!GO.active || GO.over || GO.turn !== GO.my || GO.undoPending || GO.undoAsk) return;
+  const rect = e.currentTarget.getBoundingClientRect(), S = GO.size, m = S / 16, gap = (S - 2 * m) / (GO_N - 1);
+  const x = Math.round((e.clientX - rect.left - m) / gap), y = Math.round((e.clientY - rect.top - m) / gap);
+  if (x < 0 || y < 0 || x >= GO_N || y >= GO_N || GO.board[y][x]) return;
+  gameSend("gomoku", "move", {x, y}); goPlace(x, y, GO.my);
+});
+
+// ----- 你画我猜 -----
+const DR_WORDS = ["小狗","爱心","蛋糕","月亮","太阳","雨伞","西瓜","气球","手机","眼镜","自行车","雪人","冰淇淋","火锅","奶茶","彩虹","玫瑰","兔子","熊猫","小猫","房子","飞机","星星","钥匙","帽子","耳机","相机","书包","红绿灯","烟花","蜡烛","戒指","拥抱","电视","吉他","香蕉","草莓","蘑菇","蝴蝶","鲸鱼","企鹅","火箭","汉堡","披萨","饺子","面条","咖啡","枕头","牙刷","眼泪","圣诞树","礼物","雪花","向日葵","摩天轮","电脑","吹风机","拖鞋","大树"];
+const DR_COLORS = ["#222222", "#e23434", "#ff6ab0", "#f5a623", "#4ab863", "#2f78d4", "#8e44ad", "#ffffff"]; // 最后一个是橡皮
+const DR_SIZES = [3, 7, 14];
+const DR_SECS = 90;
+const DR = {active: false, drawer: null, word: null, wordLen: 0, phase: "pick", endsAt: 0, timer: null, strokes: [], cur: null, lastSend: 0, pend: [],
+            color: DR_COLORS[0], size: DR_SIZES[1], score: {ok: 0, total: 0}, size_px: 300, nextTimer: null, seq: 0, remote: {}};
+function drStopTimer() { clearInterval(DR.timer); DR.timer = null; clearTimeout(DR.nextTimer); }
+function drStart(iAmHost) {
+  drStopTimer(); DR.active = true; DR.score = {ok: 0, total: 0}; $("#dr-log").innerHTML = "";
+  drNewRound(iAmHost ? cfg.my_id : cfg.peer_id);
+}
+function drNewRound(drawerId) {
+  drStopTimer(); DR.drawer = drawerId; DR.word = null; DR.wordLen = 0; DR.phase = "pick"; DR.strokes = []; DR.cur = null; DR.pend = []; DR.remote = {};
+  $("#dr-log").innerHTML = ""; drRender(); drRedraw();
+}
+const drMine = () => DR.drawer === cfg.my_id;
+function drRender() {
+  $("#dr-score").textContent = "猜对 " + DR.score.ok + "/" + DR.score.total;
+  const st = $("#dr-status"), tools = $("#dr-tools"), pick = $("#dr-pick"), gu = $("#dr-guess");
+  tools.style.display = (DR.active && drMine() && DR.phase === "draw") ? "" : "none";
+  gu.style.display = (DR.active && !drMine() && DR.phase === "draw") ? "" : "none";
+  pick.innerHTML = "";
+  if (!DR.active) { return; }
+  if (DR.phase === "pick") {
+    if (drMine()) {
+      st.textContent = "选一个词来画";
+      const words = DR_WORDS.slice().sort(() => Math.random() - .5).slice(0, 3);
+      words.forEach(w => { const b = document.createElement("button"); b.textContent = w; b.onclick = () => drPickWord(w); pick.appendChild(b); });
+    } else st.textContent = cfg.peer_name + " 正在选词…";
+  } else if (DR.phase === "draw") {
+    const left = Math.max(0, Math.ceil((DR.endsAt - Date.now()) / 1000));
+    st.textContent = drMine() ? "你画「" + DR.word + "」 · " + left + "s" : "猜猜画的什么(" + DR.wordLen + "个字) · " + left + "s" + (DR.hint ? " · 提示:" + DR.hint : "");
+  }
+  if (drMine() && DR.phase === "draw") drBuildTools();
+}
+function drBuildTools() {
+  const t = $("#dr-tools"); t.innerHTML = "";
+  DR_COLORS.forEach((c, i) => { const b = document.createElement("button"); b.className = "clr" + (DR.color === c ? " on" : ""); b.style.background = c; if (i === DR_COLORS.length - 1) b.textContent = "🧽"; b.onclick = () => { DR.color = c; if (i === DR_COLORS.length - 1 && DR.size < 14) DR.size = 14; drBuildTools(); }; t.appendChild(b); });
+  DR_SIZES.forEach(s => { const b = document.createElement("button"); b.className = "sz" + (DR.size === s ? " on" : ""); b.innerHTML = '<i style="width:' + (s + 2) + 'px;height:' + (s + 2) + 'px"></i>'; b.onclick = () => { DR.size = s; drBuildTools(); }; t.appendChild(b); });
+  [["↩ 撤销", drUndo], ["🗑 清空", drClear], ["💡 提示", drHint]].forEach(([n, f]) => { const b = document.createElement("button"); b.className = "tb"; b.textContent = n; b.onclick = f; t.appendChild(b); });
+}
+function drPickWord(w) {
+  DR.roundStart = Date.now() / 1000;
+  DR.word = w; DR.wordLen = w.length; DR.phase = "draw"; DR.endsAt = Date.now() + DR_SECS * 1000; DR.hint = "";
+  gameSend("draw", "round", {len: w.length, secs: DR_SECS});
+  drStartTimer(); drRender();
+}
+function drStartTimer() {
+  clearInterval(DR.timer);
+  DR.timer = setInterval(() => {
+    if (DR.phase !== "draw") return;
+    drRender();
+    const over = Date.now() >= DR.endsAt;
+    if (over && drMine()) drRoundEnd(false, "");
+    else if (over && Date.now() > DR.endsAt + 6000) drRoundEnd(false, "?", true);  // 对方没发 timeup,自己兜底
+  }, 500);
+}
+// 一轮结束(只有画的人这边判定并通知,猜的人收到后同步)
+function drRoundEnd(correct, guess, fallback) {
+  if (DR.phase !== "draw") return;
+  const word = DR.word;
+  if (drMine() && !fallback) gameSend("draw", correct ? "correct" : "timeup", {word, guess});
+  drFinishRound(correct, word, guess);
+}
+function drFinishRound(correct, word, guess) {
+  drStopTimer(); DR.phase = "between"; DR.endsAt = 0;
+  const log = $("#dr-log");
+  DR.score.total++;
+  if (drMine() && word && word !== "?") {   // 画的人这端上报本轮
+    const now = Date.now() / 1000;
+    ws_send({type: "game_record", game: "draw", started: DR.roundStart || now, ended: now, other: cfg.peer_id, winner: "",
+             reason: correct ? "correct" : "timeup", data: {word, secs: Math.round(now - (DR.roundStart || now))}});
+  }
+  if (correct) {
+    DR.score.ok++;
+    log.insertAdjacentHTML("beforeend", '<div class="ok">🎉 猜对啦!答案是「' + (word || "") + '」</div>');
+    if (drMine()) rewardPlay();
+  } else log.insertAdjacentHTML("beforeend", "<div>⏰ 时间到,答案是「" + (word || "?") + "」</div>");
+  log.scrollTop = log.scrollHeight;
+  $("#dr-status").textContent = (correct ? "猜对啦 🎉" : "没猜出来") + " · 马上换人画";
+  $("#dr-tools").style.display = "none"; $("#dr-guess").style.display = "none"; $("#dr-pick").innerHTML = "";
+  $("#dr-score").textContent = "猜对 " + DR.score.ok + "/" + DR.score.total;
+  DR.nextTimer = setTimeout(() => { if (DR.active) drNewRound(DR.drawer === cfg.my_id ? cfg.peer_id : cfg.my_id); }, 3000);
+}
+function drHint() { if (!drMine() || DR.phase !== "draw") return; const h = DR.word[0] + "○".repeat(DR.word.length - 1); DR.hint = h; gameSend("draw", "hint", {text: h}); toast("已给 TA 提示首字"); }
+function drOnMsg(m) {
+  if (m.op === "round") { DR.phase = "draw"; DR.wordLen = m.len | 0; DR.endsAt = Date.now() + (m.secs || DR_SECS) * 1000; DR.hint = ""; drStartTimer(); drRender(); }
+  else if (m.op === "hint") { DR.hint = String(m.text || ""); drRender(); }
+  else if (m.op === "guess") {
+    if (!drMine() || DR.phase !== "draw") return;
+    const g = String(m.text || "").trim(); if (!g) return;
+    const log = $("#dr-log"); log.insertAdjacentHTML("beforeend", "<div>" + cfg.peer_name + ":" + g.replace(/</g, "&lt;") + "</div>"); log.scrollTop = log.scrollHeight;
+    if (g === DR.word) drRoundEnd(true, g);
+  }
+  else if (m.op === "correct") drFinishRound(true, m.word, m.guess);
+  else if (m.op === "timeup") drFinishRound(false, m.word, "");
+  else if (m.op === "seg") drOnSeg(m);
+  else if (m.op === "undo") { DR.strokes.pop(); drRedraw(); }
+  else if (m.op === "clear") { DR.strokes = []; drRedraw(); }
+  else if (m.op === "leave") { if (DR.active) gameAbort("离开了对局"); }
+}
+// --- 画布 ---
+function drLayout() {
+  const cv = $("#dr-canvas"); if (!cv) return;
+  DR.size_px = Math.max(240, Math.min(window.innerWidth - 24, window.innerHeight - 300, 480));
+  drRedraw();
+}
+function drRedraw() {
+  const cv = $("#dr-canvas"); const ctx = canvasFit(cv, DR.size_px); const S = DR.size_px;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, S, S); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  DR.strokes.forEach(st => drDrawStroke(ctx, st, 0));
+}
+function drDrawStroke(ctx, st, from) {
+  const S = DR.size_px; ctx.strokeStyle = st.c; ctx.fillStyle = st.c; ctx.lineWidth = st.w * S / 320;
+  const p = st.pts;
+  if (p.length === 1) { ctx.beginPath(); ctx.arc(p[0][0] * S, p[0][1] * S, ctx.lineWidth / 2, 0, 7); ctx.fill(); return; }
+  ctx.beginPath(); ctx.moveTo(p[Math.max(0, from - 1)][0] * S, p[Math.max(0, from - 1)][1] * S);
+  for (let i = Math.max(1, from); i < p.length; i++) ctx.lineTo(p[i][0] * S, p[i][1] * S);
+  ctx.stroke();
+}
+function drPt(e) { const r = $("#dr-canvas").getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; }
+function drFlush(end) {
+  if (!DR.cur || (!DR.pend.length && !end)) return;
+  gameSend("draw", "seg", {id: DR.cur.id, c: DR.cur.c, w: DR.cur.w, pts: DR.pend, first: !!DR.cur.first, end: !!end});
+  DR.cur.first = false; DR.pend = []; DR.lastSend = Date.now();
+}
+function drOnSeg(m) {
+  let st = DR.remote[m.id];
+  if (!st) { st = {c: m.c, w: m.w, pts: []}; DR.remote[m.id] = st; DR.strokes.push(st); }
+  const from = st.pts.length; (m.pts || []).forEach(p => st.pts.push([+p[0], +p[1]]));
+  if (!st.pts.length) return;
+  const ctx = $("#dr-canvas").getContext("2d"); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  drDrawStroke(ctx, st, from);
+  if (m.end) delete DR.remote[m.id];
+}
+function drUndo() { if (!drMine() || DR.phase !== "draw") return; DR.strokes.pop(); drRedraw(); gameSend("draw", "undo"); }
+function drClear() { if (!drMine() || DR.phase !== "draw") return; DR.strokes = []; drRedraw(); gameSend("draw", "clear"); }
+(function bindDraw() {
+  const cv = $("#dr-canvas");
+  cv.addEventListener("pointerdown", e => {
+    if (!DR.active || !drMine() || DR.phase !== "draw") return;
+    cv.setPointerCapture(e.pointerId);
+    const pt = drPt(e);
+    DR.cur = {id: cfg.my_id + (++DR.seq), c: DR.color, w: DR.size, pts: [pt], first: true};
+    DR.strokes.push(DR.cur); DR.pend = [pt];
+    drDrawStroke(cv.getContext("2d"), DR.cur, 0); drFlush(false);
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!DR.cur) return;
+    const pt = drPt(e), st = DR.cur, from = st.pts.length;
+    st.pts.push(pt); DR.pend.push(pt);
+    const ctx = cv.getContext("2d"); ctx.lineCap = "round"; ctx.lineJoin = "round"; drDrawStroke(ctx, st, from);
+    if (Date.now() - DR.lastSend > 50) drFlush(false);
+  });
+  const up = () => { if (!DR.cur) return; drFlush(true); DR.cur = null; };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  const send = () => {
+    const inp = $("#dr-guess-input"), g = inp.value.trim(); if (!g || DR.phase !== "draw" || drMine()) return;
+    gameSend("draw", "guess", {text: g}); inp.value = "";
+    const log = $("#dr-log"); log.insertAdjacentHTML("beforeend", "<div>我:" + g.replace(/</g, "&lt;") + "</div>"); log.scrollTop = log.scrollHeight;
+  };
+  $("#dr-guess-btn").onclick = send;
+  $("#dr-guess-input").addEventListener("keypress", e => { if (e.key === "Enter") send(); });
+  window.addEventListener("resize", () => { goLayout(); drLayout(); rpLayout(); });
+})();
+
+
+// ========== 对局记录 + 棋谱复盘 ==========
+let rec_cache = [];
+const nameOf = id => id === cfg.my_id ? cfg.me_name : cfg.peer_name;
+function fmtT(ts) { const d = new Date(ts * 1000); const z = n => String(n).padStart(2, "0"); return z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
+function fmtDur(sec) { sec = Math.max(0, Math.round(sec)); return sec >= 60 ? Math.floor(sec / 60) + "分" + (sec % 60) + "秒" : sec + "秒"; }
+const REASON_TXT = {five: "五连取胜", full: "棋盘下满", resign: "认输", leave: "中途离开", disconnect: "掉线中断"};
+async function loadRecords() {
+  $("#rec-list").innerHTML = '<div class="games-note">加载中…</div>';
+  try {
+    const r = await fetch("/games/" + cfg.room + "?secret=" + encodeURIComponent(cfg.secret) + "&limit=200");
+    if (!r.ok) throw new Error(r.status); rec_cache = await r.json();
+  } catch (e) { $("#rec-list").innerHTML = '<div class="games-note">记录加载失败</div>'; return; }
+  renderRecords();
+}
+function renderRecords() {
+  const goRecs = rec_cache.filter(r => r.game === "gomoku");
+  const w = {}; w[cfg.my_id] = 0; w[cfg.peer_id] = 0; let tie = 0;
+  goRecs.forEach(r => { if (r.winner && r.winner in w) w[r.winner]++; else tie++; });
+  $("#rec-summary").innerHTML = goRecs.length
+    ? '<div class="rec-sum">⚫ 五子棋战绩 · 共 <b>' + goRecs.length + '</b> 局<br>' + cfg.me_name + ' 胜 <b>' + w[cfg.my_id] + '</b> · ' + cfg.peer_name + ' 胜 <b>' + w[cfg.peer_id] + '</b> · 平/中断 ' + tie + '</div>' : "";
+  if (!rec_cache.length) { $("#rec-list").innerHTML = '<div class="games-note" style="padding:50px 0;">还没有对局记录~<br>去玩一把吧 💗</div>'; return; }
+  $("#rec-list").innerHTML = rec_cache.map(r => {
+    const dur = fmtDur(r.ended - r.started), tm = fmtT(r.started);
+    if (r.game === "gomoku") {
+      const d = r.data || {}, black = d.black || r.host, white = black === r.host ? r.other : r.host;
+      const res = r.winner ? "🏆 " + nameOf(r.winner) + " 胜" : "🤝 " + (r.reason === "disconnect" ? "中断" : "平局");
+      return '<div class="rec-item"><div class="rec-top"><b>⚫ 五子棋</b><span>' + tm + '</span></div>' +
+        '<div class="rec-mid">' + nameOf(black) + '(黑) vs ' + nameOf(white) + '(白) · ' + res + '</div>' +
+        '<div class="rec-sub">用时 ' + dur + ' · 共 ' + (d.moves || []).length + ' 手 · 悔棋 ' + (d.undos || 0) + ' 次 · ' + (REASON_TXT[r.reason] || r.reason) + '</div>' +
+        '<button class="rec-btn" onclick="openReplay(' + r.id + ')">▶ 复盘</button></div>';
+    }
+    const d = r.data || {};
+    return '<div class="rec-item"><div class="rec-top"><b>🎨 你画我猜</b><span>' + tm + '</span></div>' +
+      '<div class="rec-mid">' + nameOf(r.host) + ' 画「' + String(d.word || "?").replace(/</g, "&lt;") + '」· ' + (r.reason === "correct" ? nameOf(r.other) + " 猜对 🎉" : "没猜出来") + '</div>' +
+      '<div class="rec-sub">用时 ' + dur + '</div></div>';
+  }).join("");
+}
+const RP = {rec: null, moves: [], k: 0, timer: null, size: 320};
+function openReplay(id) {
+  const rec = rec_cache.find(r => r.id === id); if (!rec) return;
+  RP.rec = rec; RP.moves = (rec.data && rec.data.moves) || []; RP.k = RP.moves.length;
+  $("#rp-range").max = RP.moves.length;
+  showView("replay");
+}
+function rpLayout() { RP.size = Math.max(240, Math.min(window.innerWidth - 24, window.innerHeight - 280, 480)); rpRender(); }
+function rpRender() {
+  if (!RP.rec) return;
+  const board = goEmptyBoard(), shown = RP.moves.slice(0, RP.k);
+  shown.forEach(([x, y, c]) => { board[y][x] = c; });
+  const l = shown[shown.length - 1];
+  const win = (l && RP.k === RP.moves.length && RP.rec.reason === "five") ? goWinLine(board, l[0], l[1], l[2]) : null;
+  goPaint($("#rp-canvas"), RP.size, board, l ? [l[0], l[1]] : null, win, shown);
+  $("#rp-range").value = RP.k;
+  const black = RP.rec.data.black || RP.rec.host;
+  $("#rp-status").textContent = RP.k === 0 ? "开局 · 共 " + RP.moves.length + " 手"
+    : "第 " + RP.k + "/" + RP.moves.length + " 手 · " + (l[2] === 1 ? "黑" : "白") + "(" + nameOf(l[2] === 1 ? black : (black === RP.rec.host ? RP.rec.other : RP.rec.host)) + ")";
+  $("#rp-info").textContent = fmtT(RP.rec.started) + " · " + (RP.rec.winner ? nameOf(RP.rec.winner) + " 胜" : "未分胜负") + " · " + (REASON_TXT[RP.rec.reason] || "");
+}
+function rpGo(k) { rpStop(); RP.k = Math.max(0, Math.min(RP.moves.length, k)); rpRender(); }
+function rpStep(d) { rpGo(RP.k + d); }
+function rpStop() { clearInterval(RP.timer); RP.timer = null; const b = $("#rp-auto"); if (b) b.textContent = "▶ 自动"; }
+function rpAuto() {
+  if (RP.timer) { rpStop(); return; }
+  if (RP.k >= RP.moves.length) RP.k = 0;
+  $("#rp-auto").textContent = "⏸ 暂停";
+  RP.timer = setInterval(() => { if (RP.k >= RP.moves.length) { rpStop(); return; } RP.k++; rpRender(); }, 800);
+  rpRender();
+}
+$("#rp-range").addEventListener("input", e => { rpStop(); RP.k = +e.target.value; rpRender(); });
 
 function logout() { if (confirm("退出登录?")) { if (location_sharing) stopLocationSharing(true); localStorage.removeItem("xiaochen_cfg"); if (ws) ws.close(); location.reload(); } }
 
