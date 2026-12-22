@@ -386,6 +386,27 @@ button.danger:active { background: #ffeef5; }
 .game-card2 .gc-btns { display: flex; gap: 10px; }
 .game-card2 .gc-btns button { flex: 1; padding: 11px 4px; border-radius: 12px; background: #fff; border: 1px solid #ffc5db; color: #8b2a4a; font-size: 13px; font-weight: 600; }
 .game-card2 .gc-btns button:active { background: #ffe0ec; }
+/* 你问我答 */
+.qa-prog { font-size: 12px; color: #c56986; text-align: center; }
+.qa-card { width: 100%; background: #ffeef5; border: 1px solid #ffc5db; border-radius: 18px; padding: 18px 16px; text-align: center; font-size: 17px; font-weight: 700; color: #8b2a4a; line-height: 1.5; }
+.qa-hint { font-size: 13px; color: #c56986; text-align: center; line-height: 1.6; }
+.qa-opts { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.qa-opt { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 14px; border-radius: 14px; background: #fff; border: 1.5px solid #ffc5db; color: #8b2a4a; font-size: 15px; font-weight: 600; text-align: left; }
+button.qa-opt:active { background: #ffe0ec; }
+.qa-opt.me { border-color: #ff6ab0; background: #fff5f9; }
+.qa-opt.ta { border-color: #7aa7ff; background: #f3f7ff; }
+.qa-opt.me.ta { border-color: #ff3d7f; background: #ffe0ec; }
+.qa-tags { display: flex; gap: 4px; flex-shrink: 0; }
+.qa-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; color: #fff; background: #ff6ab0; white-space: nowrap; }
+.qa-tag.ta { background: #7aa7ff; }
+.qa-verdict { width: 100%; font-size: 13px; color: #8b2a4a; line-height: 1.8; text-align: left; background: #fff; border-radius: 12px; padding: 10px 12px; border: 1px solid #ffe4ee; }
+.qa-verdict .ok { color: #ff3d7f; font-weight: 700; }
+.qa-verdict .bad { color: #999; }
+.qa-custom { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.qa-custom input { padding: 11px 12px; border: 1.5px solid #ffc5db; border-radius: 12px; background: #fff; color: #8b2a4a; font-size: 14px; outline: none; }
+.qa-big { font-size: 46px; font-weight: 800; color: #ff3d7f; text-align: center; line-height: 1.2; }
+.qa-rv { width: 100%; font-size: 12px; color: #8b2a4a; line-height: 1.7; text-align: left; }
+.qa-rv > div { padding: 7px 0; border-bottom: 1px dashed #ffd3e3; }
 .g-clock { font-size: 13px; color: #8b2a4a; text-align: center; }
 .g-clock .run { font-weight: 700; color: #ff3d7f; }
 .g-clock b.warn { color: #e23434; }
@@ -613,6 +634,10 @@ button.danger:active { background: #ffeef5; }
         <div class="gc-top"><span class="gi">🦘</span><span><div class="gt">跳一跳</div><div class="gd">按住蓄力,松手起跳 · 落中心连击加分</div></span></div>
         <div class="gc-btns"><button onclick="startJump()">🎮 开始(单人)</button></div>
       </div>
+      <div class="game-card2">
+        <div class="gc-top"><span class="gi">💞</span><span><div class="gt">你问我答</div><div class="gd">10 道题 · 先选自己的答案,再猜 TA 会选啥 · 测测默契</div></span></div>
+        <div class="gc-btns"><button onclick="inviteGame('qa')">👫 和 TA 玩</button></div>
+      </div>
       <button class="game-card" onclick="showView('records')"><span class="gi">📜</span><span><div class="gt">对局记录</div><div class="gd">时间 · 输赢 · 棋谱复盘</div></span></button>
       <div class="games-note">和 TA 一起玩需要 TA 同时在线<br>发出邀请后,TA 点"接受"就开始 · 单人模式随时能玩</div>
     </div>
@@ -658,6 +683,12 @@ button.danger:active { background: #ffeef5; }
       <div class="g-btns"><button class="pri" id="jp-again" onclick="jpStart()" style="display:none;">🔁 再来一局</button></div>
       <div class="games-note" id="jp-best"></div>
     </div>
+  </div>
+
+  <!-- 你问我答 -->
+  <div id="view-qa" class="view">
+    <div class="view-head"><button class="back-btn" onclick="qaLeave()">‹</button><span class="vtitle">💞 你问我答</span><span class="head-add" id="qa-score">默契 0</span></div>
+    <div class="view-body g-body" id="qa-body"></div>
   </div>
 
   <!-- 对局记录 -->
@@ -2575,7 +2606,7 @@ function renderPet() {
 setInterval(() => { if ($("#view-pet") && $("#view-pet").classList.contains("active")) renderPet(); renderBat(); }, 30000);
 
 // ========== 小游戏:五子棋 / 你画我猜(type:"game",relay 纯转发,不入历史) ==========
-const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜"};
+const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜", qa: "你问我答"};
 const GM = {inviting: null, invTimer: null, pending: null};
 // 单人模式(人机 / 单人涂鸦)不往对方发任何对局消息,邀请类除外
 function gameSend(game, op, extra) {
@@ -2615,6 +2646,7 @@ function startGame(kind, iAmHost) {
   sfx("start");
   if (kind === "gomoku") { goStart(iAmHost, "pvp"); showView("gomoku"); }
   else if (kind === "draw") { drStart(iAmHost, "pvp"); showView("draw"); }
+  else if (kind === "qa") { qaBegin(iAmHost); showView("qa"); }
 }
 function startGomokuAI() { sfx("start"); goStart(true, "ai"); showView("gomoku"); }
 function startDrawSolo() { sfx("start"); drStartSolo(); showView("draw"); }
@@ -2625,9 +2657,10 @@ function onGameMsg(m) {
   if (op === "invite") return onGameInvite(g);
   if (op === "accept") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); startGame(g, true); } return; }
   if (op === "decline") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); sfx("no"); toast(cfg.peer_name + " 这会儿不想玩,下次吧"); } return; }
-  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m);
+  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m); else if (g === "qa") qaOnMsg(m);
 }
 function leaveGame(kind) {
+  if (kind === "qa") return qaLeave();
   const st = kind === "gomoku" ? GO : DR;
   if (st.active && !confirm("对局还没结束,确定退出?")) return;
   if (st.active) { if (kind === "gomoku" && GO.host) goRecord(2, "leave"); gameSend(kind, "leave"); }
@@ -2637,6 +2670,7 @@ function leaveGame(kind) {
   showView("games");
 }
 function gameAbort(why) {
+  if (QA.active) { QA.active = false; QA.phase = "left"; QA.msg = cfg.peer_name + " " + why; qaRender(); }
   if (GO.active && GO.mode === "pvp") { goRecord(0, "disconnect"); goStopTimer(); GO.active = false; GO.over = true; goStatus(cfg.peer_name + " " + why); goBtns(); }
   if (DR.active && DR.mode === "pvp") { DR.active = false; drStopTimer(); drRender(); $("#dr-status").textContent = cfg.peer_name + " " + why; }
 }
@@ -3186,6 +3220,217 @@ function jpDraw() {
   cv.addEventListener("pointercancel", () => { if (JP.state === "charge") { JP.state = "idle"; JP.power = 0; sfxChargeStop(); } });
 })();
 
+// ========== 你问我答(默契测试): 每题两步 — 先选自己的答案,再猜 TA 会选啥;两边都答完同时揭晓 ==========
+// 协议(type:"game", game:"qa"): start{qs} 房主发题 · ans{r,mine,guess} · ready{r} 进下一题 · cq{r,q,o} 出题人自定义下一题 · leave
+const QA_N = 10;
+const QA_BANK = [
+  ["周末最想怎么过?", "窝家里追剧", "出门逛吃", "睡到自然醒", "去远一点的地方"],
+  ["吃火锅点哪种锅底?", "麻辣", "清汤", "番茄", "鸳鸯"],
+  ["夏天最想来一口?", "冰西瓜", "冰奶茶", "冰淇淋", "冰可乐"],
+  ["你是哪种作息?", "早睡早起", "夜猫子", "看心情"],
+  ["和好的方式?", "主动道歉", "发个表情包", "买好吃的哄", "等对方先开口"],
+  ["最理想的约会?", "看电影", "公园散步", "一起做饭", "打游戏"],
+  ["更喜欢收到哪种礼物?", "实用的", "浪漫的", "亲手做的", "惊喜盲盒"],
+  ["旅行更偏爱?", "海边", "山里", "古镇", "大城市"],
+  ["中了五百万先做什么?", "买房", "环游世界", "存起来", "请大家吃饭"],
+  ["选一个超能力?", "隐身", "瞬间移动", "读心", "时间暂停"],
+  ["最想养的宠物?", "狗狗", "猫咪", "兔子", "仓鼠"],
+  ["最喜欢的季节?", "春天", "夏天", "秋天", "冬天"],
+  ["下雨天最想?", "窝被窝", "出门踩水", "喝杯热饮", "听雨发呆"],
+  ["最爱的主食?", "米饭", "面条", "面包", "饺子包子"],
+  ["深夜饿了点什么?", "烧烤", "奶茶", "泡面", "炸鸡"],
+  ["看电影爱选?", "爱情片", "喜剧片", "悬疑片", "动画片"],
+  ["零花钱最多花在?", "吃的", "衣服", "游戏", "书和文具"],
+  ["情人节最想要?", "一束花", "一顿大餐", "一封情书", "一起出去玩"],
+  ["收到消息的习惯?", "秒回", "攒着一起回", "看完忘了回", "先点赞再回"],
+  ["最容易被什么打动?", "一句真心话", "一份小惊喜", "默默陪伴", "一顿好吃的"],
+  ["最想一起去做的事?", "看日出", "去游乐园", "露营", "逛夜市"],
+  ["喝奶茶的甜度?", "全糖", "半糖", "微糖", "无糖"],
+  ["出门前通常?", "早早准备好", "最后一刻才动", "反复检查东西", "出门再说"],
+  ["最怕哪种?", "蟑螂", "鬼片", "打针", "高处"],
+  ["更喜欢的休闲方式?", "刷剧", "打游戏", "睡觉", "出门走走"],
+  ["煲电话粥时更爱?", "聊日常", "聊未来", "聊八卦", "安静地陪着"],
+  ["如果能回到过去,会选?", "童年", "上学时", "刚认识 TA 的时候", "不回去,现在最好"],
+  ["最爱的零食?", "薯片", "巧克力", "水果", "辣条"],
+  ["更偏爱的颜色?", "粉色", "蓝色", "黑白灰", "绿色"],
+  ["生日更想怎么过?", "安静两个人", "和朋友热闹", "收一堆祝福", "当成普通的一天"],
+  ["遇到困难先?", "自己扛", "找 TA 说", "找朋友", "睡一觉再说"],
+  ["喜欢的天气?", "大晴天", "阴天", "下雨", "下雪"],
+  ["早餐最常吃?", "包子馒头", "粥", "面包牛奶", "不吃早餐"],
+  ["理想的家?", "大城市小公寓", "小城市大房子", "田园小院", "海边民宿"],
+  ["最想学会的技能?", "做一桌好菜", "弹乐器", "画画", "潜水"],
+  ["买东西时?", "货比三家", "看对眼就买", "列清单再买", "冲动消费"],
+  ["自拍和合照,更爱?", "自拍", "合照", "拍风景", "不爱拍照"],
+  ["吵架时更像?", "冷静讲道理", "声音变大", "沉默不说话", "想哭"],
+  ["最想对未来的我们说?", "慢慢变老", "多去旅行", "一直这么开心", "养一只狗"],
+  ["刷手机最常看?", "短视频", "聊天软件", "购物", "小说漫画"],
+  ["周五晚上想?", "下班就睡", "出去吃大餐", "打游戏到半夜", "叫朋友聚一聚"],
+  ["奶茶店点单会选?", "老样子", "每次尝新", "跟着对方点", "选热门款"],
+  ["给对方起的昵称风格?", "可爱型", "肉麻型", "互损型", "直呼其名"],
+];
+const QA = {active: false, host: false, n: QA_N, qs: [], r: 0, phase: "idle", mine: null, guess: null, inbox: {}, rdyMe: {}, rdyPeer: {},
+            rounds: [], startedAt: 0, myHit: 0, theirHit: 0, pct: 0, customOpen: false, msg: ""};
+// 出题人轮流: 第 0 题房主,第 1 题另一方……
+const qaAskerIsMe = r => (r % 2 === 0) === QA.host;
+function qaClean(x) {
+  if (!x || typeof x.q !== "string" || !Array.isArray(x.o)) return null;
+  const q = x.q.trim().slice(0, 60), o = x.o.map(v => String(v).trim().slice(0, 20)).filter(Boolean).slice(0, 4);
+  return q && o.length >= 2 ? {q, o} : null;
+}
+function qaBegin(iAmHost) {
+  Object.assign(QA, {active: true, host: iAmHost, n: QA_N, qs: [], r: 0, phase: "wait_start", mine: null, guess: null, inbox: {}, rdyMe: {}, rdyPeer: {},
+                     rounds: [], startedAt: Date.now() / 1000, myHit: 0, theirHit: 0, pct: 0, customOpen: false, msg: ""});
+  if (iAmHost) {
+    const pool = QA_BANK.slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    QA.qs = pool.slice(0, QA.n).map(a => ({q: a[0], o: a.slice(1)}));
+    QA.phase = "pick";
+    gameSend("qa", "start", {qs: QA.qs});
+  }
+  qaRender();
+}
+function qaOnMsg(m) {
+  const op = m.op;
+  if (op === "start") {
+    if (!QA.active || QA.host || QA.phase !== "wait_start") return;
+    const qs = (Array.isArray(m.qs) ? m.qs : []).map(qaClean).filter(Boolean).slice(0, QA_N);
+    if (qs.length < 3) return;
+    QA.qs = qs; QA.n = qs.length; QA.phase = "pick"; qaRender(); return;
+  }
+  if (!QA.active) return;
+  if (op === "ans") {
+    const r = +m.r, mine = +m.mine, guess = +m.guess, q = QA.qs[r];
+    if (!q || !Number.isInteger(mine) || !Number.isInteger(guess) || mine < 0 || guess < 0 || mine >= q.o.length || guess >= q.o.length) return;
+    QA.inbox[r] = {mine, guess}; qaCheckReveal(); return;
+  }
+  if (op === "ready") { QA.rdyPeer[+m.r] = true; qaTryAdvance(); return; }
+  if (op === "cq") {
+    const r = +m.r, x = qaClean(m);
+    if (!x || r !== QA.r + 1 || r >= QA.n || qaAskerIsMe(r)) return;
+    QA.qs[r] = x; qaRender(); return;
+  }
+  if (op === "leave") { QA.active = false; QA.phase = "left"; QA.msg = cfg.peer_name + " 离开了游戏"; qaRender(); }
+}
+function qaPick(i) {
+  if (!QA.active) return;
+  if (QA.phase === "pick") { QA.mine = i; QA.phase = "guess"; sfx("tap"); qaRender(); }
+  else if (QA.phase === "guess") {
+    QA.guess = i; QA.phase = "wait"; sfx("send");
+    gameSend("qa", "ans", {r: QA.r, mine: QA.mine, guess: QA.guess});
+    qaCheckReveal();
+  }
+}
+function qaCheckReveal() {
+  if (QA.phase === "wait" && QA.inbox[QA.r]) {
+    const t = QA.inbox[QA.r], q = QA.qs[QA.r];
+    const myHit = QA.guess === t.mine, theirHit = t.guess === QA.mine;
+    if (myHit) QA.myHit++;
+    if (theirHit) QA.theirHit++;
+    QA.rounds[QA.r] = {q: q.q, o: q.o, mine: QA.mine, tmine: t.mine, myHit, theirHit};
+    QA.phase = "reveal"; sfx(myHit && theirHit ? "levelup" : (myHit || theirHit ? "ding" : "no"));
+  }
+  qaRender();
+}
+function qaNext() {
+  if (QA.phase !== "reveal" || QA.rdyMe[QA.r]) return;
+  QA.rdyMe[QA.r] = true; gameSend("qa", "ready", {r: QA.r}); qaTryAdvance();
+}
+function qaTryAdvance() {
+  const r = QA.r;
+  if (QA.phase !== "reveal" || !QA.rdyMe[r] || !QA.rdyPeer[r]) { qaRender(); return; }
+  QA.customOpen = false;
+  if (r + 1 >= QA.n) { qaFinish(); return; }
+  QA.r = r + 1; QA.mine = QA.guess = null; QA.phase = "pick"; qaRender();
+}
+function qaFinish() {
+  QA.phase = "end"; QA.active = false;
+  QA.pct = Math.round((QA.myHit + QA.theirHit) / (2 * QA.n) * 100);
+  if (QA.host) ws_send({type: "game_record", game: "qa", started: QA.startedAt, ended: Date.now() / 1000, other: cfg.peer_id, winner: "", reason: "done",
+                        data: {n: QA.n, pct: QA.pct, hits: {[cfg.my_id]: QA.myHit, [cfg.peer_id]: QA.theirHit}}});
+  rewardPlay(); sfx("levelup"); qaRender();
+}
+function qaLeave() {
+  if (QA.active && !confirm("游戏还没结束,确定退出?")) return;
+  if (QA.active) gameSend("qa", "leave");
+  QA.active = false; QA.phase = "idle"; QA.customOpen = false;
+  showView("games");
+}
+// 出下一题(只有下一题的出题人能用,发完直接算"我准备好了")
+function qaSubmitCustom() {
+  const r = QA.r + 1;
+  if (QA.phase !== "reveal" || QA.rdyMe[QA.r] || r >= QA.n || !qaAskerIsMe(r)) return;
+  const x = qaClean({q: ($("#qa-cq").value || ""), o: [...document.querySelectorAll(".qa-co")].map(i => i.value)});
+  if (!x) { toast("题目和至少 2 个选项都要填哦"); return; }
+  QA.qs[r] = x; gameSend("qa", "cq", {r, q: x.q, o: x.o});
+  QA.customOpen = false; toast("已出题 ✍️"); qaNext();
+}
+function qaRender() {
+  const root = $("#qa-body"); if (!root) return;
+  root.textContent = "";
+  const el = (tag, cls, txt, par) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; (par || root).appendChild(e); return e; };
+  const btn = (txt, cls, fn, par) => { const b = el("button", cls, txt, par); b.onclick = fn; return b; };
+  $("#qa-score").textContent = "默契 " + (QA.myHit + QA.theirHit);
+  const ph = QA.phase;
+  if (ph === "idle") return;
+  if (ph === "left") {
+    el("div", "qa-hint", QA.msg || "对局已结束");
+    const row = el("div", "g-btns"); btn("返回", "pri", () => showView("games"), row); return;
+  }
+  if (ph === "wait_start") { el("div", "qa-hint", "等 " + cfg.peer_name + " 把题目发过来…"); return; }
+  const r = QA.r, q = QA.qs[r];
+  if (ph === "end") {
+    el("div", "qa-hint", "你们的默契指数");
+    el("div", "qa-big", QA.pct + "%");
+    const lv = QA.pct >= 90 ? "灵魂伴侣 💞" : QA.pct >= 70 ? "默契十足 💗" : QA.pct >= 50 ? "还不错,继续了解彼此 🌸" : QA.pct >= 30 ? "多聊聊吧,答案会更近 🍀" : "还要多多了解对方哦 🙈";
+    el("div", "qa-card", lv);
+    el("div", "qa-hint", "我猜中 " + QA.myHit + "/" + QA.n + " · " + cfg.peer_name + " 猜中 " + QA.theirHit + "/" + QA.n);
+    const rv = el("div", "qa-rv");
+    QA.rounds.forEach((x, i) => {
+      if (!x) return;
+      const d = el("div", null, null, rv);
+      d.textContent = (i + 1) + ". " + x.q + "  我选「" + x.o[x.mine] + "」(TA " + (x.theirHit ? "猜中✔" : "没猜中✘") + ") · TA 选「" + x.o[x.tmine] + "」(我 " + (x.myHit ? "猜中✔" : "没猜中✘") + ")";
+    });
+    const row = el("div", "g-btns");
+    btn("🔁 再来一局", "pri", () => inviteGame("qa"), row); btn("返回", null, () => showView("games"), row);
+    return;
+  }
+  el("div", "qa-prog", "第 " + (r + 1) + "/" + QA.n + " 题 · 出题人:" + (qaAskerIsMe(r) ? "我" : cfg.peer_name));
+  el("div", "qa-card", q.q);
+  if (ph === "pick" || ph === "guess") {
+    el("div", "qa-hint", ph === "pick" ? "第 1 步:你自己会选哪个?" : "第 2 步:你觉得 " + cfg.peer_name + " 会选哪个?(你选的是「" + q.o[QA.mine] + "」)");
+    const box = el("div", "qa-opts");
+    q.o.forEach((t, i) => btn(t, "qa-opt", () => qaPick(i), box));
+    return;
+  }
+  if (ph === "wait") { el("div", "qa-hint", "已提交 ✅ 等 " + cfg.peer_name + " 回答…"); return; }
+  // reveal
+  const rd = QA.rounds[r], tg = QA.inbox[r].guess;
+  const box = el("div", "qa-opts");
+  rd.o.forEach((t, i) => {
+    const row = el("div", "qa-opt" + (i === rd.mine ? " me" : "") + (i === rd.tmine ? " ta" : ""), null, box);
+    el("span", null, t, row);
+    const tags = el("span", "qa-tags", null, row);
+    if (i === rd.mine) el("span", "qa-tag", "我", tags);
+    if (i === rd.tmine) el("span", "qa-tag ta", "TA", tags);
+  });
+  const vd = el("div", "qa-verdict");
+  const line = (txt, ok) => { const d = el("div", null, null, vd); const b = el("span", ok ? "ok" : "bad", ok ? "猜中了 ✔" : "猜错了 ✘", d); d.insertBefore(document.createTextNode(txt + " → "), b); };
+  line("你猜 TA 选「" + rd.o[QA.guess] + "」", rd.myHit);
+  line("TA 猜你选「" + rd.o[tg] + "」", rd.theirHit);
+  const last = r + 1 >= QA.n;
+  if (QA.rdyMe[r]) { el("div", "qa-hint", "等 " + cfg.peer_name + " 点继续…"); return; }
+  if (QA.customOpen) {
+    const f = el("div", "qa-custom");
+    const qi = el("input", null, null, f); qi.id = "qa-cq"; qi.placeholder = "写一道你想问的题(最多 60 字)"; qi.maxLength = 60;
+    for (let i = 0; i < 4; i++) { const oi = el("input", "qa-co", null, f); oi.placeholder = "选项 " + (i + 1) + (i < 2 ? "(必填)" : "(选填)"); oi.maxLength = 20; }
+    const row = el("div", "g-btns", null, f); btn("取消", null, () => { QA.customOpen = false; qaRender(); }, row); btn("发出这题", "pri", qaSubmitCustom, row);
+    return;
+  }
+  const row = el("div", "g-btns");
+  if (!last && qaAskerIsMe(r + 1)) btn("✍️ 我来出下一题", null, () => { QA.customOpen = true; qaRender(); }, row);
+  btn(last ? "看结果 🎉" : "下一题 ➡", "pri", qaNext, row);
+}
+
 // ========== 对局记录 + 棋谱复盘 ==========
 let rec_cache = [];
 const nameOf = id => id === "ai" ? "小宸AI" : (id === cfg.my_id ? cfg.me_name : cfg.peer_name);
@@ -3211,6 +3456,8 @@ function renderRecords() {
   const jps = rec_cache.filter(r => r.game === "jump");
   if (jps.length) { const bst = {}; jps.forEach(r => { bst[r.host] = Math.max(bst[r.host] || 0, (r.data || {}).score || 0); });
     sum += '<div class="rec-sum">🦘 跳一跳最高分 · ' + Object.keys(bst).map(id => nameOf(id) + ' <b>' + bst[id] + '</b>').join(' · ') + '</div>'; }
+  const qas = rec_cache.filter(r => r.game === "qa");
+  if (qas.length) sum += '<div class="rec-sum">💞 你问我答 · 共 <b>' + qas.length + '</b> 局 · 最高默契 <b>' + Math.max(...qas.map(r => (r.data || {}).pct || 0)) + '%</b></div>';
   $("#rec-summary").innerHTML = sum;
   if (!rec_cache.length) { $("#rec-list").innerHTML = '<div class="games-note" style="padding:50px 0;">还没有对局记录~<br>去玩一把吧 💗</div>'; return; }
   $("#rec-list").innerHTML = rec_cache.map(r => {
@@ -3226,6 +3473,12 @@ function renderRecords() {
     if (r.game === "jump") {
       return '<div class="rec-item"><div class="rec-top"><b>🦘 跳一跳</b><span>' + tm + '</span></div>' +
         '<div class="rec-mid">' + nameOf(r.host) + ' 得分 <b style="color:#ff3d7f">' + ((r.data || {}).score || 0) + '</b></div><div class="rec-sub">用时 ' + dur + '</div></div>';
+    }
+    if (r.game === "qa") {
+      const d = r.data || {}, h = d.hits || {};
+      return '<div class="rec-item"><div class="rec-top"><b>💞 你问我答</b><span>' + tm + '</span></div>' +
+        '<div class="rec-mid">默契指数 <b style="color:#ff3d7f">' + (+d.pct || 0) + '%</b> · ' + (+d.n || 0) + ' 题</div>' +
+        '<div class="rec-sub">' + nameOf(r.host) + ' 猜中 ' + (+h[r.host] || 0) + ' · ' + nameOf(r.other) + ' 猜中 ' + (+h[r.other] || 0) + ' · 用时 ' + dur + '</div></div>';
     }
     const d = r.data || {};
     return '<div class="rec-item"><div class="rec-top"><b>🎨 你画我猜</b><span>' + tm + '</span></div>' +

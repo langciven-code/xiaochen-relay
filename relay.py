@@ -7,7 +7,7 @@
 批 8:
   - battery_update: 缓存最后电量,对方上线时重发(不入历史)
   - game: 五子棋 / 你画我猜的实时对局消息,纯转发(不入历史、不进离线队列)
-  - game_record: 五子棋/你画我猜/跳一跳结束后上报(跳一跳、人机为单人记录),存 game_records 表,GET /games/<room>?secret= 取回(含棋谱)
+  - game_record: 五子棋/你画我猜/你问我答/跳一跳结束后上报(跳一跳、人机为单人记录),存 game_records 表,GET /games/<room>?secret= 取回(含棋谱)
   - pet_*: 小宸喂食成长,服务端权威(饱食度随时间衰减,经验/等级由客户端按 exp 算)
 """
 import asyncio
@@ -306,7 +306,7 @@ def store_game_record(room, sender, msg):
     """一局结束,由发起人那端上报: 开始/结束时间、谁赢、棋谱。UNIQUE 防重复上报。"""
     try:
         game = msg.get("game")
-        if game not in ("gomoku", "draw", "jump"): return
+        if game not in ("gomoku", "draw", "jump", "qa"): return
         started, ended = float(msg["started"]), float(msg["ended"])
         d = msg.get("data") or {}
         if game == "gomoku":
@@ -314,6 +314,10 @@ def store_game_record(room, sender, msg):
             data = {"moves": moves, "undos": int(d.get("undos", 0)), "black": str(d.get("black", ""))[:32]}
         elif game == "jump":
             data = {"score": max(0, min(100000, int(d.get("score", 0))))}
+        elif game == "qa":
+            hits = d.get("hits") or {}
+            data = {"n": max(1, min(30, int(d.get("n", 0)))), "pct": max(0, min(100, int(d.get("pct", 0)))),
+                    "hits": {str(k)[:32]: max(0, min(30, int(v))) for k, v in list(hits.items())[:2]}}
         else:
             data = {"word": str(d.get("word", ""))[:20], "secs": int(d.get("secs", 0))}
         conn = sqlite3.connect(DB_PATH)
