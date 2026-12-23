@@ -3018,7 +3018,7 @@ setInterval(() => {
   }
 }, 5000);
 
-// 每300ms:歌词按进度高亮滚动 + 进度条/时间更新(拖动时不被覆盖) + 累计一起听/独听时长
+// 每80ms:歌词按进度高亮滚动 + 进度条/时间更新(拖动时不被覆盖) + 累计一起听/独听时长
 setInterval(() => {
   if (!lt_current_track) { lt_tick_last = 0; return; }
   ltUpdateTopStatus();
@@ -3046,7 +3046,7 @@ setInterval(() => {
     lt_lyric_idx = idx;
     ltHighlightLyric(idx);
   }
-}, 300);
+}, 80);
 
 // ===== 关于 =====
 const PWA_VERSION = "2.0.1";
