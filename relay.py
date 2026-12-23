@@ -48,7 +48,9 @@ PET_PLAY_DAILY_CAP = 20      # 玩游戏每天最多给小宸加多少经验
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
-                   "post_opened", "battery_update", "game"}  # 这些不进消息历史
+                   "post_opened", "battery_update", "game", "lt_cmd"}  # 这些不进消息历史
+                   # lt_cmd: 一起听同步指令(play/pause/seek/heartbeat),心跳每5秒一条,
+                   # 纯粹是播放进度的实时信号,没有留存价值,不进历史表省得数据库无限堆大
 
 
 def init_db():
