@@ -2350,8 +2350,9 @@ async function ltFetchTracks() {
     const files = await res.json();
     lt_tracks = files.filter(f => /\.(mp3|wav|m4a|ogg)$/i.test(f.filename));
     if (!lt_tracks.length) { listEl.innerHTML = '<div class="music-empty">曲库是空的,去网页网盘传几首歌到 music 文件夹~</div>'; return; }
-    listEl.innerHTML = lt_tracks.map(t =>
-      `<div class="music-item" onclick="ltPlayTrack(${JSON.stringify(t.filename)})"><span class="mi-name">${t.filename.replace(/\.[^.]+$/, "")}</span><span class="mi-play">▶</span></div>`
+    const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    listEl.innerHTML = lt_tracks.map((t, i) =>
+      `<div class="music-item" onclick="ltPlayTrackByIndex(${i})"><span class="mi-name">${esc(t.filename.replace(/\.[^.]+$/, ""))}</span><span class="mi-play">▶</span></div>`
     ).join("");
   } catch (e) {
     listEl.innerHTML = '<div class="music-empty">拉取曲库失败,检查一下网盘Key和网络</div>';
@@ -2391,6 +2392,11 @@ async function ltFetchLyrics(filename) {
     lines.sort((a, b) => a[0] - b[0]);
     return lines;
   } catch (e) { return []; }
+}
+
+function ltPlayTrackByIndex(i) {
+  const t = lt_tracks[i];
+  if (t) ltPlayTrack(t.filename);
 }
 
 async function ltPlayTrack(filename, positionMs, fromRemote) {
