@@ -2786,7 +2786,11 @@ async function ltFetchAudioUrl(filename) {
   const blobRes = await ltFetch(NETDISK_BASE_URL + "/api/download/" + hit.id, ltAuthHeaders(), true);
   if (!blobRes.ok) throw new Error("download fail");
   const blob = await blobRes.blob();
-  return URL.createObjectURL(blob);
+  // WKWebView的<audio>不认没有MIME类型的blob(报"操作不支持"),原生Http插件转出来的Blob没带类型,这里按后缀名补上
+  const AUDIO_MIME = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg" };
+  const ext = (filename.split(".").pop() || "").toLowerCase();
+  const typedBlob = blob.type ? blob : new Blob([blob], { type: AUDIO_MIME[ext] || "audio/mpeg" });
+  return URL.createObjectURL(typedBlob);
 }
 
 async function ltFetchLyrics(filename) {
