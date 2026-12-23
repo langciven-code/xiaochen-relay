@@ -727,7 +727,7 @@ button.qa-opt:active { background: #ffe0ec; }
 
   <!-- 养小宸 -->
   <div id="view-pet" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🐕 养小宸</span></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🐕 养小宸</span><button class="head-add" onclick="showView('decor')">🏠 装饰小窝</button></div>
     <div class="view-body pet-body">
       <div class="pet-stage">
         <div class="pet-bubble" id="pet-bubble">连接中…</div>
@@ -743,6 +743,16 @@ button.qa-opt:active { background: #ffe0ec; }
       </div>
       <div class="pet-meta" id="pet-meta"></div>
       <div class="pet-meta" style="margin-top:6px;">你们俩喂的是同一只小宸 · 饿过头再喂经验×1.5<br>一起玩游戏也能给小宸加经验(每天最多 20)</div>
+    </div>
+  </div>
+
+  <!-- 装饰小窝(花养小宸攒的经验买) -->
+  <div id="view-decor" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('pet')">‹</button><span class="vtitle">🏠 装饰小窝</span></div>
+    <div class="view-body" style="padding:12px;">
+      <div style="text-align:center; padding:20px; background:#fff6f9; border-radius:12px; margin-bottom:14px; min-height:50px;" id="decor-room"></div>
+      <div style="font-size:13px; color:#bbb; margin-bottom:10px;">花小宸的经验买装饰,两人共用同一个小窝,谁买的都一样</div>
+      <div id="decor-shop"></div>
     </div>
   </div>
 
@@ -1045,6 +1055,7 @@ function showView(name) {
   if (name === "nest") loadNestView();
   if (name === "trail") loadTrailView();
   if (name === "pet") { ws_send({type: "pet_get"}); renderPet(); }
+  if (name === "decor") renderDecorView();
   if (name === "music") ltFetchTracks();
   if (name === "shopping") loadShoppingList();
   if (name === "lt-records") ltLoadRecords();
@@ -3370,13 +3381,16 @@ function feedPet(item) {
 function petBounce() { const d = $("#pet-dog"); d.classList.remove("bounce"); void d.offsetWidth; d.classList.add("bounce"); }
 function onPetState(msg) {
   const oldLv = pet ? petLevel(pet.exp) : null;
-  pet = {exp: msg.exp, fullness: msg.fullness, at: Date.now(), fed_total: msg.fed_total, last_by: msg.last_by};
+  pet = {exp: msg.exp, fullness: msg.fullness, at: Date.now(), fed_total: msg.fed_total, last_by: msg.last_by, decor: msg.decor || []};
   if (msg.reject === "full") { sfx("no"); toast("小宸吃撑啦,等它消化消化 🐕"); }
+  if (msg.reject === "decor_not_enough_exp") toast("经验不够,再攒攒吧~");
+  if (msg.reject === "decor_invalid") toast("这个已经买过或者不存在");
   const e = msg.event;
   if (e) {
     const who = e.by === cfg.my_id ? "你" : cfg.peer_name;
     if (e.item) { sfx("eat"); toast(who + "喂了小宸" + (PET_ITEM_NAME[e.item] || "") + " +" + e.exp + "经验"); petBounce(); }
     else if (e.play) { sfx("ding"); toast("一起玩真开心,小宸 +" + e.play + " 经验 🎉"); }
+    else if (e.bought_decor) { sfx("ding"); toast(who + "买了" + (DECOR_CATALOG[e.bought_decor] ? DECOR_CATALOG[e.bought_decor].name : e.bought_decor) + " 装饰小窝 🏠"); }
     const nl = petLevel(pet.exp);
     if (oldLv !== null && nl > oldLv) {
       const st = petStage(nl);
@@ -3384,6 +3398,34 @@ function onPetState(msg) {
     }
   }
   renderPet();
+  if ($("#view-decor") && $("#view-decor").classList.contains("active")) renderDecorView();
+}
+const DECOR_CATALOG = {
+  sofa: {name: "沙发", emoji: "🛋️", cost: 50}, plant: {name: "绿植", emoji: "🪴", cost: 30},
+  lamp: {name: "落地灯", emoji: "💡", cost: 40}, rug: {name: "地毯", emoji: "🏮", cost: 35},
+  painting: {name: "挂画", emoji: "🖼️", cost: 45}, clock: {name: "挂钟", emoji: "🕐", cost: 25},
+};
+function buyDecor(key) {
+  if (!pet) { toast("还没连上,等会儿"); return; }
+  if ((pet.decor || []).includes(key)) { toast("已经买过啦"); return; }
+  if (pet.exp < DECOR_CATALOG[key].cost) { toast("经验不够,先去喂小宸或者一起玩游戏攒经验~"); return; }
+  if (!confirm(`花 ${DECOR_CATALOG[key].cost} 经验买${DECOR_CATALOG[key].name}装饰小窝?`)) return;
+  ws_send({type: "pet_buy_decor", item: key});
+}
+function renderDecorView() {
+  const owned = (pet && pet.decor) || [];
+  $("#decor-room").innerHTML = owned.length
+    ? owned.map(k => `<span style="font-size:32px;">${DECOR_CATALOG[k] ? DECOR_CATALOG[k].emoji : "❓"}</span>`).join(" ")
+    : '<span style="color:#bbb;">小窝还是空的,买点装饰吧~</span>';
+  $("#decor-shop").innerHTML = Object.keys(DECOR_CATALOG).map(k => {
+    const d = DECOR_CATALOG[k], has = owned.includes(k);
+    return `<div style="display:flex; align-items:center; gap:10px; padding:12px; background:#fff; border-radius:10px; margin-bottom:8px;">
+      <span style="font-size:24px;">${d.emoji}</span>
+      <span style="flex:1;">${d.name}</span>
+      <span style="color:#bbb; font-size:13px;">${d.cost} 经验</span>
+      <button onclick="buyDecor('${k}')" ${has ? "disabled" : ""} style="padding:6px 14px; border-radius:8px; border:none; background:${has ? "#eee" : "#ff6ab0"}; color:${has ? "#999" : "#fff"}; font-weight:600;">${has ? "已拥有" : "购买"}</button>
+    </div>`;
+  }).join("");
 }
 function renderPet() {
   const box = $("#pet-dog"); if (!box) return;

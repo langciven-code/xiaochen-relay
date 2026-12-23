@@ -70,6 +70,8 @@ PET_DECAY_PER_H = 4.0
 PET_FULL_LIMIT = 90          # 饱食度 >= 这个值就吃不下
 PET_ITEMS = {"bone": (25, 10), "fish": (15, 6), "cake": (40, 16)}
 PET_PLAY_DAILY_CAP = 20      # 玩游戏每天最多给小宸加多少经验
+# 装饰小窝:花经验买,买了就一直有,两人共用同一个小窝
+DECOR_CATALOG = {"sofa": 50, "plant": 30, "lamp": 40, "rug": 35, "painting": 45, "clock": 25}
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
@@ -108,6 +110,8 @@ def init_db():
     conn.execute("""CREATE TABLE IF NOT EXISTS push_tokens (
         room TEXT NOT NULL, who TEXT NOT NULL, token TEXT NOT NULL, ts REAL NOT NULL,
         PRIMARY KEY (room, who))""")
+    try: conn.execute("ALTER TABLE pet ADD COLUMN decor TEXT DEFAULT '[]'")
+    except sqlite3.OperationalError: pass  # 列已经存在,老库迁移用
     conn.execute("""CREATE TABLE IF NOT EXISTS shopping_items (
         id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, text TEXT NOT NULL,
         checked INTEGER NOT NULL DEFAULT 0, checked_by TEXT DEFAULT '', added_by TEXT NOT NULL, ts REAL NOT NULL)""")
@@ -631,14 +635,14 @@ def fetch_game_records(room, limit=200):
 
 def pet_load(room, now):
     """读小宸状态并按时间衰减饱食度。"""
-    p = {"exp": 0, "fullness": 60.0, "ts": now, "fed_total": 0, "last_by": "", "play_day": "", "play_exp": 0}
+    p = {"exp": 0, "fullness": 60.0, "ts": now, "fed_total": 0, "last_by": "", "play_day": "", "play_exp": 0, "decor": []}
     try:
         conn = sqlite3.connect(DB_PATH)
-        r = conn.execute("SELECT exp, fullness, ts, fed_total, last_by, play_day, play_exp FROM pet WHERE room=?", (room,)).fetchone()
+        r = conn.execute("SELECT exp, fullness, ts, fed_total, last_by, play_day, play_exp, decor FROM pet WHERE room=?", (room,)).fetchone()
         conn.close()
         if r:
             p = {"exp": r[0], "fullness": r[1], "ts": r[2], "fed_total": r[3], "last_by": r[4] or "",
-                 "play_day": r[5] or "", "play_exp": r[6]}
+                 "play_day": r[5] or "", "play_exp": r[6], "decor": json.loads(r[7]) if r[7] else []}
     except Exception as e: log.warning(f"pet_load fail: {e}")
     p["fullness"] = max(0.0, p["fullness"] - max(0.0, now - p["ts"]) / 3600 * PET_DECAY_PER_H)
     p["ts"] = now
@@ -648,15 +652,16 @@ def pet_load(room, now):
 def pet_save(room, p):
     try:
         conn = sqlite3.connect(DB_PATH)
-        conn.execute("INSERT OR REPLACE INTO pet (room, exp, fullness, ts, fed_total, last_by, play_day, play_exp) VALUES (?,?,?,?,?,?,?,?)",
-                     (room, p["exp"], p["fullness"], p["ts"], p["fed_total"], p["last_by"], p["play_day"], p["play_exp"]))
+        conn.execute("INSERT OR REPLACE INTO pet (room, exp, fullness, ts, fed_total, last_by, play_day, play_exp, decor) VALUES (?,?,?,?,?,?,?,?,?)",
+                     (room, p["exp"], p["fullness"], p["ts"], p["fed_total"], p["last_by"], p["play_day"], p["play_exp"],
+                      json.dumps(p.get("decor", []))))
         conn.commit(); conn.close()
     except Exception as e: log.warning(f"pet_save fail: {e}")
 
 
 def pet_msg(p, **extra):
     return {"type": "pet_state", "exp": int(p["exp"]), "fullness": round(p["fullness"], 1),
-            "fed_total": p["fed_total"], "last_by": p["last_by"], "ts": time.time(), **extra}
+            "fed_total": p["fed_total"], "last_by": p["last_by"], "decor": p.get("decor", []), "ts": time.time(), **extra}
 
 
 async def handle_pet(room, sender, msg, ws):
@@ -681,6 +686,20 @@ async def handle_pet(room, sender, msg, ws):
         pet_save(room, p)
         log.info(f"[{room}] {sender} 喂了小宸 {msg.get('item')} +{exp_gain}exp -> {p['exp']}")
         await broadcast(room, pet_msg(p, event={"by": sender, "item": msg.get("item"), "exp": exp_gain}))
+    elif t == "pet_buy_decor":
+        key = str(msg.get("item", ""))
+        cost = DECOR_CATALOG.get(key)
+        if cost is None or key in p.get("decor", []):
+            await ws.send(json.dumps(pet_msg(p, reject="decor_invalid"), ensure_ascii=False))
+            return
+        if p["exp"] < cost:
+            await ws.send(json.dumps(pet_msg(p, reject="decor_not_enough_exp"), ensure_ascii=False))
+            return
+        p["exp"] -= cost
+        p["decor"] = p.get("decor", []) + [key]
+        pet_save(room, p)
+        log.info(f"[{room}] {sender} 买了装饰 {key} -{cost}exp")
+        await broadcast(room, pet_msg(p, event={"by": sender, "bought_decor": key}))
     elif t == "pet_play":
         today = time.strftime("%Y-%m-%d")
         if p["play_day"] != today:
@@ -836,7 +855,7 @@ async def handler(ws, path=None):
             if t == "game_record":
                 store_game_record(room, client_id, msg)
                 continue
-            if t in ("pet_get", "pet_feed", "pet_play"):
+            if t in ("pet_get", "pet_feed", "pet_play", "pet_buy_decor"):
                 await handle_pet(room, client_id, msg, ws)
                 continue
 
