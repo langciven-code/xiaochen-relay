@@ -3477,7 +3477,7 @@ function decorPointerDown(e, item) {
     startX: (e.clientX - rect.left) - parseFloat(el.style.left),
     startY: (e.clientY - rect.top) - parseFloat(el.style.top),
   };
-  el.setPointerCapture(e.pointerId);
+  try { el.setPointerCapture(e.pointerId); } catch (err) {}
 }
 function decorPointerMove(e) {
   if (!decor_drag) return;
@@ -3518,7 +3518,7 @@ function renderDecorView() {
   html += inRoom.map(d => {
     const info = DECOR_CATALOG[d.item];
     if (!info) return "";
-    return `<div class="decor-item" style="position:absolute; left:${d.x * scale}px; top:${d.y}px; font-size:30px; cursor:grab; touch-action:none; user-select:none;">${info.emoji}</div>`;
+    return `<div class="decor-item" style="position:absolute; left:${d.x * scale}px; top:${d.y}px; width:44px; height:44px; display:flex; align-items:center; justify-content:center; font-size:30px; cursor:grab; touch-action:none; user-select:none;">${info.emoji}</div>`;
   }).join("");
   if (!inRoom.length) html += '<div style="position:absolute; left:12px; bottom:12px; color:#ccc; font-size:13px;">这个房间还是空的~</div>';
   $("#decor-scene").innerHTML = html;
