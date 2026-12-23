@@ -3494,10 +3494,11 @@ function decorPointerUp(e) {
   if (!decor_drag) return;
   const scene = $("#decor-scene");
   const rect = scene.getBoundingClientRect();
-  // 场景实际像素换算成逻辑坐标(0~380宽),存到服务器,两边设备尺寸不一样也能对齐
-  const scale = 380 / rect.width;
-  const x = parseFloat(decor_drag.el.style.left) * scale;
-  const y = parseFloat(decor_drag.el.style.top) * scale;
+  // 场景宽度是百分比(随设备变),换算成逻辑坐标(0~380宽)存到服务器;
+  // 高度在CSS里是固定260px(不随设备缩放),所以y直接用像素值,不用再乘比例
+  const scaleX = 380 / rect.width;
+  const x = parseFloat(decor_drag.el.style.left) * scaleX;
+  const y = parseFloat(decor_drag.el.style.top);
   ws_send({type: "pet_move_decor", item: decor_drag.item, room: current_decor_room, x, y});
   decor_drag = null;
   renderDecorView();
@@ -3513,7 +3514,7 @@ function renderDecorView() {
   html += inRoom.map(d => {
     const info = DECOR_CATALOG[d.item];
     if (!info) return "";
-    return `<div class="decor-item" style="position:absolute; left:${d.x * scale}px; top:${d.y * scale}px; font-size:30px; cursor:grab; touch-action:none; user-select:none;">${info.emoji}</div>`;
+    return `<div class="decor-item" style="position:absolute; left:${d.x * scale}px; top:${d.y}px; font-size:30px; cursor:grab; touch-action:none; user-select:none;">${info.emoji}</div>`;
   }).join("");
   if (!inRoom.length) html += '<div style="position:absolute; left:12px; bottom:12px; color:#ccc; font-size:13px;">这个房间还是空的~</div>';
   $("#decor-scene").innerHTML = html;

@@ -75,7 +75,7 @@ PET_PLAY_DAILY_CAP = 20      # 玩游戏每天最多给小宸加多少经验
 # 装饰小窝:花经验买,买了就一直有,两人共用同一个小窝
 DECOR_CATALOG = {"sofa": 50, "plant": 30, "lamp": 40, "rug": 35, "painting": 45, "clock": 25, "tv": 60, "bed": 55}
 DECOR_ROOMS = {"living", "bedroom"}
-DECOR_DEFAULT_XY = {"x": 190, "y": 270}
+DECOR_DEFAULT_XY = {"x": 190, "y": 190}  # 房间场景高度固定260px,y不缩放,默认放中间偏下
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
@@ -721,8 +721,8 @@ async def handle_pet(room, sender, msg, ws):
         decor_room = str(msg.get("room", "living"))
         if decor_room not in DECOR_ROOMS: decor_room = "living"
         try:
-            x = max(0, min(380, float(msg.get("x", 0))))
-            y = max(0, min(380, float(msg.get("y", 0))))
+            x = max(0, min(340, float(msg.get("x", 0))))
+            y = max(0, min(220, float(msg.get("y", 0))))
         except (TypeError, ValueError):
             return
         found = False
