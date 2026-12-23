@@ -29,6 +29,7 @@ PORT = int(os.environ.get("PORT", "8765"))
 ROOM_SECRET = os.environ.get("ROOM_SECRET", "xiaochen_langchen_xiaoling_7_31_2026")
 DB_PATH = os.environ.get("DATABASE_PATH", "/tmp/xiaochen_history.db")
 PWA_PATH = Path(__file__).parent / "pwa.html"
+STATIC_DIR = Path(__file__).parent / "static"
 
 ROOMS = defaultdict(lambda: defaultdict(list))
 OFFLINE_QUEUE = defaultdict(lambda: defaultdict(lambda: deque(maxlen=1000)))
@@ -217,6 +218,17 @@ async def process_request(path, request_headers):
             avs = fetch_avatars(room)
             return http_resp(http.HTTPStatus.OK, json.dumps(avs, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
+    if path.startswith("/static/"):
+        name = path[len("/static/"):]
+        if "/" in name or ".." in name:
+            return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+        fp = STATIC_DIR / name
+        if not fp.exists() or not fp.is_file():
+            return http_resp(http.HTTPStatus.NOT_FOUND, "not found\n")
+        ctype = "text/css; charset=utf-8" if name.endswith(".css") else \
+                "application/javascript; charset=utf-8" if name.endswith(".js") else \
+                "image/png" if name.endswith(".png") else "application/octet-stream"
+        return http_resp(http.HTTPStatus.OK, fp.read_bytes(), ctype)
     if path in ("/app", "/app/"):
         if PWA_PATH.exists():
             try:

@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxOTIgMTkyJz48cmVjdCB3aWR0aD0nMTkyJyBoZWlnaHQ9JzE5Micgcng9JzQwJyBmaWxsPScjZmY2YWIwJy8+PHRleHQgeD0nOTYnIHk9JzEyNScgZm9udC1zaXplPSc5MCcgdGV4dC1hbmNob3I9J21pZGRsZScgZmlsbD0nI2ZmZic+8J+QlTwvdGV4dD48L3N2Zz4=">
 <link rel="manifest" href="data:application/json,%7B%22name%22%3A%22%E5%B0%8F%E5%AE%B8%22%2C%22short_name%22%3A%22%E5%B0%8F%E5%AE%B8%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffeef5%22%2C%22theme_color%22%3A%22%23ff6ab0%22%2C%22orientation%22%3A%22portrait%22%2C%22start_url%22%3A%22%2Fapp%22%7D">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/static/leaflet.css">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #ffeef5; color: #8b2a4a; overflow: hidden; }
@@ -963,7 +963,7 @@ button.qa-opt:active { background: #ffe0ec; }
 
 <div id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
 const VOICE_MAP = { 1:"宝宝", 2:"乖乖", 3:"老婆", 4:"小玲", 5:"想你了", 6:"我爱你", 7:"亲一个 mua", 8:"早安安", 9:"晚安安", 10:"吃饭了没", 11:"累了就歇歇", 12:"别熬夜", 13:"我在呢", 14:"别生气", 15:"有我在呢", 16:"过来抱抱", 17:"乖别哭", 18:"生日快乐我爱你", 19:"认识你是我最幸运的事", 20:"永远在一起" };
@@ -1774,7 +1774,7 @@ function initLocationView() {
   setTimeout(() => {
     if (!map) {
       map = L.map("map", {attributionControl: false}).setView([35, 110], 4);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19}).addTo(map);
+      L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}", {subdomains: "1234", maxZoom: 18}).addTo(map);
     }
     map.invalidateSize();
     updateMapIfOpen();
@@ -1896,7 +1896,7 @@ function selectTrailDay(dateStr) {
 function renderTrailMap(dateStr) {
   if (!trail_map) {
     trail_map = L.map("trail-map", {attributionControl: false}).setView([35, 110], 4);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19}).addTo(trail_map);
+    L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}", {subdomains: "1234", maxZoom: 18}).addTo(trail_map);
   }
   setTimeout(() => trail_map.invalidateSize(), 50);
   if (trail_polyline) { trail_map.removeLayer(trail_polyline); trail_polyline = null; }
