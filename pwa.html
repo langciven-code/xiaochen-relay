@@ -63,6 +63,17 @@ input, select { font-family: inherit; }
 .tile .lb { font-size: 13px; font-weight: 500; color: #8b2a4a; }
 .tile .badge { position: absolute; top: 8px; right: 10px; background: #ff3d7f; color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: none; align-items: center; justify-content: center; padding: 0 4px; }
 .tile .badge.show { display: flex; }
+/* 主页右侧悬浮聊天气泡:可拖拽,松手自动吸附到左右边缘 */
+.chat-fab {
+  position: fixed; top: 420px; right: 12px; z-index: 45;
+  width: 54px; height: 54px; border-radius: 50%;
+  background: #fff; box-shadow: 0 6px 16px rgba(139,42,74,0.28);
+  display: flex; align-items: center; justify-content: center; font-size: 24px;
+  touch-action: none; user-select: none; transition: left .25s, right .25s;
+}
+.chat-fab.dragging { transition: none; }
+.chat-fab .badge { position: absolute; top: -2px; right: -2px; background: #ff3d7f; color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: none; align-items: center; justify-content: center; padding: 0 4px; }
+.chat-fab .badge.show { display: flex; }
 
 /* ===== 二级全屏视图 ===== */
 .view { display: none; flex-direction: column; height: 100%; }
@@ -575,7 +586,7 @@ button.qa-opt:active { background: #ffe0ec; }
     </div>
     <div id="home-grid">
       <div class="tile-grid">
-        <div class="tile" onclick="showView('chat')"><span class="ic">💬</span><span class="lb">聊天</span><span class="badge" id="badge-chat"></span></div>
+        <div class="tile" onclick="showView('chat')"><span class="ic">💬</span><span class="lb">聊天</span><span class="badge badge-chat-ind" id="badge-chat"></span></div>
         <div class="tile" onclick="showView('functions')"><span class="ic">🎮</span><span class="lb">功能</span></div>
         <div class="tile" onclick="showView('diary')"><span class="ic">📖</span><span class="lb">日记</span></div>
         <div class="tile" onclick="showView('anniversary')"><span class="ic">💝</span><span class="lb">纪念日</span></div>
@@ -587,6 +598,7 @@ button.qa-opt:active { background: #ffe0ec; }
         <div class="tile" onclick="showView('shopping')"><span class="ic">🛒</span><span class="lb">购物清单</span></div>
         <div class="tile" onclick="showView('settings')"><span class="ic">⚙️</span><span class="lb">设置</span></div>
       </div>
+      <div id="home-chat-fab" class="chat-fab" onclick="onChatFabClick()">💬<span class="badge badge-chat-ind"></span></div>
     </div>
   </div>
 
@@ -1069,6 +1081,16 @@ let mediaRecorder = null, recordedChunks = [], recordStream = null, recordStartT
 // 网盘 API Key 不写死在这个公开文件里(谁都能看网页源码),每个人自己的 Key 登录时
 // 填一次,存在自己浏览器的 localStorage 里(cfg.netdisk_key),跟"悄悄话秘钥"一个做法。
 const NETDISK_BASE_URL = "https://xiaochen-netdisk-production.up.railway.app";
+// 这些类型只是内部同步用的数据(轨迹点、电量、心跳之类),从历史记录里翻出来时绝不当聊天气泡显示,
+// 显示的话就是用户之前看到的那种"trail_point"裸类型名文字条
+const CHAT_SILENT_TYPES = new Set([
+  "ping", "pong", "location_update", "trail_point", "battery_update", "screen_time_update",
+  "status_text_update", "step_update", "read_receipt", "voice_played", "image_opened",
+  "post_opened", "game", "lt_cmd", "hello_ack", "peer_online", "peer_offline",
+  "anniv_add", "anniv_del", "period_mark", "period_unmark", "diary_entry", "post",
+  "like_post", "unlike_post", "comment_post", "comment_del", "post_del",
+  "shopping_add", "shopping_toggle", "shopping_delete", "avatar_update", "pet_state",
+]);
 let lt_audio = new Audio();
 let lt_tracks = [];
 let lt_current_track = null;
@@ -1905,6 +1927,7 @@ function reportLocationPing(lat, lng, acc) {
   const url = `/location_ping?room=${encodeURIComponent(cfg.room)}&secret=${encodeURIComponent(cfg.secret)}`
     + `&who=${encodeURIComponent(cfg.my_id)}&lat=${lat}&lng=${lng}&acc=${acc}&trail=${wantTrail ? "1" : "0"}`;
   fetch(url).catch(() => {}); // 原生 HTTP,后台也不会被 WebView 限流
+  checkStayPoint(lat, lng, now);
   updateMapIfOpen();
 }
 
@@ -1919,6 +1942,7 @@ function reportLocation(pos) {
     last_trail_sent = now;
     ws_send({type: "trail_point", to: cfg.peer_id, lat: my_location.lat, lng: my_location.lng});
   }
+  checkStayPoint(my_location.lat, my_location.lng, now);
   updateMapIfOpen();
 }
 
@@ -2006,6 +2030,38 @@ function haversine(lat1, lng1, lat2, lng2) {
   const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
   const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
   return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+async function geocodeAddr(lat, lng) {
+  const key = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+  if (geo_addr_cache[key]) return geo_addr_cache[key];
+  try {
+    const r = await fetch(`/geocode?lat=${lat}&lng=${lng}&secret=${encodeURIComponent(cfg.secret)}`);
+    const d = await r.json();
+    if (d.address) { geo_addr_cache[key] = d.address; return d.address; }
+  } catch (e) {}
+  return null;
+}
+
+// ========== 到了/离开了某个地方(停留点识别,给聊天里发系统提示用) ==========
+// 思路很简单:新位置跟"停留锚点"差距在150米内就算没挪窝;挪出150米算离开了上一个停留点;
+// 在一个锚点连续待满8分钟且还没播报过,就算"到了"。没有复杂的地理围栏,够用就行。
+const STAY_RADIUS_KM = 0.15, STAY_MIN_MS = 8 * 60 * 1000;
+let stay_center = null, stay_since = 0, stay_announced = false, stay_place_name = null;
+async function checkStayPoint(lat, lng, tsMs) {
+  tsMs = tsMs || Date.now();
+  if (!stay_center) { stay_center = {lat, lng}; stay_since = tsMs; stay_announced = false; return; }
+  const distKm = haversine(stay_center.lat, stay_center.lng, lat, lng);
+  if (distKm <= STAY_RADIUS_KM) {
+    if (!stay_announced && (tsMs - stay_since) >= STAY_MIN_MS) {
+      const addr = await geocodeAddr(stay_center.lat, stay_center.lng);
+      stay_announced = true; stay_place_name = addr || null;
+      if (addr) sendRaw({type: "place_arrived", to: cfg.peer_id, place: addr});
+    }
+  } else {
+    if (stay_announced && stay_place_name) sendRaw({type: "place_left", to: cfg.peer_id, place: stay_place_name});
+    stay_center = {lat, lng}; stay_since = tsMs; stay_announced = false; stay_place_name = null;
+  }
 }
 
 // ========== 行动报告(只看对方近 30 天的轨迹) ==========
@@ -2302,11 +2358,73 @@ function setPeerOnline(on) { peer_online = on; $("#peer-dot").classList.toggle("
 function updateConn(s) { const el = $("#s-conn"); if (el) el.textContent = s; }
 
 function bumpChatBadge() {
-  const b = $("#badge-chat"); if (!b) return;
-  const n = (parseInt(b.textContent) || 0) + 1;
-  b.textContent = n; b.classList.add("show");
+  document.querySelectorAll(".badge-chat-ind").forEach(b => {
+    const n = (parseInt(b.textContent) || 0) + 1;
+    b.textContent = n; b.classList.add("show");
+  });
 }
-function clearChatBadge() { const b = $("#badge-chat"); if (b) { b.textContent = ""; b.classList.remove("show"); } }
+function clearChatBadge() { document.querySelectorAll(".badge-chat-ind").forEach(b => { b.textContent = ""; b.classList.remove("show"); }); }
+
+// ========== 主页悬浮聊天气泡:拖拽 + 松手吸附左右边缘 ==========
+(function initChatFab() {
+  const KEY = "xiaochen_chat_fab_pos"; // {side:"left"|"right", top: px}
+  let dragging = false, moved = false, startX = 0, startY = 0, startTop = 0, pointerId = null;
+  function applyPos(side, top) {
+    const el = $("#home-chat-fab"); if (!el) return;
+    const maxTop = window.innerHeight - 70;
+    top = Math.max(70, Math.min(maxTop, top));
+    el.style.top = top + "px";
+    if (side === "left") { el.style.left = "12px"; el.style.right = "auto"; }
+    else { el.style.right = "12px"; el.style.left = "auto"; }
+  }
+  function loadPos() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    if (saved) applyPos(saved.side, saved.top);
+  }
+  function savePos(side, top) { localStorage.setItem(KEY, JSON.stringify({side, top})); }
+  function onDown(e) {
+    const el = $("#home-chat-fab"); if (!el) return;
+    dragging = true; moved = false; pointerId = e.pointerId;
+    el.setPointerCapture(pointerId);
+    const r = el.getBoundingClientRect();
+    startX = e.clientX; startY = e.clientY; startTop = r.top;
+    el.classList.add("dragging");
+  }
+  function onMove(e) {
+    if (!dragging) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+    if (!moved) return;
+    const el = $("#home-chat-fab"); if (!el) return;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + dx + r.width / 2;
+    const side = cx < window.innerWidth / 2 ? "left" : "right";
+    applyPos(side, startTop + dy);
+  }
+  function onUp(e) {
+    if (!dragging) return;
+    dragging = false;
+    const el = $("#home-chat-fab"); if (!el) return;
+    el.classList.remove("dragging");
+    if (moved) {
+      const r = el.getBoundingClientRect();
+      const side = (r.left + r.width / 2) < window.innerWidth / 2 ? "left" : "right";
+      applyPos(side, r.top);
+      savePos(side, r.top);
+    }
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    const el = $("#home-chat-fab"); if (!el) return;
+    loadPos();
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+  });
+  window.chatFabWasDragged = () => moved;
+})();
+function onChatFabClick() { if (window.chatFabWasDragged && window.chatFabWasDragged()) return; showView("chat"); }
 
 function sendRaw(msg) {
   if (!ws || ws.readyState !== 1) { toast("没连上,等会儿"); return false; }
@@ -2367,7 +2485,12 @@ function renderMsg(m, prepend) {
     case "whisper": label = p.text || ""; break;
     case "voice_cmd": emoji = "🎤"; label = "发了语音:" + (VOICE_MAP[p.voice_id] || "一段"); break;
     case "location_sharing_status": emoji = "📍"; label = p.sharing ? "开了位置共享" : "关了位置共享"; break;
-    default: if (t && t !== "ping" && t !== "pong" && t !== "location_update") label = t;
+    case "place_arrived": emoji = "📍"; label = "到了" + (p.place || "一个地方"); break;
+    case "place_left": emoji = "🚶"; label = "离开了" + (p.place || "刚才那个地方"); break;
+    case "screen_milestone": emoji = "📱"; label = "今天连续用手机 " + (p.hours || 1) + " 小时了"; break;
+    case "charge_started": emoji = "🔌"; label = "手机开始充电了"; break;
+    default:
+      if (!CHAT_SILENT_TYPES.has(t)) label = t;
   }
   if (!label && !emoji) return null;
   const div = document.createElement("div"); div.className = "msg " + (isMe ? "me" : "them");
@@ -3262,7 +3385,8 @@ function toggleSfx() {
 document.addEventListener("pointerdown", () => sfxCtx());
 document.addEventListener("click", e => { if (e.target.closest("button, .tile, .nest-tab, .cal-day, .set-row .clickable")) sfx("tap"); });
 const INCOMING_SFX = {peer_online: "online", peer_offline: "offline", location_sharing_status: "ding", diary_entry: "msg_in", post: "msg_in",
-                      comment_post: "msg_in", like_post: "ding", anniv_add: "ding", period_mark: "ding", avatar_update: "ding"};
+                      comment_post: "msg_in", like_post: "ding", anniv_add: "ding", period_mark: "ding", avatar_update: "ding",
+                      place_arrived: "ding", place_left: "ding", charge_started: "ding"};
 
 // ========== 电量共享(Battery Status API: Android Chrome 可用,iOS Safari 不支持) ==========
 const BAT_LOW = 20;
@@ -3300,7 +3424,13 @@ async function initBattery() {
   upd();
   clearInterval(bat_timer); bat_timer = setInterval(() => { sendBattery(); renderBat(); }, 60000);
 }
-function sendBattery() { if (my_bat && batShareOn()) ws_send({type: "battery_update", level: my_bat.level, charging: my_bat.charging}); }
+let my_was_charging = false;
+function sendBattery() {
+  if (!my_bat) return;
+  if (my_bat.charging && !my_was_charging && batShareOn()) sendRaw({type: "charge_started", to: cfg.peer_id});
+  my_was_charging = my_bat.charging;
+  if (batShareOn()) ws_send({type: "battery_update", level: my_bat.level, charging: my_bat.charging});
+}
 function onBatteryMsg(msg) {
   if (msg.off) { peer_bat = null; renderBat(); return; }
   const was_low = peer_bat && peer_bat.level <= BAT_LOW && !peer_bat.charging;
@@ -3341,6 +3471,11 @@ let peer_screen = null; // {today_ms, is_on, ts}
 let screen_timer = null;
 function screenShareOn() { return localStorage.getItem("xiaochen_screen_share") !== "0"; }
 function screenTimeSupported() { return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.ScreenTime; }
+let my_screen_milestone_h = 0;  // 今天已经播报过的整点数,每跨一个整点发一条聊天提示,刷新页面当天不会重复播报同一整点
+function checkScreenMilestone(todayMs) {
+  const h = Math.floor(todayMs / 3600000);
+  if (h > my_screen_milestone_h) { my_screen_milestone_h = h; sendRaw({type: "screen_milestone", to: cfg.peer_id, hours: h}); }
+}
 async function initScreenTime() {
   $("#s-screen").textContent = !screenTimeSupported() ? "此设备不支持" : (screenShareOn() ? "开" : "关");
   if (!screenTimeSupported()) return;
@@ -3348,10 +3483,10 @@ async function initScreenTime() {
   const send = async () => {
     try {
       const info = await ST.getTodayMs();
-      if (screenShareOn()) ws_send({type: "screen_time_update", today_ms: info.todayMs, is_on: info.isScreenOn});
+      if (screenShareOn()) { ws_send({type: "screen_time_update", today_ms: info.todayMs, is_on: info.isScreenOn}); checkScreenMilestone(info.todayMs); }
     } catch (e) { /* 读不到就算了 */ }
   };
-  ST.addListener("screenStateChanged", data => { if (screenShareOn()) ws_send({type: "screen_time_update", today_ms: data.todayMs, is_on: data.isScreenOn}); });
+  ST.addListener("screenStateChanged", data => { if (screenShareOn()) { ws_send({type: "screen_time_update", today_ms: data.todayMs, is_on: data.isScreenOn}); checkScreenMilestone(data.todayMs); } });
   await send();
   clearInterval(screen_timer); screen_timer = setInterval(send, 60000);
 }
