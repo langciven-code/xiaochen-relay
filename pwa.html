@@ -166,7 +166,8 @@ input, select { font-family: inherit; }
   box-shadow: 0 6px 18px rgba(255,106,176,0.4);
 }
 .music-mini .mm-title { color: #fff; font-size: 13px; font-weight: 600; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.music-mini .mm-ctrl button { width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,0.9); color: #ff6ab0; font-size: 15px; }
+.music-mini .mm-ctrl button { width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,0.9); color: #ff6ab0; display: flex; align-items: center; justify-content: center; }
+.music-item .mi-play { color: #ff6ab0; display: flex; align-items: center; }
 
 /* ===== 一起听:全屏播放页 ===== */
 .music-player {
@@ -612,15 +613,15 @@ button.qa-opt:active { background: #ffe0ec; }
     </div>
     <div class="mp-lyrics" id="mp-lyrics"></div>
     <div class="mp-ctrl">
-      <button class="mp-btn mp-btn-sm" onclick="ltPlayAdjacent(-1)">⏮</button>
-      <button class="mp-btn mp-btn-lg" id="mp-btn-toggle" onclick="ltTogglePause()">⏸</button>
-      <button class="mp-btn mp-btn-sm" onclick="ltPlayAdjacent(1)">⏭</button>
+      <button class="mp-btn mp-btn-sm" id="mp-btn-prev" onclick="ltPlayAdjacent(-1)"></button>
+      <button class="mp-btn mp-btn-lg" id="mp-btn-toggle" onclick="ltTogglePause()"></button>
+      <button class="mp-btn mp-btn-sm" id="mp-btn-next" onclick="ltPlayAdjacent(1)"></button>
     </div>
   </div>
   <div id="music-mini" class="music-mini" style="display:none;" onclick="ltExpandPlayer()">
     <span class="mm-title" id="mm-title">没在放歌</span>
     <span class="mm-ctrl">
-      <button onclick="event.stopPropagation();ltTogglePause()" id="mm-btn-toggle">⏸</button>
+      <button onclick="event.stopPropagation();ltTogglePause()" id="mm-btn-toggle"></button>
     </span>
   </div>
 
@@ -2401,6 +2402,25 @@ function saveNetdiskKey() {
 
 function ltAuthHeaders() { return { "X-API-Key": getNetdiskKey() }; }
 
+// 纯色 SVG 图标,不用 emoji(不同系统渲染不一致、风格也不统一)
+const LT_ICON = {
+  play:  '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" width="26" height="26"><rect x="6" y="5" width="4.5" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2" fill="currentColor"/></svg>',
+  prev:  '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="5" width="2.6" height="14" rx="1" fill="currentColor"/><path d="M19 6L8.5 12 19 18z" fill="currentColor"/></svg>',
+  next:  '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="16.4" y="5" width="2.6" height="14" rx="1" fill="currentColor"/><path d="M5 6l10.5 6L5 18z" fill="currentColor"/></svg>',
+  wave:  '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="4" y="9" width="3" height="6" rx="1" fill="currentColor"/><rect x="10.5" y="4" width="3" height="16" rx="1" fill="currentColor"/><rect x="17" y="9" width="3" height="6" rx="1" fill="currentColor"/></svg>',
+};
+function ltSetToggleIcon(playing) {
+  const html = playing ? LT_ICON.pause : LT_ICON.play;
+  const mp = $("#mp-btn-toggle"); if (mp) mp.innerHTML = html;
+  const mm = $("#mm-btn-toggle"); if (mm) mm.innerHTML = html;
+}
+(function ltInitIcons() {
+  const p = $("#mp-btn-prev"); if (p) p.innerHTML = LT_ICON.prev;
+  const n = $("#mp-btn-next"); if (n) n.innerHTML = LT_ICON.next;
+  ltSetToggleIcon(false);
+})();
+
 function ltTrackName(filename) { return (filename || "").replace(/\.[^.]+$/, ""); }
 function ltFmtTime(sec) {
   sec = Math.max(0, Math.floor(sec || 0));
@@ -2433,7 +2453,7 @@ function ltRenderTrackList() {
   const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   listEl.innerHTML = lt_tracks.map((t, i) => {
     const playing = t.filename === lt_current_track;
-    return `<div class="music-item${playing ? " playing" : ""}" onclick="ltPlayTrackByIndex(${i})"><span class="mi-name">${esc(ltTrackName(t.filename))}</span><span class="mi-play">${playing && !lt_audio.paused ? "♫" : "▶"}</span></div>`;
+    return `<div class="music-item${playing ? " playing" : ""}" onclick="ltPlayTrackByIndex(${i})"><span class="mi-name">${esc(ltTrackName(t.filename))}</span><span class="mi-play">${playing && !lt_audio.paused ? LT_ICON.wave : LT_ICON.play}</span></div>`;
   }).join("");
 }
 
@@ -2517,8 +2537,7 @@ async function ltPlayTrack(filename, positionMs, fromRemote) {
     const name = ltTrackName(filename);
     $("#mp-title").textContent = name;
     $("#mm-title").textContent = name;
-    $("#mp-btn-toggle").textContent = "⏸";
-    $("#mm-btn-toggle").textContent = "⏸";
+    ltSetToggleIcon(true);
     ltShowPlayer();
     ltRenderTrackList();
     if (!fromRemote) {
@@ -2550,11 +2569,11 @@ function ltTogglePause() {
   if (!lt_current_track) return;
   if (!lt_audio.paused) {
     lt_audio.pause();
-    $("#mp-btn-toggle").textContent = "▶"; $("#mm-btn-toggle").textContent = "▶";
+    ltSetToggleIcon(false);
     sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "pause", position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
   } else {
     lt_audio.play();
-    $("#mp-btn-toggle").textContent = "⏸"; $("#mm-btn-toggle").textContent = "⏸";
+    ltSetToggleIcon(true);
     sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "resume", position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
   }
   ltRenderTrackList();
@@ -2597,12 +2616,12 @@ function onLtCmd(msg) {
     ltPlayTrack(msg.track, msg.position_ms || 0, true);
   } else if (action === "pause") {
     lt_audio.pause();
-    $("#mp-btn-toggle").textContent = "▶"; $("#mm-btn-toggle").textContent = "▶";
+    ltSetToggleIcon(false);
     ltRenderTrackList();
   } else if (action === "resume") {
     if (msg.position_ms != null) lt_audio.currentTime = msg.position_ms / 1000;
     lt_audio.play();
-    $("#mp-btn-toggle").textContent = "⏸"; $("#mm-btn-toggle").textContent = "⏸";
+    ltSetToggleIcon(true);
     ltRenderTrackList();
   } else if (action === "seek") {
     lt_audio.currentTime = (msg.position_ms || 0) / 1000;
