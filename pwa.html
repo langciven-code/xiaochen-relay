@@ -662,7 +662,7 @@ button.qa-opt:active { background: #ffe0ec; }
       </span>
       <button class="mp-stop" onclick="ltStop()">结束</button>
     </div>
-    <div class="mp-art">🎧</div>
+    <div class="mp-art"><img src="/static/decor_pet.png" style="width:72%; height:72%; object-fit:contain; image-rendering:pixelated;"></div>
     <div class="mp-title" id="mp-title">没在放歌</div>
     <div class="mp-progress">
       <span class="mp-time" id="mp-time-cur">0:00</span>
@@ -2850,7 +2850,7 @@ function ltHighlightLyric(idx) {
   if (!box) return;
   box.querySelectorAll(".ly-line.active").forEach(el => el.classList.remove("active"));
   const el = box.querySelector('.ly-line[data-i="' + idx + '"]');
-  if (el) { el.classList.add("active"); el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+  if (el) { el.classList.add("active"); el.scrollIntoView({ block: "center", behavior: "auto" }); }
 }
 
 async function ltPlayTrack(filename, positionMs, fromRemote) {
@@ -3018,7 +3018,7 @@ setInterval(() => {
   }
 }, 5000);
 
-// 每80ms:歌词按进度高亮滚动 + 进度条/时间更新(拖动时不被覆盖) + 累计一起听/独听时长
+// 每50ms:歌词按进度高亮滚动(瞬时跳转,不用smooth动画,保证绝对同步) + 进度条/时间更新(拖动时不被覆盖) + 累计一起听/独听时长
 setInterval(() => {
   if (!lt_current_track) { lt_tick_last = 0; return; }
   ltUpdateTopStatus();
@@ -3046,7 +3046,7 @@ setInterval(() => {
     lt_lyric_idx = idx;
     ltHighlightLyric(idx);
   }
-}, 80);
+}, 50);
 
 // ===== 关于 =====
 const PWA_VERSION = "2.0.1";
