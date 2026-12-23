@@ -610,12 +610,12 @@ button.qa-opt:active { background: #ffe0ec; }
 
   <!-- 底部五栏导航:小窝 · 玩乐 · [主页] · 回忆 · 我的 -->
   <div id="tabbar">
-    <div class="tabitem" data-tab="decor" onclick="switchTab('decor')"><img src="/static/icons/door.png"></div>
-    <div class="tabitem" data-tab="play" onclick="switchTab('play')"><img src="/static/icons/cards.png"></div>
+    <div class="tabitem" data-tab="decor" onclick="switchTab('decor')"><img src="/static/icon_door.png"></div>
+    <div class="tabitem" data-tab="play" onclick="switchTab('play')"><img src="/static/icon_cards.png"></div>
     <div class="tabspace"></div>
-    <div class="tabitem" data-tab="memory" onclick="switchTab('memory')"><img src="/static/icons/calendar.png"></div>
-    <div class="tabitem" data-tab="settings" onclick="switchTab('settings')"><img src="/static/icons/gear.png"></div>
-    <div class="tabfab active" id="tabfab-home" onclick="switchTab('home')"><img src="/static/icons/heart_white.png"></div>
+    <div class="tabitem" data-tab="memory" onclick="switchTab('memory')"><img src="/static/icon_calendar.png"></div>
+    <div class="tabitem" data-tab="settings" onclick="switchTab('settings')"><img src="/static/icon_gear.png"></div>
+    <div class="tabfab active" id="tabfab-home" onclick="switchTab('home')"><img src="/static/icon_heart_white.png"></div>
   </div>
 
   <!-- 九宫格入口 -->
@@ -658,17 +658,17 @@ button.qa-opt:active { background: #ffe0ec; }
     <div class="view-head"><span class="vtitle">🎲 玩乐</span></div>
     <div class="play-body">
       <div class="play-banner" onclick="showView('functions')">
-        <img src="/static/icons/heart.png">
+        <img src="/static/icon_heart.png">
         <div><div class="tt">撩TA</div><div class="sub">想你 · 抱抱 · 亲亲 · 道歉...</div></div>
       </div>
       <div class="play-row">
         <div class="play-tile play-tile-big" onclick="showView('music')">
-          <img src="/static/icons/headphones.png">
+          <img src="/static/icon_headphones.png">
           <div class="tt">一起听</div><div class="sub">两人同步听歌,还能看歌词</div>
         </div>
         <div class="play-col">
-          <div class="play-tile" onclick="showView('games')"><img src="/static/icons/cards.png"><div class="tt">玩一把</div></div>
-          <div class="play-tile" onclick="showView('shopping')"><img src="/static/icons/cart.png"><div class="tt">购物清单</div></div>
+          <div class="play-tile" onclick="showView('games')"><img src="/static/icon_cards.png"><div class="tt">玩一把</div></div>
+          <div class="play-tile" onclick="showView('shopping')"><img src="/static/icon_cart.png"><div class="tt">购物清单</div></div>
         </div>
       </div>
     </div>
@@ -776,8 +776,8 @@ button.qa-opt:active { background: #ffe0ec; }
         <div class="mem-ttl" id="mood-cal-ttl">心情日历</div>
         <div class="mood-cal" id="mood-cal"></div>
       </div>
-      <div class="mem-tile" onclick="showView('diary')"><img src="/static/icons/diary.png"><div class="tt">日记</div></div>
-      <div class="mem-tile" onclick="showView('anniversary')"><img src="/static/icons/calendar.png"><div class="tt">纪念日</div></div>
+      <div class="mem-tile" onclick="showView('diary')"><img src="/static/icon_diary.png"><div class="tt">日记</div></div>
+      <div class="mem-tile" onclick="showView('anniversary')"><img src="/static/icon_calendar.png"><div class="tt">纪念日</div></div>
       <div class="mem-card">
         <div class="mem-ttl">导出</div>
         <div class="mem-export-row"><button onclick="exportChatHistory()">聊天记录</button><button onclick="exportDiaryHistory()">日记</button><button onclick="exportAllImages()">图片</button></div>
@@ -1221,7 +1221,7 @@ function showView(name) {
     const fab = $("#tabfab-home");
     const onHome = name === "home";
     fab.classList.toggle("active", onHome);
-    fab.querySelector("img").src = onHome ? "/static/icons/heart_white.png" : "/static/icons/heart.png";
+    fab.querySelector("img").src = onHome ? "/static/icon_heart_white.png" : "/static/icon_heart.png";
   } else {
     $("#tabbar").classList.remove("show");
   }
