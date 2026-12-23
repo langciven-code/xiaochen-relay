@@ -171,6 +171,11 @@ def _regeo_blocking(lat, lng):
     if data.get("status") != "1":
         raise RuntimeError(data.get("info", "regeo failed"))
     comp = data["regeocode"]["addressComponent"]
+    country = comp.get("country") or ""
+    if country and country != "中国":
+        # 国外地址:高德的地址分量是英文词,直接拼接会糊成一团(比如
+        # "New YorkManhattanLower Manhattan"),用人家自己拼好的 formatted_address 更靠谱
+        return data["regeocode"].get("formatted_address", "")
     city = comp.get("city") or comp.get("province") or ""
     district = comp.get("district") or ""
     township = comp.get("township") or ""
