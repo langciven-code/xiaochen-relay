@@ -780,7 +780,7 @@ button.qa-opt:active { background: #ffe0ec; }
     <div class="view-head">
       <button class="back-btn" onclick="showView('pet')">‹</button>
       <span class="vtitle" id="decor-room-title">🏠 装饰小窝</span>
-      <span class="head-add" id="decor-coin-badge">🪙 0</span>
+      <span class="head-add" id="decor-coin-badge"><img src="/static/coin_icon.png" style="width:14px; height:14px; vertical-align:-2px; image-rendering:pixelated;"> 0</span>
     </div>
     <div class="view-body" style="padding:0; position:relative; display:flex; flex-direction:column; overflow:hidden;">
       <div style="flex:1; min-height:0; display:flex; align-items:center; justify-content:center; background:#f3e4e9;">
@@ -3480,7 +3480,8 @@ function petBounce() { const d = $("#pet-dog"); d.classList.remove("bounce"); vo
 function onPetState(msg) {
   const oldLv = pet ? petLevel(pet.exp) : null;
   pet = {exp: msg.exp, fullness: msg.fullness, at: Date.now(), fed_total: msg.fed_total, last_by: msg.last_by, decor: msg.decor || [],
-         coins: msg.coins || 0, checkin_streak: msg.checkin_streak || 0, task_claimed: msg.task_claimed || []};
+         coins: msg.coins || 0, checkin_streak: msg.checkin_streak || 0, task_claimed: msg.task_claimed || [],
+         task_available: msg.task_available || []};
   if (msg.reject === "full") { sfx("no"); toast("小宸吃撑啦,等它消化消化 🐕"); }
   if (msg.reject === "decor_not_enough_coins") toast("金币不够,再攒攒吧~");
   if (msg.reject === "decor_invalid") toast("这个已经买过或者不存在");
@@ -3504,6 +3505,7 @@ function onPetState(msg) {
   if ($("#decor-panel-title") && $("#decor-panel-title").textContent === "每日任务" && $("#decor-panel-overlay").classList.contains("open")) renderDecorTasksPanel();
 }
 const DECOR_LAYOUT = {"scale": 3, "W": 380, "H": 560, "floor_y": 336, "rooms": {"living": {"window_rect": [30, 124, 114, 212], "door_rect": null, "pet_rect": [134, 406, 198, 470], "items": {"sofa": {"cost": 40, "w": 138, "h": 72}, "armchair": {"cost": 35, "w": 72, "h": 84}, "coffee_table": {"cost": 25, "w": 96, "h": 45}, "tv_stand": {"cost": 45, "w": 114, "h": 51}, "floor_lamp": {"cost": 30, "w": 42, "h": 108}, "hanging_plant": {"cost": 20, "w": 48, "h": 84}, "wall_clock": {"cost": 20, "w": 48, "h": 48}, "framed_landscape": {"cost": 25, "w": 78, "h": 54}, "floor_mat": {"cost": 20, "w": 84, "h": 33}}}, "bedroom": {"window_rect": [30, 124, 118, 212], "door_rect": null, "pet_rect": [138, 406, 202, 470], "items": {"bed": {"cost": 50, "w": 78, "h": 108}, "wardrobe": {"cost": 45, "w": 84, "h": 129}, "desk": {"cost": 35, "w": 90, "h": 66}, "nightstand": {"cost": 20, "w": 48, "h": 57}, "dresser": {"cost": 35, "w": 78, "h": 66}, "table_lamp": {"cost": 25, "w": 33, "h": 42}, "potted_plant": {"cost": 20, "w": 42, "h": 60}, "wall_clock": {"cost": 20, "w": 42, "h": 42}, "framed_picture": {"cost": 25, "w": 54, "h": 42}, "rug": {"cost": 20, "w": 96, "h": 48}}}, "bathroom": {"window_rect": [30, 124, 114, 212], "door_rect": null, "pet_rect": [134, 406, 198, 470], "items": {"bathtub": {"cost": 45, "w": 114, "h": 66}, "toilet": {"cost": 30, "w": 48, "h": 78}, "pedestal_sink": {"cost": 30, "w": 48, "h": 69}, "bathroom_mirror": {"cost": 20, "w": 54, "h": 66}, "bathroom_shelf": {"cost": 20, "w": 72, "h": 48}, "bathroom_plant": {"cost": 18, "w": 39, "h": 57}, "bath_mat": {"cost": 15, "w": 60, "h": 30}, "bathroom_art": {"cost": 20, "w": 42, "h": 51}}}, "kitchen": {"window_rect": [190, 124, 274, 212], "door_rect": null, "pet_rect": [294, 406, 358, 470], "items": {"fridge": {"cost": 45, "w": 48, "h": 144}, "stove": {"cost": 40, "w": 48, "h": 96}, "counter_sink": {"cost": 35, "w": 96, "h": 96}, "dining_table": {"cost": 35, "w": 90, "h": 66}, "dining_chair": {"cost": 20, "w": 42, "h": 66}, "wall_cabinet": {"cost": 25, "w": 48, "h": 48}, "pendant_lamp": {"cost": 22, "w": 39, "h": 51}, "wall_clock": {"cost": 20, "w": 39, "h": 39}}}, "laundry": {"window_rect": [30, 124, 114, 212], "door_rect": null, "pet_rect": [134, 406, 198, 470], "items": {"washer": {"cost": 40, "w": 60, "h": 72}, "stacked_washer_dryer": {"cost": 45, "w": 60, "h": 126}, "ironing_board": {"cost": 25, "w": 108, "h": 66}, "laundry_cabinet": {"cost": 30, "w": 102, "h": 78}, "clothes_rail": {"cost": 22, "w": 102, "h": 90}, "wire_shelf": {"cost": 18, "w": 78, "h": 126}, "cat_litter_box": {"cost": 20, "w": 66, "h": 48}, "spider_plant": {"cost": 18, "w": 54, "h": 54}}}, "entryway": {"window_rect": null, "door_rect": [246, 207, 312, 336], "pet_rect": [40, 406, 104, 470], "items": {"shoe_cabinet": {"cost": 35, "w": 84, "h": 84}, "entry_bench": {"cost": 30, "w": 96, "h": 57}, "coat_hooks": {"cost": 18, "w": 90, "h": 78}, "entry_mirror": {"cost": 22, "w": 54, "h": 78}, "umbrella_stand": {"cost": 18, "w": 42, "h": 81}, "hall_table_lamp": {"cost": 25, "w": 42, "h": 60}, "grandfather_clock": {"cost": 40, "w": 48, "h": 144}, "key_bowl": {"cost": 12, "w": 48, "h": 30}}}}};
+const COIN_ICON = '<img src="/static/coin_icon.png" style="width:14px; height:14px; vertical-align:-2px; image-rendering:pixelated;">';
 const COIN_TASKS = {
   checkin: {name: "每日签到", coins: 10},
   streak3: {name: "连续签到 3 天", coins: 15},
@@ -3533,16 +3535,45 @@ function claimTask(key) {
   }
   ws_send({type: "pet_claim_task", task: key, ...extra});
 }
+function decorTaskLooksAvailableLocally(k) {
+  // milestone/far_trip 服务器算不出来,客户端用自己手上的数据先估一下,方便排序;真正能不能领还是服务器说了算
+  if (k === "milestone") {
+    const days = typeof loveDaysCount === "function" ? loveDaysCount() : 0;
+    return !!(typeof milestoneFor === "function" && milestoneFor(days));
+  }
+  if (k === "far_trip") {
+    if (typeof my_location === "undefined" || typeof peer_location === "undefined" || !my_location || !peer_location) return false;
+    return haversine(my_location.lat, my_location.lng, peer_location.lat, peer_location.lng) >= 20;
+  }
+  return false;
+}
 function renderDecorTasksPanel() {
   const claimed = (pet && pet.task_claimed) || [];
+  const available = (pet && pet.task_available) || [];
+  const keys = Object.keys(COIN_TASKS).slice().sort((a, b) => {
+    const bucket = k => {
+      const done = claimed.includes(k) && k !== "streak7";
+      if (done) return 2;
+      if (available.includes(k) || decorTaskLooksAvailableLocally(k)) return 0;
+      return 1;
+    };
+    return bucket(a) - bucket(b);
+  });
   $("#decor-panel-body").innerHTML =
-    `<div style="text-align:center; margin-bottom:10px; color:#8b2a4a; font-size:14px;">🪙 当前金币:${(pet && pet.coins) || 0}${pet && pet.checkin_streak ? "  ·  连续签到 " + pet.checkin_streak + " 天" : ""}</div>` +
-    Object.keys(COIN_TASKS).map(k => {
+    `<div style="text-align:center; margin-bottom:10px; color:#8b2a4a; font-size:14px;">${COIN_ICON} 当前金币:${(pet && pet.coins) || 0}${pet && pet.checkin_streak ? "  ·  连续签到 " + pet.checkin_streak + " 天" : ""}</div>` +
+    keys.map(k => {
       const t = COIN_TASKS[k];
       const done = claimed.includes(k) && k !== "streak7";
+      const claimable = !done && (available.includes(k) || decorTaskLooksAvailableLocally(k));
+      const tag = done ? `<span style="font-size:11px; color:#aaa; background:#f3f3f3; border-radius:6px; padding:2px 6px;">已领取</span>`
+        : claimable ? `<span style="font-size:11px; color:#2e9e5b; background:#e9f8ef; border-radius:6px; padding:2px 6px;">可领取</span>`
+        : `<span style="font-size:11px; color:#c56986; background:#fff0f6; border-radius:6px; padding:2px 6px;">未达成</span>`;
       return `<div style="display:flex; align-items:center; gap:10px; padding:12px; background:#fff; border-radius:10px; margin-bottom:8px;">
-        <span style="flex:1; color:#8b2a4a;">${t.name}</span>
-        <span style="color:#bbb; font-size:13px;">🪙${t.coins}</span>
+        <div style="flex:1;">
+          <div style="color:#8b2a4a;">${t.name}</div>
+          <div style="margin-top:4px;">${tag}</div>
+        </div>
+        <span style="color:#bbb; font-size:13px;">${COIN_ICON}${t.coins}</span>
         <button onclick="claimTask('${k}')" ${done ? "disabled" : ""} style="padding:6px 14px; border-radius:8px; border:none; background:${done ? "#eee" : "#ff6ab0"}; color:${done ? "#999" : "#fff"}; font-weight:600;">${done ? "已领取" : "领取"}</button>
       </div>`;
     }).join("");
@@ -3702,7 +3733,7 @@ function renderDecorFeedPanel() {
 function renderDecorShopPanel() {
   renderDecorShop("#decor-panel-body");
   $("#decor-panel-body").insertAdjacentHTML("afterbegin",
-    `<div style="text-align:center; margin-bottom:10px; color:#8b2a4a; font-size:14px;">🪙 当前金币:${(pet && pet.coins) || 0}</div>`);
+    `<div style="text-align:center; margin-bottom:10px; color:#8b2a4a; font-size:14px;">${COIN_ICON} 当前金币:${(pet && pet.coins) || 0}</div>`);
 }
 function renderDecorBagPanel() {
   const owned = ((pet && pet.decor) || []).filter(d => d.room === current_decor_room);
@@ -3843,14 +3874,14 @@ function renderDecorShop(targetSel) {
     return `<div style="display:flex; align-items:center; gap:10px; padding:12px; background:#fff; border-radius:10px; margin-bottom:8px;">
       <img src="/static/decor_${current_decor_room}_${k}.png" style="width:28px; height:28px; object-fit:contain; image-rendering:pixelated;">
       <span style="flex:1;">${name}</span>
-      <span style="color:#bbb; font-size:13px;">🪙${meta.cost}</span>
+      <span style="color:#bbb; font-size:13px;">${COIN_ICON}${meta.cost}</span>
       <button onclick="buyDecor('${k}')" ${has ? "disabled" : ""} style="padding:6px 14px; border-radius:8px; border:none; background:${has ? "#eee" : "#ff6ab0"}; color:${has ? "#999" : "#fff"}; font-weight:600;">${has ? "已拥有" : "购买"}</button>
     </div>`;
   }).join("");
 }
 function renderDecorView() {
   renderDecorScene();
-  if ($("#decor-coin-badge")) $("#decor-coin-badge").textContent = "🪙 " + ((pet && pet.coins) || 0);
+  if ($("#decor-coin-badge")) $("#decor-coin-badge").innerHTML = COIN_ICON + " " + ((pet && pet.coins) || 0);
   if ($("#decor-panel-overlay").classList.contains("open")) {
     if ($("#decor-panel-title").textContent === "购物") renderDecorShopPanel();
     else if ($("#decor-panel-title").textContent === "装修 · 已有家具") renderDecorBagPanel();

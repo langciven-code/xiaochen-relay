@@ -695,7 +695,36 @@ def pet_load(room, now):
     if p["lt_day"] != today:
         p["lt_day"] = today
         p["lt_heartbeat_count"] = 0
+    p["task_available"] = compute_task_available(room, p, today)
     return p
+
+
+def compute_task_available(room, p, today):
+    """算出哪些任务现在就能领(还没领过 + 条件已经达成),给任务列表排序用。
+    milestone/far_trip 这两个要靠客户端自己的数据判断,这里不算,客户端会自己补上。"""
+    claimed = set(p.get("task_claimed", []))
+    available = []
+    if "checkin" not in claimed:
+        available.append("checkin")
+    if "streak3" not in claimed and p.get("checkin_day") == today and p.get("checkin_streak", 0) >= 3:
+        available.append("streak3")
+    if "streak7" not in claimed:
+        streak = p.get("checkin_streak", 0)
+        if p.get("checkin_day") == today and streak >= 7 and streak % 7 == 0:
+            available.append("streak7")
+    if "listen_together" not in claimed and p.get("lt_day") == today and p.get("lt_heartbeat_count", 0) * 5 >= LISTEN_TOGETHER_SECS_GOAL:
+        available.append("listen_together")
+    if "play_game" not in claimed:
+        recs = fetch_game_records(room, limit=50)
+        if any(time.strftime("%Y-%m-%d", time.localtime(r["ended"])) == today for r in recs):
+            available.append("play_game")
+    if "steps_goal" not in claimed and any(sp.get("steps", 0) >= STEPS_GOAL for sp in LAST_STEPS.get(room, {}).values()):
+        available.append("steps_goal")
+    if "diary_today" not in claimed:
+        hist = fetch_history(room, limit=50)
+        if any(h["type"] == "diary_entry" and time.strftime("%Y-%m-%d", time.localtime(h["ts"])) == today for h in hist):
+            available.append("diary_today")
+    return available
 
 
 def _normalize_decor(d):
@@ -734,7 +763,8 @@ def pet_msg(p, **extra):
     return {"type": "pet_state", "exp": int(p["exp"]), "fullness": round(p["fullness"], 1),
             "fed_total": p["fed_total"], "last_by": p["last_by"], "decor": p.get("decor", []),
             "coins": int(p.get("coins", 0)), "checkin_streak": p.get("checkin_streak", 0),
-            "task_claimed": p.get("task_claimed", []), "ts": time.time(), **extra}
+            "task_claimed": p.get("task_claimed", []), "task_available": p.get("task_available", []),
+            "ts": time.time(), **extra}
 
 
 async def handle_pet(room, sender, msg, ws):
@@ -855,6 +885,7 @@ async def handle_pet(room, sender, msg, ws):
         p["coins"] = p.get("coins", 0) + info["coins"]
         claimed.add(task)
         p["task_claimed"] = list(claimed)
+        p["task_available"] = compute_task_available(room, p, today)
         pet_save(room, p)
         log.info(f"[{room}] {sender} 领取任务 {task} +{info['coins']}金币")
         await broadcast(room, pet_msg(p, event={"by": sender, "claimed_task": task, "coins": info["coins"]}))
