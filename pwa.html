@@ -2625,6 +2625,32 @@ function saveNetdiskKey() {
 }
 
 function ltAuthHeaders() { return { "X-API-Key": getNetdiskKey() }; }
+// app里网盘域名和relay域名不同源,WKWebView的fetch会被当成跨域请求拦截(报"Load failed"),
+// 所以在app里强制走Capacitor原生Http插件(不受网页跨域限制),网页版仍用普通fetch
+async function ltFetch(url, headers, wantBlob) {
+  if (isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp) {
+    const CH = window.Capacitor.Plugins.CapacitorHttp;
+    const r = await CH.request({ url, method: "GET", headers, responseType: wantBlob ? "blob" : "json" });
+    const ok = r.status >= 200 && r.status < 300;
+    return {
+      ok, status: r.status,
+      json: async () => (typeof r.data === "string" ? JSON.parse(r.data) : r.data),
+      blob: async () => {
+        const byteChars = atob(r.data);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+        return new Blob([new Uint8Array(byteNumbers)]);
+      },
+      text: async () => {
+        const byteChars = atob(r.data);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+        return new TextDecoder().decode(new Uint8Array(byteNumbers));
+      },
+    };
+  }
+  return fetch(url, { headers });
+}
 
 // 纯色 SVG 图标,不用 emoji(不同系统渲染不一致、风格也不统一)
 const LT_ICON = {
@@ -2723,7 +2749,7 @@ async function ltFetchTracks() {
   }
   listEl.innerHTML = '<div class="music-empty">加载中...</div>';
   try {
-    const res = await fetch(NETDISK_BASE_URL + "/api/files?folder=music", { headers: ltAuthHeaders() });
+    const res = await ltFetch(NETDISK_BASE_URL + "/api/files?folder=music", ltAuthHeaders());
     if (!res.ok) {
       let detail = "";
       try { detail = (await res.json()).detail || ""; } catch (e2) {}
@@ -2749,11 +2775,11 @@ function ltRenderTrackList() {
 }
 
 async function ltFetchAudioUrl(filename) {
-  const res = await fetch(NETDISK_BASE_URL + "/api/files?folder=music", { headers: ltAuthHeaders() });
+  const res = await ltFetch(NETDISK_BASE_URL + "/api/files?folder=music", ltAuthHeaders());
   const files = await res.json();
   const hit = files.find(f => f.filename === filename);
   if (!hit) throw new Error("not found");
-  const blobRes = await fetch(NETDISK_BASE_URL + "/api/download/" + hit.id, { headers: ltAuthHeaders() });
+  const blobRes = await ltFetch(NETDISK_BASE_URL + "/api/download/" + hit.id, ltAuthHeaders(), true);
   if (!blobRes.ok) throw new Error("download fail");
   const blob = await blobRes.blob();
   return URL.createObjectURL(blob);
@@ -2762,11 +2788,11 @@ async function ltFetchAudioUrl(filename) {
 async function ltFetchLyrics(filename) {
   try {
     const lrcName = filename.replace(/\.[^.]+$/, "") + ".lrc";
-    const res = await fetch(NETDISK_BASE_URL + "/api/files?folder=music", { headers: ltAuthHeaders() });
+    const res = await ltFetch(NETDISK_BASE_URL + "/api/files?folder=music", ltAuthHeaders());
     const files = await res.json();
     const hit = files.find(f => f.filename === lrcName);
     if (!hit) return [];
-    const r = await fetch(NETDISK_BASE_URL + "/api/download/" + hit.id, { headers: ltAuthHeaders() });
+    const r = await ltFetch(NETDISK_BASE_URL + "/api/download/" + hit.id, ltAuthHeaders(), true);
     if (!r.ok) return [];
     const text = await r.text();
     const lines = [];
