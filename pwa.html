@@ -2498,7 +2498,7 @@ function openSettingsView() {
   $("#s-loc").textContent = location_sharing ? "开" : "关";
   $("#s-notif").textContent = isNotifEnabled() ? "开" : "关";
   $("#s-sfx").textContent = sfxOn() ? "开" : "关";
-  $("#s-bat").textContent = !navigator.getBattery ? "此设备不支持" : (batShareOn() ? "开" : "关");
+  $("#s-bat").textContent = !batterySupported() ? "此设备不支持" : (batShareOn() ? "开" : "关");
   $("#in-netdisk-key").value = getNetdiskKey();
   applyAvatars();
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
@@ -3132,8 +3132,24 @@ let my_bat = null;        // {level, charging}
 let peer_bat = null;      // {level, charging, ts}
 let bat_obj = null, bat_timer = null;
 function batShareOn() { return localStorage.getItem("xiaochen_bat_share") !== "0"; }
+function batterySupported() {
+  return !!navigator.getBattery || (isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.Device);
+}
 async function initBattery() {
   renderBat();
+  if (isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.Device) {
+    const Dev = window.Capacitor.Plugins.Device;
+    const upd = async () => {
+      try {
+        const info = await Dev.getBatteryInfo();
+        my_bat = {level: Math.round((info.batteryLevel || 0) * 100), charging: !!info.isCharging};
+        renderBat(); sendBattery(); renderPet();
+      } catch (e) { /* 读不到电量就算了,不影响其它功能 */ }
+    };
+    await upd();
+    clearInterval(bat_timer); bat_timer = setInterval(upd, 60000);
+    return;
+  }
   if (!navigator.getBattery) return;
   try { bat_obj = await navigator.getBattery(); } catch (e) { return; }
   const upd = () => {
@@ -3174,7 +3190,7 @@ function onBatLineTap() {
   toast(peer_bat ? cfg.peer_name + " 的电量是 TA 手机上报的,TA 开着小宸才会更新" : cfg.peer_name + " 的电量还没上报(TA 可能用的 iOS、没开共享,或者没打开小宸)");
 }
 function toggleBatShare() {
-  if (!navigator.getBattery) { toast("这台设备读不到电量,没法共享给 TA"); return; }
+  if (!batterySupported()) { toast("这台设备读不到电量,没法共享给 TA"); return; }
   const next = !batShareOn();
   localStorage.setItem("xiaochen_bat_share", next ? "1" : "0");
   $("#s-bat").textContent = next ? "开" : "关";
