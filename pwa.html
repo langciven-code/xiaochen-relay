@@ -773,9 +773,11 @@ button.qa-opt:active { background: #ffe0ec; }
       <button class="back-btn" onclick="showView('pet')">‹</button>
       <span class="vtitle" id="decor-room-title">🏠 装饰小窝</span>
     </div>
-    <div class="view-body" style="padding:0; position:relative; overflow:hidden;">
-      <div id="decor-scene-wrap" style="position:relative; width:100%; aspect-ratio:380/560; background-repeat:no-repeat; background-size:100% 100%; background-position:center; overflow:hidden;">
-        <div id="decor-scene" style="position:absolute; inset:0; touch-action:none;"></div>
+    <div class="view-body" style="padding:0; position:relative; display:flex; flex-direction:column; overflow:hidden;">
+      <div style="flex:1; min-height:0; display:flex; align-items:center; justify-content:center; background:#f3e4e9;">
+        <div id="decor-scene-wrap" style="position:relative; height:100%; max-width:100%; aspect-ratio:380/560; background-repeat:no-repeat; background-size:100% 100%; background-position:center; overflow:hidden;">
+          <div id="decor-scene" style="position:absolute; inset:0; touch-action:none;"></div>
+        </div>
       </div>
       <button id="decor-drawer-tab" onclick="toggleDecorDrawer()">☰</button>
       <div id="decor-drawer">
