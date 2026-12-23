@@ -62,6 +62,8 @@ LAST_LOC = defaultdict(dict)
 LAST_BAT = defaultdict(dict)
 # room_id -> {client_id -> last screen_time_update msg}  对方上线时重发(双向亮屏时长分享,只有安卓有)
 LAST_SCREEN = defaultdict(dict)
+# room_id -> {client_id -> last status_text_update msg}  对方上线时重发("在干嘛"状态文字)
+LAST_STATUS = defaultdict(dict)
 
 # 小宸成长: 饱食度每小时掉 PET_DECAY_PER_H 点; 道具 (饱食 +x, 经验 +y)
 PET_DECAY_PER_H = 4.0
@@ -71,7 +73,7 @@ PET_PLAY_DAILY_CAP = 20      # 玩游戏每天最多给小宸加多少经验
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
-                   "post_opened", "battery_update", "screen_time_update", "game", "lt_cmd"}  # 这些不进消息历史
+                   "post_opened", "battery_update", "screen_time_update", "status_text_update", "game", "lt_cmd"}  # 这些不进消息历史
                    # lt_cmd: 一起听同步指令(play/pause/seek/heartbeat),心跳每5秒一条,
                    # 纯粹是播放进度的实时信号,没有留存价值,不进历史表省得数据库无限堆大
 
@@ -337,6 +339,41 @@ async def reverse_geocode(lat, lng):
     return addr
 
 
+WEATHER_CACHE = {}  # "lat,lng(四舍五入到2位小数,约1公里)" -> (过期时间, 天气dict),缓存半小时省着调用高德
+
+def _weather_blocking(lat, lng):
+    """先拿经纬度对应的城市adcode,再查那个城市的实时天气(在线程里跑)。"""
+    import urllib.request
+    geo_url = (f"https://restapi.amap.com/v3/geocode/regeo?key={AMAP_KEY}"
+               f"&location={lng:.6f},{lat:.6f}&extensions=base&output=json")
+    with urllib.request.urlopen(geo_url, timeout=6) as resp:
+        geo = json.loads(resp.read().decode("utf-8"))
+    if geo.get("status") != "1":
+        raise RuntimeError(geo.get("info", "regeo failed"))
+    adcode = geo["regeocode"]["addressComponent"].get("adcode") or ""
+    if not adcode or not adcode.isdigit():
+        raise RuntimeError("no adcode (大概率是国外坐标,高德天气只支持国内)")
+    w_url = f"https://restapi.amap.com/v3/weather/weatherInfo?city={adcode}&key={AMAP_KEY}&extensions=base"
+    with urllib.request.urlopen(w_url, timeout=6) as resp:
+        w = json.loads(resp.read().decode("utf-8"))
+    if w.get("status") != "1" or not w.get("lives"):
+        raise RuntimeError(w.get("info", "weather failed"))
+    live = w["lives"][0]
+    return {"city": live.get("city", ""), "weather": live.get("weather", ""),
+            "temperature": live.get("temperature", ""), "winddirection": live.get("winddirection", ""),
+            "windpower": live.get("windpower", ""), "humidity": live.get("humidity", "")}
+
+
+async def fetch_weather(lat, lng):
+    key = f"{lat:.2f},{lng:.2f}"
+    cached = WEATHER_CACHE.get(key)
+    if cached and time.time() < cached[0]:
+        return cached[1]
+    data = await asyncio.to_thread(_weather_blocking, lat, lng)
+    WEATHER_CACHE[key] = (time.time() + 1800, data)
+    return data
+
+
 def http_resp(status, body, ctype="text/plain; charset=utf-8"):
     return (status, [("Content-Type", ctype)], body.encode("utf-8") if isinstance(body, str) else body)
 
@@ -446,6 +483,17 @@ async def process_request(path, request_headers):
             return http_resp(http.HTTPStatus.OK, json.dumps({"address": addr}, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e:
             return http_resp(http.HTTPStatus.OK, json.dumps({"address": "", "error": str(e)}, ensure_ascii=False), "application/json; charset=utf-8")
+    if path.startswith("/weather"):
+        try:
+            u = urlparse(path); q = parse_qs(u.query)
+            secret = (q.get("secret") or [""])[0]
+            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if not AMAP_KEY: return http_resp(http.HTTPStatus.SERVICE_UNAVAILABLE, '{"error":"no amap key configured"}\n', "application/json; charset=utf-8")
+            lat = float((q.get("lat") or [""])[0]); lng = float((q.get("lng") or [""])[0])
+            data = await fetch_weather(lat, lng)
+            return http_resp(http.HTTPStatus.OK, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
+        except Exception as e:
+            return http_resp(http.HTTPStatus.OK, json.dumps({"error": str(e)}, ensure_ascii=False), "application/json; charset=utf-8")
     if path.startswith("/static/"):
         name = path[len("/static/"):]
         if "/" in name or ".." in name:
@@ -689,6 +737,11 @@ async def handler(ws, path=None):
             try: await ws.send(json.dumps(st, ensure_ascii=False))
             except: break
 
+    for cid, stx in list(LAST_STATUS[room].items()):
+        if cid != client_id:
+            try: await ws.send(json.dumps(stx, ensure_ascii=False))
+            except: break
+
     first_conn = (conn_count == 1)
     if first_conn:
         await broadcast(room, {"type":"peer_online","from":client_id,"ts":time.time()}, exclude_cid=client_id)
@@ -750,6 +803,12 @@ async def handler(ws, path=None):
                     continue
                 LAST_SCREEN[room][client_id] = msg
                 await broadcast(room, msg, exclude_cid=client_id)
+                continue
+            if t == "status_text_update":
+                text = (msg.get("text") or "").strip()[:60]
+                out = {"type": "status_text_update", "from": client_id, "ts": msg["ts"], "text": text}
+                LAST_STATUS[room][client_id] = out
+                await broadcast(room, out, exclude_cid=client_id)
                 continue
             if t == "shopping_add":
                 text = (msg.get("text") or "").strip()[:200]

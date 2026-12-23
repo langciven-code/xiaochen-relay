@@ -541,6 +541,8 @@ button.qa-opt:active { background: #ffe0ec; }
         <span class="location-pin" id="loc-pin" onclick="showView('location')">📍</span>
       </div>
       <div class="love-line">💕 在一起 <b id="love-days">0</b> 天</div>
+      <div class="bat-line" id="status-line" style="display:none;"><span id="status-peer-text"></span></div>
+      <div class="bat-line" id="weather-line" style="display:none;"><span id="weather-peer-text"></span></div>
       <div class="bat-line" id="bat-line" onclick="onBatLineTap()"><span id="bat-peer">🔋 TA --</span></div>
       <div class="bat-line" id="screen-line"><span id="screen-peer">📱 TA --</span></div>
     </div>
@@ -866,6 +868,7 @@ button.qa-opt:active { background: #ffe0ec; }
       <div class="set-row"><span class="label">位置共享</span><span class="val" id="s-loc">关</span></div>
       <div class="set-row"><span class="label">把我的电量共享给 TA</span><span class="val clickable" id="s-bat" onclick="toggleBatShare()">开</span></div>
       <div class="set-row"><span class="label">把我的亮屏时长共享给 TA(仅安卓)</span><span class="val clickable" id="s-screen" onclick="toggleScreenShare()">开</span></div>
+      <div class="set-row"><span class="label">我在干嘛(TA能看到)</span><input id="in-status-text" type="text" maxlength="60" placeholder="没写就不显示" style="flex:1; text-align:right; border:none; background:transparent; font-size:14px;" onchange="saveStatusText(this.value)"></div>
       <div class="set-row"><span class="label">音效</span><span class="val clickable" id="s-sfx" onclick="toggleSfx()">开</span></div>
       <div class="set-row"><span class="label">消息通知</span><span class="val clickable" id="s-notif" onclick="toggleNotifPref()">开</span></div>
       <div class="set-row" style="flex-direction:column;align-items:stretch;gap:6px;">
@@ -1081,6 +1084,7 @@ function enterMain() {
   initBattery();
   initScreenTime();
   setupPushNotifications();
+  setTimeout(() => { sendMyStatusText(); refreshPeerWeather(); }, 1500);
 }
 
 // ========== 推送通知(app在后台/关掉也能收到提醒,装了app壳子才有) ==========
@@ -2132,7 +2136,7 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id) {
       peer_location = {lat: msg.lat, lng: msg.lng, acc: msg.acc, ts: msg.ts};
       peer_sharing = true;
-      updateLocationBtnUI(); updateMapIfOpen();
+      updateLocationBtnUI(); updateMapIfOpen(); refreshPeerWeather();
     }
   } else if (t === "avatar_update") {
     if (msg.from === cfg.peer_id) {
@@ -2206,6 +2210,8 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id) onScreenTimeMsg(msg);
   } else if (t === "shopping_add" || t === "shopping_toggle" || t === "shopping_delete") {
     onShoppingMsg(t, msg);
+  } else if (t === "status_text_update") {
+    if (msg.from === cfg.peer_id) onStatusTextMsg(msg);
   } else if (t === "pet_state") {
     onPetState(msg);
   } else if (t === "game") {
@@ -2520,6 +2526,7 @@ function openSettingsView() {
   $("#s-notif").textContent = isNotifEnabled() ? "开" : "关";
   $("#s-sfx").textContent = sfxOn() ? "开" : "关";
   $("#s-bat").textContent = !batterySupported() ? "此设备不支持" : (batShareOn() ? "开" : "关");
+  $("#in-status-text").value = localStorage.getItem("xiaochen_status_text") || "";
   $("#in-netdisk-key").value = getNetdiskKey();
   applyAvatars();
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
@@ -3309,6 +3316,41 @@ function onShoppingMsg(t, msg) {
     shopping_cache = shopping_cache.filter(x => x.id !== msg.id);
   }
   if ($("#view-shopping").classList.contains("active")) renderShoppingList();
+}
+
+// ========== "在干嘛"状态文字 ==========
+function saveStatusText(text) {
+  text = (text || "").trim().slice(0, 60);
+  localStorage.setItem("xiaochen_status_text", text);
+  ws_send({type: "status_text_update", text});
+  toast(text ? "已更新,TA 能看到" : "已清空");
+}
+function sendMyStatusText() {
+  const text = localStorage.getItem("xiaochen_status_text") || "";
+  if (text) ws_send({type: "status_text_update", text});
+}
+function onStatusTextMsg(msg) {
+  const el = $("#status-line"), txt = $("#status-peer-text");
+  if (!el || !txt) return;
+  if (msg.text) { txt.textContent = "💬 " + cfg.peer_name + ": " + msg.text; el.style.display = "flex"; }
+  else { el.style.display = "none"; }
+}
+
+// ========== 天气互通(用对方上报的最后位置查天气,高德接口) ==========
+let peer_weather = null;
+async function refreshPeerWeather() {
+  const el = $("#weather-line"), txt = $("#weather-peer-text");
+  if (!el || !txt) return;
+  if (!peer_location) { el.style.display = "none"; return; }
+  try {
+    const url = `/weather?lat=${peer_location.lat}&lng=${peer_location.lng}&secret=${encodeURIComponent(cfg.secret)}`;
+    const r = await fetch(url);
+    const d = await r.json();
+    if (d.error || !d.weather) { el.style.display = "none"; return; }
+    peer_weather = d;
+    txt.textContent = `🌤️ ${cfg.peer_name}那边 ${d.city} ${d.weather} ${d.temperature}°C`;
+    el.style.display = "flex";
+  } catch (e) { el.style.display = "none"; }
 }
 
 // ========== 养小宸(状态在服务端,两个人喂的是同一只) ==========
