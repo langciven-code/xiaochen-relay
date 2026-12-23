@@ -197,10 +197,9 @@ input, select { font-family: inherit; }
 .mp-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #ff4f9a; box-shadow: 0 2px 6px rgba(255,79,154,0.5); }
 .mp-seek::-moz-range-thumb { width: 15px; height: 15px; border: none; border-radius: 50%; background: #ff4f9a; box-shadow: 0 2px 6px rgba(255,79,154,0.5); }
 .mp-lyrics {
-  flex: 1; width: 100%; max-width: 420px; margin-top: 18px;
+  flex: 1; min-height: 0; width: 100%; max-width: 420px; margin-top: 18px;
   overflow-y: auto; text-align: center;
-  /* 上下各留半屏高度的留白,这样第一句/最后一句也能被滚到正中间 */
-  padding: 42vh 12px;
+  padding: 0 12px;
   mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 80%, transparent 100%);
 }
 .mp-lyrics .ly-line { padding: 9px 12px; font-size: 15px; color: rgba(139,42,74,0.38); transition: color .2s, font-size .2s, font-weight .2s; }
@@ -2516,8 +2515,16 @@ function ltPlayAdjacent(dir) {
 function ltRenderLyricsBox() {
   const box = $("#mp-lyrics");
   if (!box) return;
-  if (!lt_lyrics.length) { box.innerHTML = '<div class="ly-line">(这首歌没有歌词文件)</div>'; return; }
+  if (!lt_lyrics.length) { box.innerHTML = '<div class="ly-line">(这首歌没有歌词文件)</div>'; box.style.paddingTop = ""; box.style.paddingBottom = ""; return; }
   box.innerHTML = lt_lyrics.map((l, i) => `<div class="ly-line" data-i="${i}">${l[1].replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div>`).join("");
+  // 上下留白按这个框自己实际可见高度的一半来算(不是猜视口百分比),
+  // 这样不管屏幕多高、控件占多少地方,第一句/最后一句都能被滚到框内正中间,
+  // 也不会把下面的播放按钮挤出屏幕外。
+  requestAnimationFrame(() => {
+    const pad = Math.max(60, Math.round(box.clientHeight / 2));
+    box.style.paddingTop = pad + "px";
+    box.style.paddingBottom = pad + "px";
+  });
 }
 
 function ltHighlightLyric(idx) {
