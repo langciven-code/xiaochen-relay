@@ -147,20 +147,65 @@ input, select { font-family: inherit; }
 
 /* ===== 功能 ===== */
 #view-functions .view-body { padding: 14px; }
-/* ===== 一起听 ===== */
-#view-music .view-body { padding: 14px; }
-.music-now { background: #ffeef5; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
-.music-now-title { font-size: 15px; font-weight: 600; color: #8b2a4a; }
-.music-now-lyric { font-size: 13px; color: #c56986; margin-top: 6px; min-height: 18px; }
-.music-now-ctrl { margin-top: 10px; display: flex; gap: 10px; }
-.music-now-ctrl button { background: #ff6ab0; color: #fff; border: none; border-radius: 10px; padding: 8px 16px; font-size: 14px; }
-.music-now-ctrl button:active { background: #e84d9a; }
+/* ===== 一起听:曲库列表 ===== */
+#view-music .view-body { padding: 14px; padding-bottom: 70px; }
 .music-list { display: flex; flex-direction: column; gap: 8px; }
-.music-item { background: #fff5f8; border: 1px solid #ffc5db; border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+.music-item { background: #fff5f8; border: 1px solid #ffc5db; border-radius: 12px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
 .music-item:active { background: #ffe0ec; }
+.music-item.playing { background: linear-gradient(90deg, #ffe0ec, #fff5f8); border-color: #ff6ab0; }
 .music-item .mi-name { font-size: 14px; color: #8b2a4a; font-weight: 500; }
-.music-item .mi-play { font-size: 18px; }
+.music-item .mi-play { font-size: 18px; color: #ff6ab0; }
 .music-empty { text-align: center; color: #c56986; padding: 30px 0; font-size: 13px; }
+
+/* ===== 一起听:底部迷你条(列表页也能看到还在放) ===== */
+.music-mini {
+  position: fixed; left: 12px; right: 12px; bottom: 76px; z-index: 40;
+  background: linear-gradient(90deg, #ff8fc0, #ff6ab0);
+  border-radius: 999px; padding: 10px 10px 10px 18px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 6px 18px rgba(255,106,176,0.4);
+}
+.music-mini .mm-title { color: #fff; font-size: 13px; font-weight: 600; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-mini .mm-ctrl button { width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,0.9); color: #ff6ab0; font-size: 15px; }
+
+/* ===== 一起听:全屏播放页 ===== */
+.music-player {
+  display: none;
+  position: fixed; inset: 0; z-index: 80;
+  background: linear-gradient(165deg, #fff0f5 0%, #ffd6e8 55%, #ffb8d6 100%);
+  flex-direction: column; align-items: center;
+  padding: env(safe-area-inset-top,16px) 20px 24px;
+}
+.music-player.active { display: flex; }
+.mp-top { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 10px; }
+.mp-collapse { width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(255,255,255,0.6); color: #8b2a4a; font-size: 20px; line-height: 1; }
+.mp-top-title { font-size: 13px; color: #a8456b; font-weight: 600; }
+.mp-stop { border: none; background: rgba(139,42,74,0.1); color: #8b2a4a; font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 999px; }
+.mp-art {
+  margin-top: 18px; width: 170px; height: 170px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffe0ec 60%, #ff9bc6 100%);
+  display: flex; align-items: center; justify-content: center; font-size: 62px;
+  box-shadow: 0 14px 30px rgba(255,106,176,0.35);
+}
+.mp-title { margin-top: 22px; font-size: 19px; font-weight: 700; color: #8b2a4a; text-align: center; padding: 0 10px; }
+.mp-progress { width: 100%; max-width: 420px; margin-top: 14px; display: flex; align-items: center; gap: 8px; }
+.mp-time { font-size: 11px; color: #a8456b; min-width: 32px; text-align: center; }
+.mp-seek { flex: 1; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 999px; background: rgba(139,42,74,0.18); outline: none; }
+.mp-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #ff4f9a; box-shadow: 0 2px 6px rgba(255,79,154,0.5); }
+.mp-seek::-moz-range-thumb { width: 15px; height: 15px; border: none; border-radius: 50%; background: #ff4f9a; box-shadow: 0 2px 6px rgba(255,79,154,0.5); }
+.mp-lyrics {
+  flex: 1; width: 100%; max-width: 420px; margin-top: 18px;
+  overflow-y: auto; text-align: center;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+.mp-lyrics .ly-line { padding: 9px 12px; font-size: 15px; color: rgba(139,42,74,0.38); transition: color .2s, font-size .2s, font-weight .2s; }
+.mp-lyrics .ly-line.active { color: #8b2a4a; font-size: 18px; font-weight: 700; }
+.mp-ctrl { display: flex; align-items: center; justify-content: center; gap: 26px; padding: 14px 0 6px; }
+.mp-btn { border: none; color: #fff; display: flex; align-items: center; justify-content: center; }
+.mp-btn-sm { width: 52px; height: 52px; border-radius: 50%; background: rgba(139,42,74,0.14); color: #8b2a4a; font-size: 20px; }
+.mp-btn-sm:active { background: rgba(139,42,74,0.22); }
+.mp-btn-lg { width: 76px; height: 76px; border-radius: 50%; background: linear-gradient(135deg, #ff8fc0, #ff4f9a); font-size: 28px; box-shadow: 0 10px 22px rgba(255,79,154,0.45); }
+.mp-btn-lg:active { filter: brightness(0.94); }
 .action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
 .action-btn { padding: 10px 2px; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; color: #8b2a4a; font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: transform 0.1s; min-height: 60px; justify-content: center; }
 .action-btn:active { transform: scale(0.94); background: #ffeef5; }
@@ -545,18 +590,38 @@ button.qa-opt:active { background: #ffe0ec; }
   <div id="view-music" class="view">
     <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🎧 一起听</span><button class="head-add" onclick="ltFetchTracks()">🔄 刷新</button></div>
     <div class="view-body" id="music-body">
-      <div id="music-now" class="music-now" style="display:none;">
-        <div class="music-now-title" id="music-now-title">没在放歌</div>
-        <div class="music-now-lyric" id="music-now-lyric"></div>
-        <div class="music-now-ctrl">
-          <button id="music-btn-toggle" onclick="ltTogglePause()">⏸</button>
-          <button onclick="ltStop()">⏹</button>
-        </div>
-      </div>
       <div id="music-list" class="music-list">
         <div class="music-empty">加载中...</div>
       </div>
     </div>
+  </div>
+
+  <!-- 一起听 · 全屏播放页 -->
+  <div id="music-player" class="music-player">
+    <div class="mp-top">
+      <button class="mp-collapse" onclick="ltCollapsePlayer()">⌄</button>
+      <span class="mp-top-title">正在一起听</span>
+      <button class="mp-stop" onclick="ltStop()">结束</button>
+    </div>
+    <div class="mp-art">🎧</div>
+    <div class="mp-title" id="mp-title">没在放歌</div>
+    <div class="mp-progress">
+      <span class="mp-time" id="mp-time-cur">0:00</span>
+      <input type="range" id="mp-seek" class="mp-seek" min="0" max="1000" value="0">
+      <span class="mp-time" id="mp-time-dur">0:00</span>
+    </div>
+    <div class="mp-lyrics" id="mp-lyrics"></div>
+    <div class="mp-ctrl">
+      <button class="mp-btn mp-btn-sm" onclick="ltPlayAdjacent(-1)">⏮</button>
+      <button class="mp-btn mp-btn-lg" id="mp-btn-toggle" onclick="ltTogglePause()">⏸</button>
+      <button class="mp-btn mp-btn-sm" onclick="ltPlayAdjacent(1)">⏭</button>
+    </div>
+  </div>
+  <div id="music-mini" class="music-mini" style="display:none;" onclick="ltExpandPlayer()">
+    <span class="mm-title" id="mm-title">没在放歌</span>
+    <span class="mm-ctrl">
+      <button onclick="event.stopPropagation();ltTogglePause()" id="mm-btn-toggle">⏸</button>
+    </span>
   </div>
 
   <!-- 日记 -->
@@ -2336,6 +2401,13 @@ function saveNetdiskKey() {
 
 function ltAuthHeaders() { return { "X-API-Key": getNetdiskKey() }; }
 
+function ltTrackName(filename) { return (filename || "").replace(/\.[^.]+$/, ""); }
+function ltFmtTime(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + ":" + (s < 10 ? "0" : "") + s;
+}
+
 async function ltFetchTracks() {
   const key = getNetdiskKey();
   const listEl = $("#music-list");
@@ -2350,13 +2422,19 @@ async function ltFetchTracks() {
     const files = await res.json();
     lt_tracks = files.filter(f => /\.(mp3|wav|m4a|ogg)$/i.test(f.filename));
     if (!lt_tracks.length) { listEl.innerHTML = '<div class="music-empty">曲库是空的,去网页网盘传几首歌到 music 文件夹~</div>'; return; }
-    const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-    listEl.innerHTML = lt_tracks.map((t, i) =>
-      `<div class="music-item" onclick="ltPlayTrackByIndex(${i})"><span class="mi-name">${esc(t.filename.replace(/\.[^.]+$/, ""))}</span><span class="mi-play">▶</span></div>`
-    ).join("");
+    ltRenderTrackList();
   } catch (e) {
     listEl.innerHTML = '<div class="music-empty">拉取曲库失败,检查一下网盘Key和网络</div>';
   }
+}
+
+function ltRenderTrackList() {
+  const listEl = $("#music-list");
+  const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  listEl.innerHTML = lt_tracks.map((t, i) => {
+    const playing = t.filename === lt_current_track;
+    return `<div class="music-item${playing ? " playing" : ""}" onclick="ltPlayTrackByIndex(${i})"><span class="mi-name">${esc(ltTrackName(t.filename))}</span><span class="mi-play">${playing && !lt_audio.paused ? "♫" : "▶"}</span></div>`;
+  }).join("");
 }
 
 async function ltFetchAudioUrl(filename) {
@@ -2399,6 +2477,29 @@ function ltPlayTrackByIndex(i) {
   if (t) ltPlayTrack(t.filename);
 }
 
+function ltPlayAdjacent(dir) {
+  if (!lt_tracks.length) return;
+  let i = lt_tracks.findIndex(t => t.filename === lt_current_track);
+  if (i < 0) i = 0;
+  i = (i + dir + lt_tracks.length) % lt_tracks.length;
+  ltPlayTrack(lt_tracks[i].filename);
+}
+
+function ltRenderLyricsBox() {
+  const box = $("#mp-lyrics");
+  if (!box) return;
+  if (!lt_lyrics.length) { box.innerHTML = '<div class="ly-line">(这首歌没有歌词文件)</div>'; return; }
+  box.innerHTML = lt_lyrics.map((l, i) => `<div class="ly-line" data-i="${i}">${l[1].replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div>`).join("");
+}
+
+function ltHighlightLyric(idx) {
+  const box = $("#mp-lyrics");
+  if (!box) return;
+  box.querySelectorAll(".ly-line.active").forEach(el => el.classList.remove("active"));
+  const el = box.querySelector('.ly-line[data-i="' + idx + '"]');
+  if (el) { el.classList.add("active"); el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+}
+
 async function ltPlayTrack(filename, positionMs, fromRemote) {
   positionMs = positionMs || 0;
   try {
@@ -2408,35 +2509,55 @@ async function ltPlayTrack(filename, positionMs, fromRemote) {
       lt_current_track = filename;
       lt_lyrics = await ltFetchLyrics(filename);
       lt_lyric_idx = -1;
+      ltRenderLyricsBox();
     }
     lt_audio.currentTime = positionMs / 1000;
     await lt_audio.play();
     lt_is_host = !fromRemote;
-    $("#music-now").style.display = "";
-    $("#music-now-title").textContent = filename.replace(/\.[^.]+$/, "");
-    $("#music-btn-toggle").textContent = "⏸";
+    const name = ltTrackName(filename);
+    $("#mp-title").textContent = name;
+    $("#mm-title").textContent = name;
+    $("#mp-btn-toggle").textContent = "⏸";
+    $("#mm-btn-toggle").textContent = "⏸";
+    ltShowPlayer();
+    ltRenderTrackList();
     if (!fromRemote) {
       sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "play", track: filename, position_ms: positionMs, ts: Date.now() / 1000 });
-      toast("放了《" + filename.replace(/\.[^.]+$/, "") + "》,等" + cfg.peer_name + "一起听 🎵");
+      toast("放了《" + name + "》,等" + cfg.peer_name + "一起听 🎵");
     } else {
-      toast("跟" + cfg.peer_name + "一起听《" + filename.replace(/\.[^.]+$/, "") + "》啦 🎵");
+      toast("跟" + cfg.peer_name + "一起听《" + name + "》啦 🎵");
     }
   } catch (e) {
     toast("这首歌放不出来,检查一下网盘里有没有这个文件");
   }
 }
 
+function ltShowPlayer() {
+  $("#music-player").classList.add("active");
+  $("#music-mini").style.display = "none";
+}
+function ltCollapsePlayer() {
+  $("#music-player").classList.remove("active");
+  if (lt_current_track) $("#music-mini").style.display = "flex";
+}
+function ltExpandPlayer() {
+  if (!lt_current_track) return;
+  $("#music-player").classList.add("active");
+  $("#music-mini").style.display = "none";
+}
+
 function ltTogglePause() {
   if (!lt_current_track) return;
   if (!lt_audio.paused) {
     lt_audio.pause();
-    $("#music-btn-toggle").textContent = "▶";
+    $("#mp-btn-toggle").textContent = "▶"; $("#mm-btn-toggle").textContent = "▶";
     sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "pause", position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
   } else {
     lt_audio.play();
-    $("#music-btn-toggle").textContent = "⏸";
+    $("#mp-btn-toggle").textContent = "⏸"; $("#mm-btn-toggle").textContent = "⏸";
     sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "resume", position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
   }
+  ltRenderTrackList();
 }
 
 function ltStop() {
@@ -2445,11 +2566,28 @@ function ltStop() {
   lt_audio.currentTime = 0;
   lt_current_track = null;
   lt_lyrics = []; lt_lyric_idx = -1;
-  $("#music-now").style.display = "none";
-  $("#music-now-lyric").textContent = "";
+  $("#music-player").classList.remove("active");
+  $("#music-mini").style.display = "none";
   sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "stop", ts: Date.now() / 1000 });
   toast("一起听结束啦~");
+  ltRenderTrackList();
 }
+
+// 拖动进度条:拖的时候先不跳,松手才真正 seek(体验更顺),松手后广播给对方
+let lt_seeking = false;
+(function bindSeekBar() {
+  const bar = document.getElementById("mp-seek");
+  if (!bar) return;
+  bar.addEventListener("input", () => { lt_seeking = true; });
+  bar.addEventListener("change", () => {
+    if (!lt_current_track || !lt_audio.duration) { lt_seeking = false; return; }
+    const pct = Number(bar.value) / 1000;
+    const newTime = pct * lt_audio.duration;
+    lt_audio.currentTime = newTime;
+    lt_seeking = false;
+    sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "seek", position_ms: Math.round(newTime * 1000), ts: Date.now() / 1000 });
+  });
+})();
 
 function onLtCmd(msg) {
   const key = getNetdiskKey();
@@ -2459,18 +2597,22 @@ function onLtCmd(msg) {
     ltPlayTrack(msg.track, msg.position_ms || 0, true);
   } else if (action === "pause") {
     lt_audio.pause();
-    $("#music-btn-toggle").textContent = "▶";
+    $("#mp-btn-toggle").textContent = "▶"; $("#mm-btn-toggle").textContent = "▶";
+    ltRenderTrackList();
   } else if (action === "resume") {
     if (msg.position_ms != null) lt_audio.currentTime = msg.position_ms / 1000;
     lt_audio.play();
-    $("#music-btn-toggle").textContent = "⏸";
+    $("#mp-btn-toggle").textContent = "⏸"; $("#mm-btn-toggle").textContent = "⏸";
+    ltRenderTrackList();
   } else if (action === "seek") {
     lt_audio.currentTime = (msg.position_ms || 0) / 1000;
   } else if (action === "stop") {
     lt_audio.pause(); lt_audio.currentTime = 0;
     lt_current_track = null; lt_lyrics = []; lt_lyric_idx = -1;
-    $("#music-now").style.display = "none";
+    $("#music-player").classList.remove("active");
+    $("#music-mini").style.display = "none";
     toast(cfg.peer_name + "结束一起听啦~");
+    ltRenderTrackList();
   } else if (action === "heartbeat") {
     if (lt_current_track === msg.track && !lt_audio.paused) {
       const diffMs = Math.abs(lt_audio.currentTime * 1000 - (msg.position_ms || 0));
@@ -2486,18 +2628,24 @@ setInterval(() => {
   }
 }, 5000);
 
-// 每400ms:按播放进度找对应那句歌词显示出来
+// 每300ms:歌词按进度高亮滚动 + 进度条/时间更新(拖动时不被覆盖)
 setInterval(() => {
-  if (!lt_lyrics.length || lt_audio.paused) return;
+  if (!lt_current_track) return;
   const t = lt_audio.currentTime;
+  const dur = lt_audio.duration || 0;
+  if (!lt_seeking) {
+    $("#mp-seek").value = dur ? Math.round((t / dur) * 1000) : 0;
+    $("#mp-time-cur").textContent = ltFmtTime(t);
+    $("#mp-time-dur").textContent = ltFmtTime(dur);
+  }
+  if (!lt_lyrics.length || lt_audio.paused) return;
   let idx = lt_lyric_idx;
   while (idx + 1 < lt_lyrics.length && lt_lyrics[idx + 1][0] <= t) idx++;
   if (idx !== lt_lyric_idx && idx >= 0) {
     lt_lyric_idx = idx;
-    const el = $("#music-now-lyric");
-    if (el) el.textContent = lt_lyrics[idx][1];
+    ltHighlightLyric(idx);
   }
-}, 400);
+}, 300);
 
 // ===== 关于 =====
 const PWA_VERSION = "2.0.1";
