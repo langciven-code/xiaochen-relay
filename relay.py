@@ -30,6 +30,8 @@ ROOM_SECRET = os.environ.get("ROOM_SECRET", "xiaochen_langchen_xiaoling_7_31_202
 DB_PATH = os.environ.get("DATABASE_PATH", "/tmp/xiaochen_history.db")
 PWA_PATH = Path(__file__).parent / "pwa.html"
 STATIC_DIR = Path(__file__).parent / "static"
+AMAP_KEY = os.environ.get("AMAP_KEY", "")
+GEOCODE_CACHE = {}  # "lat,lng(四舍五入到3位小数,约100米)" -> 地址文字,省着点调用高德免费额度
 
 ROOMS = defaultdict(lambda: defaultdict(list))
 OFFLINE_QUEUE = defaultdict(lambda: defaultdict(lambda: deque(maxlen=1000)))
@@ -159,6 +161,31 @@ def prune_old_trail(room, sender, keep_days=30):
         log.warning(f"prune_old_trail fail: {e}")
 
 
+def _regeo_blocking(lat, lng):
+    """同步调用高德逆地理编码(在线程里跑,别卡住 event loop)。"""
+    import urllib.request
+    url = (f"https://restapi.amap.com/v3/geocode/regeo?key={AMAP_KEY}"
+           f"&location={lng:.6f},{lat:.6f}&extensions=base&output=json")
+    with urllib.request.urlopen(url, timeout=6) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    if data.get("status") != "1":
+        raise RuntimeError(data.get("info", "regeo failed"))
+    comp = data["regeocode"]["addressComponent"]
+    city = comp.get("city") or comp.get("province") or ""
+    district = comp.get("district") or ""
+    township = comp.get("township") or ""
+    return (city + district + township) or data["regeocode"].get("formatted_address", "")
+
+
+async def reverse_geocode(lat, lng):
+    key = f"{lat:.3f},{lng:.3f}"
+    if key in GEOCODE_CACHE:
+        return GEOCODE_CACHE[key]
+    addr = await asyncio.to_thread(_regeo_blocking, lat, lng)
+    GEOCODE_CACHE[key] = addr
+    return addr
+
+
 def http_resp(status, body, ctype="text/plain; charset=utf-8"):
     return (status, [("Content-Type", ctype)], body.encode("utf-8") if isinstance(body, str) else body)
 
@@ -218,6 +245,17 @@ async def process_request(path, request_headers):
             avs = fetch_avatars(room)
             return http_resp(http.HTTPStatus.OK, json.dumps(avs, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
+    if path.startswith("/geocode"):
+        try:
+            u = urlparse(path); q = parse_qs(u.query)
+            secret = (q.get("secret") or [""])[0]
+            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if not AMAP_KEY: return http_resp(http.HTTPStatus.SERVICE_UNAVAILABLE, '{"error":"no amap key configured"}\n', "application/json; charset=utf-8")
+            lat = float((q.get("lat") or [""])[0]); lng = float((q.get("lng") or [""])[0])
+            addr = await reverse_geocode(lat, lng)
+            return http_resp(http.HTTPStatus.OK, json.dumps({"address": addr}, ensure_ascii=False), "application/json; charset=utf-8")
+        except Exception as e:
+            return http_resp(http.HTTPStatus.OK, json.dumps({"address": "", "error": str(e)}, ensure_ascii=False), "application/json; charset=utf-8")
     if path.startswith("/static/"):
         name = path[len("/static/"):]
         if "/" in name or ".." in name:

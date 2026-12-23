@@ -1793,7 +1793,7 @@ function updateMapIfOpen() {
       icon: L.divIcon({html: `<div style="background:#ff6ab0;width:36px;height:36px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">💗</div>`, iconSize: [36,36], className: ""}),
     }).addTo(map).bindPopup(cfg.me_name);
     bounds.push([my_location.lat, my_location.lng]);
-    $("#map-me-status").textContent = `${my_location.lat.toFixed(4)}, ${my_location.lng.toFixed(4)}`;
+    showLocAddress("#map-me-status", my_location);
   } else { $("#map-me-status").textContent = location_sharing ? "获取中..." : "未开启"; }
 
   if (peer_location) {
@@ -1801,7 +1801,7 @@ function updateMapIfOpen() {
       icon: L.divIcon({html: `<div style="background:#9d4bff;width:36px;height:36px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">🌸</div>`, iconSize: [36,36], className: ""}),
     }).addTo(map).bindPopup(cfg.peer_name);
     bounds.push([peer_location.lat, peer_location.lng]);
-    $("#map-peer-status").textContent = `${peer_location.lat.toFixed(4)}, ${peer_location.lng.toFixed(4)}`;
+    showLocAddress("#map-peer-status", peer_location);
   } else { $("#map-peer-status").textContent = peer_sharing ? "获取中..." : "未开启"; }
 
   if (my_location && peer_location) {
@@ -1819,6 +1819,23 @@ function updateMapIfOpen() {
 
   if (bounds.length === 1) map.setView(bounds[0], 13);
   else if (bounds.length === 2) map.fitBounds(bounds, {padding: [40, 40], maxZoom: 13});
+}
+
+const geo_addr_cache = {};
+function showLocAddress(elId, loc) {
+  const el = $(elId);
+  const key = `${loc.lat.toFixed(3)},${loc.lng.toFixed(3)}`;
+  if (geo_addr_cache[key]) { el.textContent = geo_addr_cache[key]; return; }
+  el.textContent = `${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`;
+  fetch(`/geocode?lat=${loc.lat}&lng=${loc.lng}&secret=${encodeURIComponent(cfg.secret)}`)
+    .then(r => r.json())
+    .then(d => {
+      if (d.address) {
+        geo_addr_cache[key] = d.address;
+        if ($(elId) === el) el.textContent = d.address;
+      }
+    })
+    .catch(() => {});
 }
 
 function haversine(lat1, lng1, lat2, lng2) {
