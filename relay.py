@@ -721,8 +721,11 @@ async def handler(ws, path=None):
                             await send_push(room, other_cid, "小宸", PUSH_BROADCAST_TYPES[t])
             else:
                 await send_to(room, to, msg)
+                log.info(f"[{room}] push-check t={t!r} to={to!r} in_types={t in PUSH_NOTIFY_TYPES} really_online={is_really_online(room, to)}")
                 if t in PUSH_NOTIFY_TYPES and not is_really_online(room, to):
+                    log.info(f"[{room}] calling send_push to {to}")
                     await send_push(room, to, "小宸", PUSH_NOTIFY_TYPES[t])
+                    log.info(f"[{room}] send_push returned for {to}")
     except websockets.ConnectionClosed: pass
     except Exception as e: log.warning(f"[{room}] {client_id} err: {e}")
     finally:
