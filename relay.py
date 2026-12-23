@@ -73,7 +73,9 @@ PET_FULL_LIMIT = 90          # 饱食度 >= 这个值就吃不下
 PET_ITEMS = {"bone": (25, 10), "fish": (15, 6), "cake": (40, 16)}
 PET_PLAY_DAILY_CAP = 20      # 玩游戏每天最多给小宸加多少经验
 # 装饰小窝:花经验买,买了就一直有,两人共用同一个小窝
-DECOR_CATALOG = {"sofa": 50, "plant": 30, "lamp": 40, "rug": 35, "painting": 45, "clock": 25}
+DECOR_CATALOG = {"sofa": 50, "plant": 30, "lamp": 40, "rug": 35, "painting": 45, "clock": 25, "tv": 60, "bed": 55}
+DECOR_ROOMS = {"living", "bedroom"}
+DECOR_DEFAULT_XY = {"x": 190, "y": 270}
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
@@ -643,12 +645,21 @@ def pet_load(room, now):
         r = conn.execute("SELECT exp, fullness, ts, fed_total, last_by, play_day, play_exp, decor FROM pet WHERE room=?", (room,)).fetchone()
         conn.close()
         if r:
+            raw_decor = json.loads(r[7]) if r[7] else []
             p = {"exp": r[0], "fullness": r[1], "ts": r[2], "fed_total": r[3], "last_by": r[4] or "",
-                 "play_day": r[5] or "", "play_exp": r[6], "decor": json.loads(r[7]) if r[7] else []}
+                 "play_day": r[5] or "", "play_exp": r[6], "decor": [_normalize_decor(d) for d in raw_decor]}
     except Exception as e: log.warning(f"pet_load fail: {e}")
     p["fullness"] = max(0.0, p["fullness"] - max(0.0, now - p["ts"]) / 3600 * PET_DECAY_PER_H)
     p["ts"] = now
     return p
+
+
+def _normalize_decor(d):
+    """兼容老数据:以前 decor 是纯字符串列表(["plant"]),现在要变成带坐标+房间的字典。"""
+    if isinstance(d, str):
+        return {"item": d, "room": "living", "x": DECOR_DEFAULT_XY["x"], "y": DECOR_DEFAULT_XY["y"]}
+    return {"item": d.get("item", ""), "room": d.get("room", "living"),
+            "x": d.get("x", DECOR_DEFAULT_XY["x"]), "y": d.get("y", DECOR_DEFAULT_XY["y"])}
 
 
 def pet_save(room, p):
@@ -690,18 +701,40 @@ async def handle_pet(room, sender, msg, ws):
         await broadcast(room, pet_msg(p, event={"by": sender, "item": msg.get("item"), "exp": exp_gain}))
     elif t == "pet_buy_decor":
         key = str(msg.get("item", ""))
+        decor_room = str(msg.get("room", "living"))
+        if decor_room not in DECOR_ROOMS: decor_room = "living"
         cost = DECOR_CATALOG.get(key)
-        if cost is None or key in p.get("decor", []):
+        owned_keys = [d["item"] for d in p.get("decor", [])]
+        if cost is None or key in owned_keys:
             await ws.send(json.dumps(pet_msg(p, reject="decor_invalid"), ensure_ascii=False))
             return
         if p["exp"] < cost:
             await ws.send(json.dumps(pet_msg(p, reject="decor_not_enough_exp"), ensure_ascii=False))
             return
         p["exp"] -= cost
-        p["decor"] = p.get("decor", []) + [key]
+        p["decor"] = p.get("decor", []) + [{"item": key, "room": decor_room, **DECOR_DEFAULT_XY}]
         pet_save(room, p)
         log.info(f"[{room}] {sender} 买了装饰 {key} -{cost}exp")
         await broadcast(room, pet_msg(p, event={"by": sender, "bought_decor": key}))
+    elif t == "pet_move_decor":
+        key = str(msg.get("item", ""))
+        decor_room = str(msg.get("room", "living"))
+        if decor_room not in DECOR_ROOMS: decor_room = "living"
+        try:
+            x = max(0, min(380, float(msg.get("x", 0))))
+            y = max(0, min(380, float(msg.get("y", 0))))
+        except (TypeError, ValueError):
+            return
+        found = False
+        for d in p.get("decor", []):
+            if d["item"] == key:
+                d["room"], d["x"], d["y"] = decor_room, x, y
+                found = True
+                break
+        if not found:
+            return
+        pet_save(room, p)
+        await broadcast(room, pet_msg(p, event={"by": sender, "moved_decor": key}))
     elif t == "pet_play":
         today = time.strftime("%Y-%m-%d")
         if p["play_day"] != today:
@@ -869,7 +902,7 @@ async def handler(ws, path=None):
             if t == "game_record":
                 store_game_record(room, client_id, msg)
                 continue
-            if t in ("pet_get", "pet_feed", "pet_play", "pet_buy_decor"):
+            if t in ("pet_get", "pet_feed", "pet_play", "pet_buy_decor", "pet_move_decor"):
                 await handle_pet(room, client_id, msg, ws)
                 continue
 

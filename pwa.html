@@ -747,12 +747,15 @@ button.qa-opt:active { background: #ffe0ec; }
     </div>
   </div>
 
-  <!-- 装饰小窝(花养小宸攒的经验买) -->
+  <!-- 装饰小窝(花养小宸攒的经验买,可拖拽摆放,客厅+卧室两个房间) -->
   <div id="view-decor" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('pet')">‹</button><span class="vtitle">🏠 装饰小窝</span></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('pet')">‹</button><span class="vtitle">🏠 装饰小窝</span>
+      <button class="head-add" id="decor-room-tab-living" onclick="switchDecorRoom('living')">客厅</button>
+      <button class="head-add" id="decor-room-tab-bedroom" onclick="switchDecorRoom('bedroom')">卧室</button>
+    </div>
     <div class="view-body" style="padding:12px;">
-      <div style="text-align:center; padding:20px; background:#fff6f9; border-radius:12px; margin-bottom:14px; min-height:50px;" id="decor-room"></div>
-      <div style="font-size:13px; color:#bbb; margin-bottom:10px;">花小宸的经验买装饰,两人共用同一个小窝,谁买的都一样</div>
+      <div id="decor-scene" style="position:relative; width:100%; height:260px; background:#fdeef3; border-radius:12px; margin-bottom:10px; overflow:hidden; touch-action:none;"></div>
+      <div style="font-size:12px; color:#bbb; margin-bottom:10px;">买的家具可以用手指/鼠标拖着挪位置,两人看到的是同一个布局</div>
       <div id="decor-shop"></div>
     </div>
   </div>
@@ -1057,7 +1060,7 @@ function showView(name) {
   if (name === "nest") loadNestView();
   if (name === "trail") loadTrailView();
   if (name === "pet") { ws_send({type: "pet_get"}); renderPet(); }
-  if (name === "decor") renderDecorView();
+  if (name === "decor") switchDecorRoom(current_decor_room || "living");
   if (name === "music") ltFetchTracks();
   if (name === "shopping") loadShoppingList();
   if (name === "lt-records") ltLoadRecords();
@@ -3447,21 +3450,81 @@ const DECOR_CATALOG = {
   sofa: {name: "沙发", emoji: "🛋️", cost: 50}, plant: {name: "绿植", emoji: "🪴", cost: 30},
   lamp: {name: "落地灯", emoji: "💡", cost: 40}, rug: {name: "地毯", emoji: "🏮", cost: 35},
   painting: {name: "挂画", emoji: "🖼️", cost: 45}, clock: {name: "挂钟", emoji: "🕐", cost: 25},
+  tv: {name: "电视", emoji: "📺", cost: 60}, bed: {name: "床", emoji: "🛏️", cost: 55},
 };
+let current_decor_room = "living";
+function switchDecorRoom(r) {
+  current_decor_room = r;
+  $("#decor-room-tab-living").classList.toggle("checked-in", r === "living");
+  $("#decor-room-tab-bedroom").classList.toggle("checked-in", r === "bedroom");
+  renderDecorView();
+}
 function buyDecor(key) {
   if (!pet) { toast("还没连上,等会儿"); return; }
-  if ((pet.decor || []).includes(key)) { toast("已经买过啦"); return; }
+  if ((pet.decor || []).some(d => d.item === key)) { toast("已经买过啦"); return; }
   if (pet.exp < DECOR_CATALOG[key].cost) { toast("经验不够,先去喂小宸或者一起玩游戏攒经验~"); return; }
-  if (!confirm(`花 ${DECOR_CATALOG[key].cost} 经验买${DECOR_CATALOG[key].name}装饰小窝?`)) return;
-  ws_send({type: "pet_buy_decor", item: key});
+  if (!confirm(`花 ${DECOR_CATALOG[key].cost} 经验买${DECOR_CATALOG[key].name},放进"${current_decor_room === "living" ? "客厅" : "卧室"}"?`)) return;
+  ws_send({type: "pet_buy_decor", item: key, room: current_decor_room});
+}
+let decor_drag = null; // {el, item, offsetX, offsetY}
+function decorPointerDown(e, item) {
+  e.preventDefault();
+  const scene = $("#decor-scene");
+  const rect = scene.getBoundingClientRect();
+  const el = e.currentTarget;
+  decor_drag = {
+    el, item,
+    startX: (e.clientX - rect.left) - parseFloat(el.style.left),
+    startY: (e.clientY - rect.top) - parseFloat(el.style.top),
+  };
+  el.setPointerCapture(e.pointerId);
+}
+function decorPointerMove(e) {
+  if (!decor_drag) return;
+  const scene = $("#decor-scene");
+  const rect = scene.getBoundingClientRect();
+  let x = (e.clientX - rect.left) - decor_drag.startX;
+  let y = (e.clientY - rect.top) - decor_drag.startY;
+  x = Math.max(0, Math.min(rect.width - 40, x));
+  y = Math.max(0, Math.min(rect.height - 40, y));
+  decor_drag.el.style.left = x + "px";
+  decor_drag.el.style.top = y + "px";
+}
+function decorPointerUp(e) {
+  if (!decor_drag) return;
+  const scene = $("#decor-scene");
+  const rect = scene.getBoundingClientRect();
+  // 场景实际像素换算成逻辑坐标(0~380宽),存到服务器,两边设备尺寸不一样也能对齐
+  const scale = 380 / rect.width;
+  const x = parseFloat(decor_drag.el.style.left) * scale;
+  const y = parseFloat(decor_drag.el.style.top) * scale;
+  ws_send({type: "pet_move_decor", item: decor_drag.item, room: current_decor_room, x, y});
+  decor_drag = null;
+  renderDecorView();
 }
 function renderDecorView() {
   const owned = (pet && pet.decor) || [];
-  $("#decor-room").innerHTML = owned.length
-    ? owned.map(k => `<span style="font-size:32px;">${DECOR_CATALOG[k] ? DECOR_CATALOG[k].emoji : "❓"}</span>`).join(" ")
-    : '<span style="color:#bbb;">小窝还是空的,买点装饰吧~</span>';
+  const scale = $("#decor-scene").getBoundingClientRect().width / 380 || 1;
+  const inRoom = owned.filter(d => d.room === current_decor_room).slice().sort((a, b) => a.y - b.y);
+  let html = "";
+  if (current_decor_room === "living") {
+    html += `<div onclick="switchDecorRoom('bedroom')" style="position:absolute; right:14px; top:14px; font-size:30px; cursor:pointer;" title="进卧室">🚪</div>`;
+  }
+  html += inRoom.map(d => {
+    const info = DECOR_CATALOG[d.item];
+    if (!info) return "";
+    return `<div class="decor-item" style="position:absolute; left:${d.x * scale}px; top:${d.y * scale}px; font-size:30px; cursor:grab; touch-action:none; user-select:none;">${info.emoji}</div>`;
+  }).join("");
+  if (!inRoom.length) html += '<div style="position:absolute; left:12px; bottom:12px; color:#ccc; font-size:13px;">这个房间还是空的~</div>';
+  $("#decor-scene").innerHTML = html;
+  $("#decor-scene").querySelectorAll(".decor-item").forEach((el, i) => {
+    const item = inRoom[i].item;
+    el.addEventListener("pointerdown", e => decorPointerDown(e, item));
+  });
+  $("#decor-scene").onpointermove = decorPointerMove;
+  $("#decor-scene").onpointerup = decorPointerUp;
   $("#decor-shop").innerHTML = Object.keys(DECOR_CATALOG).map(k => {
-    const d = DECOR_CATALOG[k], has = owned.includes(k);
+    const d = DECOR_CATALOG[k], has = owned.some(x => x.item === k);
     return `<div style="display:flex; align-items:center; gap:10px; padding:12px; background:#fff; border-radius:10px; margin-bottom:8px;">
       <span style="font-size:24px;">${d.emoji}</span>
       <span style="flex:1;">${d.name}</span>
