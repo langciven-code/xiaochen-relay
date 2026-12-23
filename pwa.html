@@ -147,6 +147,20 @@ input, select { font-family: inherit; }
 
 /* ===== 功能 ===== */
 #view-functions .view-body { padding: 14px; }
+/* ===== 一起听 ===== */
+#view-music .view-body { padding: 14px; }
+.music-now { background: #ffeef5; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.music-now-title { font-size: 15px; font-weight: 600; color: #8b2a4a; }
+.music-now-lyric { font-size: 13px; color: #c56986; margin-top: 6px; min-height: 18px; }
+.music-now-ctrl { margin-top: 10px; display: flex; gap: 10px; }
+.music-now-ctrl button { background: #ff6ab0; color: #fff; border: none; border-radius: 10px; padding: 8px 16px; font-size: 14px; }
+.music-now-ctrl button:active { background: #e84d9a; }
+.music-list { display: flex; flex-direction: column; gap: 8px; }
+.music-item { background: #fff5f8; border: 1px solid #ffc5db; border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+.music-item:active { background: #ffe0ec; }
+.music-item .mi-name { font-size: 14px; color: #8b2a4a; font-weight: 500; }
+.music-item .mi-play { font-size: 18px; }
+.music-empty { text-align: center; color: #c56986; padding: 30px 0; font-size: 13px; }
 .action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
 .action-btn { padding: 10px 2px; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; color: #8b2a4a; font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: transform 0.1s; min-height: 60px; justify-content: center; }
 .action-btn:active { transform: scale(0.94); background: #ffeef5; }
@@ -479,6 +493,7 @@ button.qa-opt:active { background: #ffe0ec; }
         <div class="tile" onclick="showView('nest')"><span class="ic">🏠</span><span class="lb">我们的小窝</span></div>
         <div class="tile" onclick="showView('pet')"><span class="ic">🐕</span><span class="lb">养小宸</span></div>
         <div class="tile" onclick="showView('games')"><span class="ic">🎲</span><span class="lb">玩一把</span></div>
+        <div class="tile" onclick="showView('music')"><span class="ic">🎧</span><span class="lb">一起听</span></div>
         <div class="tile" onclick="showView('settings')"><span class="ic">⚙️</span><span class="lb">设置</span></div>
       </div>
     </div>
@@ -522,6 +537,24 @@ button.qa-opt:active { background: #ffe0ec; }
         <button class="mood-btn" id="btn-apology"><span class="emoji">🫶</span>道歉</button>
         <button class="mood-btn" data-trigger="pat"><span class="emoji">🤏</span>摸头</button>
         <button class="mood-btn" id="btn-voice"><span class="emoji">🎤</span>语音</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 一起听 -->
+  <div id="view-music" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🎧 一起听</span><button class="head-add" onclick="ltFetchTracks()">🔄 刷新</button></div>
+    <div class="view-body" id="music-body">
+      <div id="music-now" class="music-now" style="display:none;">
+        <div class="music-now-title" id="music-now-title">没在放歌</div>
+        <div class="music-now-lyric" id="music-now-lyric"></div>
+        <div class="music-now-ctrl">
+          <button id="music-btn-toggle" onclick="ltTogglePause()">⏸</button>
+          <button onclick="ltStop()">⏹</button>
+        </div>
+      </div>
+      <div id="music-list" class="music-list">
+        <div class="music-empty">加载中...</div>
       </div>
     </div>
   </div>
@@ -729,6 +762,11 @@ button.qa-opt:active { background: #ffe0ec; }
       <div class="set-row"><span class="label">把我的电量共享给 TA</span><span class="val clickable" id="s-bat" onclick="toggleBatShare()">开</span></div>
       <div class="set-row"><span class="label">音效</span><span class="val clickable" id="s-sfx" onclick="toggleSfx()">开</span></div>
       <div class="set-row"><span class="label">消息通知</span><span class="val clickable" id="s-notif" onclick="toggleNotifPref()">开</span></div>
+      <div class="set-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <span class="label">我的网盘 API Key(一起听用)</span>
+        <input id="in-netdisk-key" placeholder="去网盘账号里拿自己的Key" style="padding:10px 12px;border:1px solid #ffc5db;border-radius:10px;background:#fff5f8;color:#8b2a4a;font-size:13px;">
+        <button onclick="saveNetdiskKey()">保存</button>
+      </div>
       <button onclick="exportChatHistory()">📥 导出聊天记录</button>
       <button onclick="exportDiaryHistory()">📥 导出日记</button>
       <button onclick="exportAllImages()">📥 导出图片</button>
@@ -853,6 +891,19 @@ let played_voice_ids = new Set();
 let opened_image_ids = new Set();
 let mediaRecorder = null, recordedChunks = [], recordStream = null, recordStartTs = 0;
 
+// ===== 一起听:小宸网盘曲库 + 跟桌面端一致的 lt_cmd 同步协议 =====
+// 网盘 API Key 不写死在这个公开文件里(谁都能看网页源码),每个人自己的 Key 登录时
+// 填一次,存在自己浏览器的 localStorage 里(cfg.netdisk_key),跟"悄悄话秘钥"一个做法。
+const NETDISK_BASE_URL = "https://xiaochen-netdisk-production.up.railway.app";
+let lt_audio = new Audio();
+let lt_tracks = [];
+let lt_current_track = null;
+let lt_is_host = false;
+let lt_lyrics = [];
+let lt_lyric_idx = -1;
+let lt_lyric_timer = null;
+let lt_heartbeat_timer = null;
+
 const $ = s => document.querySelector(s);
 
 function boot() { cfg = loadCfg(); if (cfg && cfg.room && cfg.secret && cfg.my_id) enterMain(); else showLogin(); bindUI(); }
@@ -880,6 +931,7 @@ function showView(name) {
   if (name === "nest") loadNestView();
   if (name === "trail") loadTrailView();
   if (name === "pet") { ws_send({type: "pet_get"}); renderPet(); }
+  if (name === "music") ltFetchTracks();
   if (name === "gomoku") setTimeout(goLayout, 30);
   if (name === "records") loadRecords();
   if (name === "replay") setTimeout(rpLayout, 30);
@@ -1950,6 +2002,8 @@ function handleIncoming(msg) {
     onGameMsg(msg);
   } else if (t === "trail_point") {
     // 只存服务器,"行动报告"打开时按需去拉,这里不用处理
+  } else if (t === "lt_cmd") {
+    if (msg.from === cfg.peer_id) onLtCmd(msg);
   } else if (t === "pong") {
   } else if (msg.from && msg.from !== cfg.my_id) {
     renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
@@ -2256,6 +2310,7 @@ function openSettingsView() {
   $("#s-notif").textContent = isNotifEnabled() ? "开" : "关";
   $("#s-sfx").textContent = sfxOn() ? "开" : "关";
   $("#s-bat").textContent = !navigator.getBattery ? "此设备不支持" : (batShareOn() ? "开" : "关");
+  $("#in-netdisk-key").value = getNetdiskKey();
   applyAvatars();
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
 }
@@ -2270,6 +2325,173 @@ function toggleNotifPref() {
   if (next && "Notification" in window && Notification.permission === "default") Notification.requestPermission();
   toast(next ? "消息通知已开启" : "消息通知已关闭");
 }
+
+// ===== 一起听:小宸网盘曲库 + 跟桌面端一致的 lt_cmd 同步协议 =====
+function getNetdiskKey() { return localStorage.getItem("xiaochen_netdisk_key") || ""; }
+function saveNetdiskKey() {
+  const v = $("#in-netdisk-key").value.trim();
+  localStorage.setItem("xiaochen_netdisk_key", v);
+  toast(v ? "网盘Key存好了" : "已清空");
+}
+
+function ltAuthHeaders() { return { "X-API-Key": getNetdiskKey() }; }
+
+async function ltFetchTracks() {
+  const key = getNetdiskKey();
+  const listEl = $("#music-list");
+  if (!key) {
+    listEl.innerHTML = '<div class="music-empty">还没填网盘API Key,去"设置"里填一下~</div>';
+    return;
+  }
+  listEl.innerHTML = '<div class="music-empty">加载中...</div>';
+  try {
+    const res = await fetch(NETDISK_BASE_URL + "/api/files?folder=music", { headers: ltAuthHeaders() });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const files = await res.json();
+    lt_tracks = files.filter(f => /\.(mp3|wav|m4a|ogg)$/i.test(f.filename));
+    if (!lt_tracks.length) { listEl.innerHTML = '<div class="music-empty">曲库是空的,去网页网盘传几首歌到 music 文件夹~</div>'; return; }
+    listEl.innerHTML = lt_tracks.map(t =>
+      `<div class="music-item" onclick="ltPlayTrack(${JSON.stringify(t.filename)})"><span class="mi-name">${t.filename.replace(/\.[^.]+$/, "")}</span><span class="mi-play">▶</span></div>`
+    ).join("");
+  } catch (e) {
+    listEl.innerHTML = '<div class="music-empty">拉取曲库失败,检查一下网盘Key和网络</div>';
+  }
+}
+
+async function ltFetchAudioUrl(filename) {
+  const res = await fetch(NETDISK_BASE_URL + "/api/files?folder=music", { headers: ltAuthHeaders() });
+  const files = await res.json();
+  const hit = files.find(f => f.filename === filename);
+  if (!hit) throw new Error("not found");
+  const blobRes = await fetch(NETDISK_BASE_URL + "/api/download/" + hit.id, { headers: ltAuthHeaders() });
+  if (!blobRes.ok) throw new Error("download fail");
+  const blob = await blobRes.blob();
+  return URL.createObjectURL(blob);
+}
+
+async function ltFetchLyrics(filename) {
+  try {
+    const lrcName = filename.replace(/\.[^.]+$/, "") + ".lrc";
+    const res = await fetch(NETDISK_BASE_URL + "/api/files?folder=music", { headers: ltAuthHeaders() });
+    const files = await res.json();
+    const hit = files.find(f => f.filename === lrcName);
+    if (!hit) return [];
+    const r = await fetch(NETDISK_BASE_URL + "/api/download/" + hit.id, { headers: ltAuthHeaders() });
+    if (!r.ok) return [];
+    const text = await r.text();
+    const lines = [];
+    const re = /\[(\d+):(\d+(?:\.\d+)?)\](.*)/;
+    text.split(/\r?\n/).forEach(raw => {
+      const m = re.exec(raw.trim());
+      if (!m) return;
+      const content = (m[3] || "").trim();
+      if (!content) return;
+      lines.push([parseInt(m[1]) * 60 + parseFloat(m[2]), content]);
+    });
+    lines.sort((a, b) => a[0] - b[0]);
+    return lines;
+  } catch (e) { return []; }
+}
+
+async function ltPlayTrack(filename, positionMs, fromRemote) {
+  positionMs = positionMs || 0;
+  try {
+    if (lt_current_track !== filename) {
+      const url = await ltFetchAudioUrl(filename);
+      lt_audio.src = url;
+      lt_current_track = filename;
+      lt_lyrics = await ltFetchLyrics(filename);
+      lt_lyric_idx = -1;
+    }
+    lt_audio.currentTime = positionMs / 1000;
+    await lt_audio.play();
+    lt_is_host = !fromRemote;
+    $("#music-now").style.display = "";
+    $("#music-now-title").textContent = filename.replace(/\.[^.]+$/, "");
+    $("#music-btn-toggle").textContent = "⏸";
+    if (!fromRemote) {
+      sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "play", track: filename, position_ms: positionMs, ts: Date.now() / 1000 });
+      toast("放了《" + filename.replace(/\.[^.]+$/, "") + "》,等" + cfg.peer_name + "一起听 🎵");
+    } else {
+      toast("跟" + cfg.peer_name + "一起听《" + filename.replace(/\.[^.]+$/, "") + "》啦 🎵");
+    }
+  } catch (e) {
+    toast("这首歌放不出来,检查一下网盘里有没有这个文件");
+  }
+}
+
+function ltTogglePause() {
+  if (!lt_current_track) return;
+  if (!lt_audio.paused) {
+    lt_audio.pause();
+    $("#music-btn-toggle").textContent = "▶";
+    sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "pause", position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
+  } else {
+    lt_audio.play();
+    $("#music-btn-toggle").textContent = "⏸";
+    sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "resume", position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
+  }
+}
+
+function ltStop() {
+  if (!lt_current_track) return;
+  lt_audio.pause();
+  lt_audio.currentTime = 0;
+  lt_current_track = null;
+  lt_lyrics = []; lt_lyric_idx = -1;
+  $("#music-now").style.display = "none";
+  $("#music-now-lyric").textContent = "";
+  sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "stop", ts: Date.now() / 1000 });
+  toast("一起听结束啦~");
+}
+
+function onLtCmd(msg) {
+  const key = getNetdiskKey();
+  if (!key) return; // 没配网盘Key就别跟播了,免得一直报错
+  const action = msg.action;
+  if (action === "play") {
+    ltPlayTrack(msg.track, msg.position_ms || 0, true);
+  } else if (action === "pause") {
+    lt_audio.pause();
+    $("#music-btn-toggle").textContent = "▶";
+  } else if (action === "resume") {
+    if (msg.position_ms != null) lt_audio.currentTime = msg.position_ms / 1000;
+    lt_audio.play();
+    $("#music-btn-toggle").textContent = "⏸";
+  } else if (action === "seek") {
+    lt_audio.currentTime = (msg.position_ms || 0) / 1000;
+  } else if (action === "stop") {
+    lt_audio.pause(); lt_audio.currentTime = 0;
+    lt_current_track = null; lt_lyrics = []; lt_lyric_idx = -1;
+    $("#music-now").style.display = "none";
+    toast(cfg.peer_name + "结束一起听啦~");
+  } else if (action === "heartbeat") {
+    if (lt_current_track === msg.track && !lt_audio.paused) {
+      const diffMs = Math.abs(lt_audio.currentTime * 1000 - (msg.position_ms || 0));
+      if (diffMs > 1500) lt_audio.currentTime = (msg.position_ms || 0) / 1000;
+    }
+  }
+}
+
+// 每5秒:自己在放就报一次心跳给对方对齐进度
+setInterval(() => {
+  if (lt_current_track && !lt_audio.paused) {
+    sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "heartbeat", track: lt_current_track, position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
+  }
+}, 5000);
+
+// 每400ms:按播放进度找对应那句歌词显示出来
+setInterval(() => {
+  if (!lt_lyrics.length || lt_audio.paused) return;
+  const t = lt_audio.currentTime;
+  let idx = lt_lyric_idx;
+  while (idx + 1 < lt_lyrics.length && lt_lyrics[idx + 1][0] <= t) idx++;
+  if (idx !== lt_lyric_idx && idx >= 0) {
+    lt_lyric_idx = idx;
+    const el = $("#music-now-lyric");
+    if (el) el.textContent = lt_lyrics[idx][1];
+  }
+}, 400);
 
 // ===== 关于 =====
 const PWA_VERSION = "2.0.1";
