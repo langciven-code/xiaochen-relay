@@ -39,6 +39,20 @@ _fcm_access_token_cache = {"token": None, "exp": 0}
 
 ROOMS = defaultdict(lambda: defaultdict(list))
 OFFLINE_QUEUE = defaultdict(lambda: defaultdict(lambda: deque(maxlen=1000)))
+# room -> {client_id -> 最后一次收到它消息(含心跳 ping)的时间}
+# ROOMS 里连接对象活着不代表真的在线:Railway 代理可能在客户端已经断了之后,
+# 还跟后端维持着一条僵尸连接(ws/ping-pong 发不出错,但对面其实早没了),
+# 单靠 ROOMS[room].get(cid) 判断"在不在线"会误判,导致该推送的时候不推送。
+# 客户端每 30 秒发一次 ping,这里只要超过 STALE_SEC 没收到任何消息就当它已经离线。
+LAST_SEEN = defaultdict(dict)
+STALE_SEC = 90
+
+
+def is_really_online(room, cid):
+    if not ROOMS[room].get(cid):
+        return False
+    last = LAST_SEEN[room].get(cid, 0)
+    return (time.time() - last) < STALE_SEC
 
 # room_id -> {client_id -> bool}  位置共享状态
 SHARING = defaultdict(dict)
@@ -602,6 +616,7 @@ async def handler(ws, path=None):
         return
 
     ROOMS[room][client_id].append(ws)
+    LAST_SEEN[room][client_id] = time.time()
     conn_count = len(ROOMS[room][client_id])
     log.info(f"[{room}] + {client_id} (conn {conn_count})   cids={list(ROOMS[room].keys())}")
 
@@ -623,7 +638,7 @@ async def handler(ws, path=None):
     if first_conn:
         await broadcast(room, {"type":"peer_online","from":client_id,"ts":time.time()}, exclude_cid=client_id)
         for other_cid in list(ROOMS[room].keys()):
-            if other_cid != client_id and not ROOMS[room].get(other_cid):
+            if other_cid != client_id and not is_really_online(room, other_cid):
                 await send_push(room, other_cid, "小宸", f"{client_id} 上线啦~")
 
     pending = OFFLINE_QUEUE[room][client_id]
@@ -639,6 +654,7 @@ async def handler(ws, path=None):
             except: continue
             msg["from"] = client_id
             msg["ts"] = time.time()
+            LAST_SEEN[room][client_id] = msg["ts"]
             t = msg.get("type", "")
             if t == "ping":
                 try: await ws.send(json.dumps({"type":"pong","ts":time.time()}))
@@ -689,11 +705,11 @@ async def handler(ws, path=None):
                 await broadcast(room, msg, exclude_cid=client_id)
                 if t in PUSH_BROADCAST_TYPES:
                     for other_cid in list(ROOMS[room].keys()):
-                        if other_cid != client_id and not ROOMS[room].get(other_cid):
+                        if other_cid != client_id and not is_really_online(room, other_cid):
                             await send_push(room, other_cid, "小宸", PUSH_BROADCAST_TYPES[t])
             else:
                 await send_to(room, to, msg)
-                if t in PUSH_NOTIFY_TYPES and not ROOMS[room].get(to):
+                if t in PUSH_NOTIFY_TYPES and not is_really_online(room, to):
                     await send_push(room, to, "小宸", PUSH_NOTIFY_TYPES[t])
     except websockets.ConnectionClosed: pass
     except Exception as e: log.warning(f"[{room}] {client_id} err: {e}")
