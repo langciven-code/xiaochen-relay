@@ -60,6 +60,8 @@ SHARING = defaultdict(dict)
 LAST_LOC = defaultdict(dict)
 # room_id -> {client_id -> last battery_update msg}  对方上线时重发
 LAST_BAT = defaultdict(dict)
+# room_id -> {client_id -> last screen_time_update msg}  对方上线时重发(双向亮屏时长分享,只有安卓有)
+LAST_SCREEN = defaultdict(dict)
 
 # 小宸成长: 饱食度每小时掉 PET_DECAY_PER_H 点; 道具 (饱食 +x, 经验 +y)
 PET_DECAY_PER_H = 4.0
@@ -69,7 +71,7 @@ PET_PLAY_DAILY_CAP = 20      # 玩游戏每天最多给小宸加多少经验
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
-                   "post_opened", "battery_update", "game", "lt_cmd"}  # 这些不进消息历史
+                   "post_opened", "battery_update", "screen_time_update", "game", "lt_cmd"}  # 这些不进消息历史
                    # lt_cmd: 一起听同步指令(play/pause/seek/heartbeat),心跳每5秒一条,
                    # 纯粹是播放进度的实时信号,没有留存价值,不进历史表省得数据库无限堆大
 
@@ -634,6 +636,11 @@ async def handler(ws, path=None):
             try: await ws.send(json.dumps(bat, ensure_ascii=False))
             except: break
 
+    for cid, st in list(LAST_SCREEN[room].items()):
+        if cid != client_id:
+            try: await ws.send(json.dumps(st, ensure_ascii=False))
+            except: break
+
     first_conn = (conn_count == 1)
     if first_conn:
         await broadcast(room, {"type":"peer_online","from":client_id,"ts":time.time()}, exclude_cid=client_id)
@@ -685,6 +692,15 @@ async def handler(ws, path=None):
                 except (TypeError, ValueError):
                     continue
                 LAST_BAT[room][client_id] = msg
+                await broadcast(room, msg, exclude_cid=client_id)
+                continue
+            if t == "screen_time_update":
+                try:
+                    msg = {"type": "screen_time_update", "from": client_id, "ts": msg["ts"],
+                           "today_ms": max(0, int(msg.get("today_ms", 0))), "is_on": bool(msg.get("is_on"))}
+                except (TypeError, ValueError):
+                    continue
+                LAST_SCREEN[room][client_id] = msg
                 await broadcast(room, msg, exclude_cid=client_id)
                 continue
             if t == "game_record":

@@ -542,6 +542,7 @@ button.qa-opt:active { background: #ffe0ec; }
       </div>
       <div class="love-line">💕 在一起 <b id="love-days">0</b> 天</div>
       <div class="bat-line" id="bat-line" onclick="onBatLineTap()"><span id="bat-peer">🔋 TA --</span></div>
+      <div class="bat-line" id="screen-line"><span id="screen-peer">📱 TA --</span></div>
     </div>
     <div id="home-grid">
       <div class="tile-grid">
@@ -851,6 +852,7 @@ button.qa-opt:active { background: #ffe0ec; }
       <div class="set-row"><span class="label">连接状态</span><span class="val" id="s-conn">-</span></div>
       <div class="set-row"><span class="label">位置共享</span><span class="val" id="s-loc">关</span></div>
       <div class="set-row"><span class="label">把我的电量共享给 TA</span><span class="val clickable" id="s-bat" onclick="toggleBatShare()">开</span></div>
+      <div class="set-row"><span class="label">把我的亮屏时长共享给 TA(仅安卓)</span><span class="val clickable" id="s-screen" onclick="toggleScreenShare()">开</span></div>
       <div class="set-row"><span class="label">音效</span><span class="val clickable" id="s-sfx" onclick="toggleSfx()">开</span></div>
       <div class="set-row"><span class="label">消息通知</span><span class="val clickable" id="s-notif" onclick="toggleNotifPref()">开</span></div>
       <div class="set-row" style="flex-direction:column;align-items:stretch;gap:6px;">
@@ -1063,6 +1065,7 @@ function enterMain() {
   updateLoveDays();
   restoreLocationSharing();
   initBattery();
+  initScreenTime();
   setupPushNotifications();
 }
 
@@ -2185,6 +2188,8 @@ function handleIncoming(msg) {
     if (msg.pid) { post_deleted.add(msg.pid); if ($("#view-nest").classList.contains("active")) renderNestViews(); }
   } else if (t === "battery_update") {
     if (msg.from === cfg.peer_id) onBatteryMsg(msg);
+  } else if (t === "screen_time_update") {
+    if (msg.from === cfg.peer_id) onScreenTimeMsg(msg);
   } else if (t === "pet_state") {
     onPetState(msg);
   } else if (t === "game") {
@@ -3196,6 +3201,49 @@ function toggleBatShare() {
   $("#s-bat").textContent = next ? "开" : "关";
   if (next) sendBattery(); else ws_send({type: "battery_update", off: true});
   toast(next ? "已开启,TA 能看到你的电量" : "已关闭,TA 看不到你的电量了");
+}
+
+// ========== 亮屏时长双向共享(仅安卓,iOS系统不开放这个权限) ==========
+let peer_screen = null; // {today_ms, is_on, ts}
+let screen_timer = null;
+function screenShareOn() { return localStorage.getItem("xiaochen_screen_share") !== "0"; }
+function screenTimeSupported() { return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.ScreenTime; }
+async function initScreenTime() {
+  $("#s-screen").textContent = !screenTimeSupported() ? "此设备不支持" : (screenShareOn() ? "开" : "关");
+  if (!screenTimeSupported()) return;
+  const ST = window.Capacitor.Plugins.ScreenTime;
+  const send = async () => {
+    try {
+      const info = await ST.getTodayMs();
+      if (screenShareOn()) ws_send({type: "screen_time_update", today_ms: info.todayMs, is_on: info.isScreenOn});
+    } catch (e) { /* 读不到就算了 */ }
+  };
+  ST.addListener("screenStateChanged", data => { if (screenShareOn()) ws_send({type: "screen_time_update", today_ms: data.todayMs, is_on: data.isScreenOn}); });
+  await send();
+  clearInterval(screen_timer); screen_timer = setInterval(send, 60000);
+}
+function toggleScreenShare() {
+  if (!screenTimeSupported()) { toast("这台设备读不到亮屏时长,没法共享给 TA(目前只支持安卓)"); return; }
+  const next = !screenShareOn();
+  localStorage.setItem("xiaochen_screen_share", next ? "1" : "0");
+  $("#s-screen").textContent = next ? "开" : "关";
+  toast(next ? "已开启,TA 能看到你今天的亮屏时长" : "已关闭,TA 看不到你的亮屏时长了");
+}
+function fmtScreenMs(ms) {
+  const mins = Math.round(ms / 60000);
+  if (mins < 60) return mins + "分钟";
+  return Math.floor(mins / 60) + "小时" + (mins % 60) + "分钟";
+}
+function onScreenTimeMsg(msg) {
+  peer_screen = {today_ms: msg.today_ms, is_on: msg.is_on, ts: msg.ts};
+  renderScreenTime();
+}
+function renderScreenTime() {
+  const pe = $("#screen-peer"); if (!pe) return;
+  const nm = cfg && cfg.peer_name ? cfg.peer_name : "TA";
+  if (peer_screen) {
+    pe.textContent = "📱 " + nm + " 今天亮屏 " + fmtScreenMs(peer_screen.today_ms) + (peer_screen.is_on ? " · 使用中" : "");
+  } else { pe.textContent = "📱 " + nm + " --"; }
 }
 
 // ========== 养小宸(状态在服务端,两个人喂的是同一只) ==========
