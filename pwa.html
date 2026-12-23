@@ -1075,11 +1075,13 @@ async function setupPushNotifications() {
     let perm = await PN.checkPermissions();
     if (perm.receive !== "granted") perm = await PN.requestPermissions();
     if (perm.receive !== "granted") return;
-    PN.addListener("registration", token => {
-      fetch(`/register_push?room=${encodeURIComponent(cfg.room)}&secret=${encodeURIComponent(cfg.secret)}`
-        + `&who=${encodeURIComponent(cfg.my_id)}&token=${encodeURIComponent(token.value)}`).catch(() => {});
-    });
-    PN.addListener("registrationError", err => console.error("push registration error", err));
+    await Promise.all([
+      PN.addListener("registration", token => {
+        fetch(`/register_push?room=${encodeURIComponent(cfg.room)}&secret=${encodeURIComponent(cfg.secret)}`
+          + `&who=${encodeURIComponent(cfg.my_id)}&token=${encodeURIComponent(token.value)}`).catch(() => {});
+      }),
+      PN.addListener("registrationError", err => console.error("push registration error", err)),
+    ]);
     await PN.register();
   } catch (e) { /* 没有Google服务或者权限被拒,静默跳过,不影响其它功能 */ }
 }
