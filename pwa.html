@@ -3648,6 +3648,7 @@ async function loadMemoryView() {
   mood_cal_year = now.getFullYear(); mood_cal_month = now.getMonth() + 1;
   renderMoodRow();
   await fetchMoodMonth();
+  renderMoodRow();
   renderMoodCalendar();
 }
 async function fetchMoodMonth() {
