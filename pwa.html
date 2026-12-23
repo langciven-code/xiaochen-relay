@@ -2724,13 +2724,18 @@ async function ltFetchTracks() {
   listEl.innerHTML = '<div class="music-empty">加载中...</div>';
   try {
     const res = await fetch(NETDISK_BASE_URL + "/api/files?folder=music", { headers: ltAuthHeaders() });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) {
+      let detail = "";
+      try { detail = (await res.json()).detail || ""; } catch (e2) {}
+      throw new Error("HTTP " + res.status + (detail ? " " + detail : ""));
+    }
     const files = await res.json();
     lt_tracks = files.filter(f => /\.(mp3|wav|m4a|ogg)$/i.test(f.filename));
     if (!lt_tracks.length) { listEl.innerHTML = '<div class="music-empty">曲库是空的,去网页网盘传几首歌到 music 文件夹~</div>'; return; }
     ltRenderTrackList();
   } catch (e) {
-    listEl.innerHTML = '<div class="music-empty">拉取曲库失败,检查一下网盘Key和网络</div>';
+    const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    listEl.innerHTML = '<div class="music-empty">拉取曲库失败: ' + esc(e.message || e) + '</div>';
   }
 }
 
