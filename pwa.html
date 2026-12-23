@@ -555,6 +555,7 @@ button.qa-opt:active { background: #ffe0ec; }
         <div class="tile" onclick="showView('pet')"><span class="ic">🐕</span><span class="lb">养小宸</span></div>
         <div class="tile" onclick="showView('games')"><span class="ic">🎲</span><span class="lb">玩一把</span></div>
         <div class="tile" onclick="showView('music')"><span class="ic">🎧</span><span class="lb">一起听</span></div>
+        <div class="tile" onclick="showView('shopping')"><span class="ic">🛒</span><span class="lb">购物清单</span></div>
         <div class="tile" onclick="showView('settings')"><span class="ic">⚙️</span><span class="lb">设置</span></div>
       </div>
     </div>
@@ -740,6 +741,18 @@ button.qa-opt:active { background: #ffe0ec; }
       </div>
       <div class="pet-meta" id="pet-meta"></div>
       <div class="pet-meta" style="margin-top:6px;">你们俩喂的是同一只小宸 · 饿过头再喂经验×1.5<br>一起玩游戏也能给小宸加经验(每天最多 20)</div>
+    </div>
+  </div>
+
+  <!-- 购物清单 -->
+  <div id="view-shopping" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🛒 购物清单</span></div>
+    <div class="view-body" style="padding:12px;">
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <input id="shopping-input" type="text" placeholder="要买点啥..." style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid #f0c6d6; font-size:15px;" onkeydown="if(event.key==='Enter') addShoppingItem()">
+        <button onclick="addShoppingItem()" style="padding:10px 16px; border-radius:10px; border:none; background:#ff6ab0; color:#fff; font-weight:600;">加</button>
+      </div>
+      <div id="shopping-list"></div>
     </div>
   </div>
 
@@ -1030,6 +1043,7 @@ function showView(name) {
   if (name === "trail") loadTrailView();
   if (name === "pet") { ws_send({type: "pet_get"}); renderPet(); }
   if (name === "music") ltFetchTracks();
+  if (name === "shopping") loadShoppingList();
   if (name === "lt-records") ltLoadRecords();
   if (name === "gomoku") setTimeout(goLayout, 30);
   if (name === "records") loadRecords();
@@ -2190,6 +2204,8 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id) onBatteryMsg(msg);
   } else if (t === "screen_time_update") {
     if (msg.from === cfg.peer_id) onScreenTimeMsg(msg);
+  } else if (t === "shopping_add" || t === "shopping_toggle" || t === "shopping_delete") {
+    onShoppingMsg(t, msg);
   } else if (t === "pet_state") {
     onPetState(msg);
   } else if (t === "game") {
@@ -3244,6 +3260,55 @@ function renderScreenTime() {
   if (peer_screen) {
     pe.textContent = "📱 " + nm + " 今天亮屏 " + fmtScreenMs(peer_screen.today_ms) + (peer_screen.is_on ? " · 使用中" : "");
   } else { pe.textContent = "📱 " + nm + " --"; }
+}
+
+// ========== 购物清单(两人共用一份,服务端持久化) ==========
+let shopping_cache = [];
+async function loadShoppingList() {
+  $("#shopping-list").innerHTML = '<div class="music-empty">加载中...</div>';
+  try {
+    const url = `/shopping/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}`;
+    const r = await fetch(url);
+    shopping_cache = await r.json();
+    renderShoppingList();
+  } catch (e) {
+    $("#shopping-list").innerHTML = '<div class="music-empty">加载失败,检查一下网络</div>';
+  }
+}
+function renderShoppingList() {
+  const body = $("#shopping-list");
+  if (!shopping_cache.length) { body.innerHTML = '<div class="music-empty">清单还是空的,加一个吧~</div>'; return; }
+  const esc = s => (s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const sorted = shopping_cache.slice().sort((a, b) => (a.checked - b.checked) || (a.ts - b.ts));
+  body.innerHTML = sorted.map(it => {
+    const who = it.checked_by ? (it.checked_by === cfg.my_id ? "我" : cfg.peer_name) : "";
+    return `<div class="shop-item${it.checked ? " done" : ""}" style="display:flex; align-items:center; gap:10px; padding:12px; background:#fff; border-radius:10px; margin-bottom:8px;">
+      <input type="checkbox" ${it.checked ? "checked" : ""} onchange="toggleShoppingItem(${it.id}, this.checked)" style="width:20px; height:20px;">
+      <span style="flex:1; ${it.checked ? "text-decoration:line-through; color:#bbb;" : ""}">${esc(it.text)}</span>
+      ${who ? `<span style="font-size:12px; color:#bbb;">${esc(who)}买了</span>` : ""}
+      <span onclick="deleteShoppingItem(${it.id})" style="color:#ccc; padding:4px 8px;">✕</span>
+    </div>`;
+  }).join("");
+}
+function addShoppingItem() {
+  const input = $("#shopping-input");
+  const text = input.value.trim();
+  if (!text) return;
+  ws_send({type: "shopping_add", text});
+  input.value = "";
+}
+function toggleShoppingItem(id, checked) { ws_send({type: "shopping_toggle", id, checked}); }
+function deleteShoppingItem(id) { ws_send({type: "shopping_delete", id}); }
+function onShoppingMsg(t, msg) {
+  if (t === "shopping_add") {
+    shopping_cache.push({id: msg.id, text: msg.text, checked: msg.checked, checked_by: msg.checked_by, added_by: msg.added_by, ts: msg.ts});
+  } else if (t === "shopping_toggle") {
+    const it = shopping_cache.find(x => x.id === msg.id);
+    if (it) { it.checked = msg.checked; it.checked_by = msg.checked_by; }
+  } else if (t === "shopping_delete") {
+    shopping_cache = shopping_cache.filter(x => x.id !== msg.id);
+  }
+  if ($("#view-shopping").classList.contains("active")) renderShoppingList();
 }
 
 // ========== 养小宸(状态在服务端,两个人喂的是同一只) ==========

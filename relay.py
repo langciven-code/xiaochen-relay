@@ -106,6 +106,10 @@ def init_db():
     conn.execute("""CREATE TABLE IF NOT EXISTS push_tokens (
         room TEXT NOT NULL, who TEXT NOT NULL, token TEXT NOT NULL, ts REAL NOT NULL,
         PRIMARY KEY (room, who))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS shopping_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, text TEXT NOT NULL,
+        checked INTEGER NOT NULL DEFAULT 0, checked_by TEXT DEFAULT '', added_by TEXT NOT NULL, ts REAL NOT NULL)""")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_shopping_room ON shopping_items(room, ts ASC)")
     conn.commit(); conn.close()
     log.info(f"DB ready at {DB_PATH}")
 
@@ -156,6 +160,41 @@ def fetch_push_token(room, who):
         return row[0] if row else None
     except Exception as e:
         log.warning(f"fetch_push_token fail: {e}"); return None
+
+
+def shopping_add(room, who, text):
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.execute("INSERT INTO shopping_items (room, text, added_by, ts) VALUES (?, ?, ?, ?)",
+                        (room, text, who, time.time()))
+    conn.commit()
+    item_id = cur.lastrowid
+    conn.close()
+    return item_id
+
+
+def shopping_toggle(room, item_id, checked, who):
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("UPDATE shopping_items SET checked=?, checked_by=? WHERE room=? AND id=?",
+                 (1 if checked else 0, who if checked else "", room, item_id))
+    conn.commit(); conn.close()
+
+
+def shopping_delete(room, item_id):
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("DELETE FROM shopping_items WHERE room=? AND id=?", (room, item_id))
+    conn.commit(); conn.close()
+
+
+def shopping_fetch(room):
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        rows = conn.execute(
+            "SELECT id, text, checked, checked_by, added_by, ts FROM shopping_items WHERE room=? ORDER BY ts ASC",
+            (room,)).fetchall()
+        conn.close()
+        return [{"id": r[0], "text": r[1], "checked": bool(r[2]), "checked_by": r[3], "added_by": r[4], "ts": r[5]} for r in rows]
+    except Exception as e:
+        log.warning(f"shopping_fetch fail: {e}"); return []
 
 
 def store_message(room, sender, mtype, payload):
@@ -387,6 +426,15 @@ async def process_request(path, request_headers):
             return http_resp(http.HTTPStatus.OK, '{"ok":true}', "application/json; charset=utf-8")
         except Exception as e:
             return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f'{{"ok":false,"error":"{e}"}}', "application/json; charset=utf-8")
+    if path.startswith("/shopping/"):
+        try:
+            u = urlparse(path); parts = u.path.split("/")
+            room = parts[2] if len(parts) > 2 else ""
+            q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
+            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            items = shopping_fetch(room)
+            return http_resp(http.HTTPStatus.OK, json.dumps(items, ensure_ascii=False), "application/json; charset=utf-8")
+        except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
     if path.startswith("/geocode"):
         try:
             u = urlparse(path); q = parse_qs(u.query)
@@ -702,6 +750,29 @@ async def handler(ws, path=None):
                     continue
                 LAST_SCREEN[room][client_id] = msg
                 await broadcast(room, msg, exclude_cid=client_id)
+                continue
+            if t == "shopping_add":
+                text = (msg.get("text") or "").strip()[:200]
+                if not text: continue
+                item_id = shopping_add(room, client_id, text)
+                out = {"type": "shopping_add", "id": item_id, "text": text, "added_by": client_id,
+                       "checked": False, "checked_by": "", "from": client_id, "ts": msg["ts"]}
+                await broadcast(room, out)
+                continue
+            if t == "shopping_toggle":
+                try: item_id = int(msg.get("id"))
+                except (TypeError, ValueError): continue
+                checked = bool(msg.get("checked"))
+                shopping_toggle(room, item_id, checked, client_id)
+                out = {"type": "shopping_toggle", "id": item_id, "checked": checked,
+                       "checked_by": client_id if checked else "", "from": client_id, "ts": msg["ts"]}
+                await broadcast(room, out)
+                continue
+            if t == "shopping_delete":
+                try: item_id = int(msg.get("id"))
+                except (TypeError, ValueError): continue
+                shopping_delete(room, item_id)
+                await broadcast(room, {"type": "shopping_delete", "id": item_id, "from": client_id, "ts": msg["ts"]})
                 continue
             if t == "game_record":
                 store_game_record(room, client_id, msg)
