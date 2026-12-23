@@ -72,10 +72,17 @@ PET_DECAY_PER_H = 4.0
 PET_FULL_LIMIT = 90          # 饱食度 >= 这个值就吃不下
 PET_ITEMS = {"bone": (25, 10), "fish": (15, 6), "cake": (40, 16)}
 PET_PLAY_DAILY_CAP = 20      # 玩游戏每天最多给小宸加多少经验
-# 装饰小窝:花经验买,买了就一直有,两人共用同一个小窝
-DECOR_CATALOG = {"sofa": 50, "plant": 30, "lamp": 40, "rug": 35, "painting": 45, "clock": 25, "tv": 60, "bed": 55}
-DECOR_ROOMS = {"living", "bedroom"}
-DECOR_DEFAULT_XY = {"x": 190, "y": 190}  # 房间场景高度固定260px,y不缩放,默认放中间偏下
+# 装饰小窝:花经验买,买了就一直有,两人共用同一个小窝。六个房间,每个房间自己的家具目录(同一个key在不同房间是不同东西)
+DECOR_CATALOG = {
+    "living": {"sofa": 40, "armchair": 35, "coffee_table": 25, "tv_stand": 45, "floor_lamp": 30, "hanging_plant": 20, "wall_clock": 20, "framed_landscape": 25, "floor_mat": 20},
+    "bedroom": {"bed": 50, "wardrobe": 45, "desk": 35, "nightstand": 20, "dresser": 35, "table_lamp": 25, "potted_plant": 20, "wall_clock": 20, "framed_picture": 25, "rug": 20},
+    "bathroom": {"bathtub": 45, "toilet": 30, "pedestal_sink": 30, "bathroom_mirror": 20, "bathroom_shelf": 20, "bathroom_plant": 18, "bath_mat": 15, "bathroom_art": 20},
+    "kitchen": {"fridge": 45, "stove": 40, "counter_sink": 35, "dining_table": 35, "dining_chair": 20, "wall_cabinet": 25, "pendant_lamp": 22, "wall_clock": 20},
+    "laundry": {"washer": 40, "stacked_washer_dryer": 45, "ironing_board": 25, "laundry_cabinet": 30, "clothes_rail": 22, "wire_shelf": 18, "cat_litter_box": 20, "spider_plant": 18},
+    "entryway": {"shoe_cabinet": 35, "entry_bench": 30, "coat_hooks": 18, "entry_mirror": 22, "umbrella_stand": 18, "hall_table_lamp": 25, "grandfather_clock": 40, "key_bowl": 12},
+}
+DECOR_ROOMS = set(DECOR_CATALOG.keys())
+DECOR_DEFAULT_XY = {"x": 20, "y": 170}  # 新房间画布380x560,地板线在150,默认放左上角floor附近,远离窗户/小宸
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
@@ -655,11 +662,12 @@ def pet_load(room, now):
 
 
 def _normalize_decor(d):
-    """兼容老数据:以前 decor 是纯字符串列表(["plant"]),现在要变成带坐标+房间的字典。"""
+    """兼容老数据:以前 decor 是纯字符串列表(["plant"]),现在要变成带坐标+房间+缩放的字典。"""
     if isinstance(d, str):
-        return {"item": d, "room": "living", "x": DECOR_DEFAULT_XY["x"], "y": DECOR_DEFAULT_XY["y"]}
+        return {"item": d, "room": "living", "x": DECOR_DEFAULT_XY["x"], "y": DECOR_DEFAULT_XY["y"], "scale": 1.0}
     return {"item": d.get("item", ""), "room": d.get("room", "living"),
-            "x": d.get("x", DECOR_DEFAULT_XY["x"]), "y": d.get("y", DECOR_DEFAULT_XY["y"])}
+            "x": d.get("x", DECOR_DEFAULT_XY["x"]), "y": d.get("y", DECOR_DEFAULT_XY["y"]),
+            "scale": d.get("scale", 1.0)}
 
 
 def pet_save(room, p):
@@ -703,16 +711,16 @@ async def handle_pet(room, sender, msg, ws):
         key = str(msg.get("item", ""))
         decor_room = str(msg.get("room", "living"))
         if decor_room not in DECOR_ROOMS: decor_room = "living"
-        cost = DECOR_CATALOG.get(key)
-        owned_keys = [d["item"] for d in p.get("decor", [])]
-        if cost is None or key in owned_keys:
+        cost = DECOR_CATALOG.get(decor_room, {}).get(key)
+        already_owned = any(d["item"] == key and d["room"] == decor_room for d in p.get("decor", []))
+        if cost is None or already_owned:
             await ws.send(json.dumps(pet_msg(p, reject="decor_invalid"), ensure_ascii=False))
             return
         if p["exp"] < cost:
             await ws.send(json.dumps(pet_msg(p, reject="decor_not_enough_exp"), ensure_ascii=False))
             return
         p["exp"] -= cost
-        p["decor"] = p.get("decor", []) + [{"item": key, "room": decor_room, **DECOR_DEFAULT_XY}]
+        p["decor"] = p.get("decor", []) + [{"item": key, "room": decor_room, "scale": 1.0, **DECOR_DEFAULT_XY}]
         pet_save(room, p)
         log.info(f"[{room}] {sender} 买了装饰 {key} -{cost}exp")
         await broadcast(room, pet_msg(p, event={"by": sender, "bought_decor": key}))
@@ -721,14 +729,15 @@ async def handle_pet(room, sender, msg, ws):
         decor_room = str(msg.get("room", "living"))
         if decor_room not in DECOR_ROOMS: decor_room = "living"
         try:
-            x = max(0, min(340, float(msg.get("x", 0))))
-            y = max(0, min(220, float(msg.get("y", 0))))
+            x = max(0, min(380, float(msg.get("x", 0))))
+            y = max(0, min(560, float(msg.get("y", 0))))
+            scale = max(0.5, min(2.0, float(msg.get("scale", 1.0))))
         except (TypeError, ValueError):
             return
         found = False
         for d in p.get("decor", []):
-            if d["item"] == key:
-                d["room"], d["x"], d["y"] = decor_room, x, y
+            if d["item"] == key and d["room"] == decor_room:
+                d["x"], d["y"], d["scale"] = x, y, scale
                 found = True
                 break
         if not found:
