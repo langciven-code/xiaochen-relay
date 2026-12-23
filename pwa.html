@@ -2636,13 +2636,17 @@ async function ltFetch(url, headers, wantBlob) {
       ok, status: r.status,
       json: async () => (typeof r.data === "string" ? JSON.parse(r.data) : r.data),
       blob: async () => {
-        const byteChars = atob(r.data);
+        const raw = r.data || "";
+        const b64 = raw.indexOf(",") >= 0 && raw.slice(0, 20).indexOf("base64") >= 0 ? raw.slice(raw.indexOf(",") + 1) : raw;
+        const byteChars = atob(b64);
         const byteNumbers = new Array(byteChars.length);
         for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
         return new Blob([new Uint8Array(byteNumbers)]);
       },
       text: async () => {
-        const byteChars = atob(r.data);
+        const raw = r.data || "";
+        const b64 = raw.indexOf(",") >= 0 && raw.slice(0, 20).indexOf("base64") >= 0 ? raw.slice(raw.indexOf(",") + 1) : raw;
+        const byteChars = atob(b64);
         const byteNumbers = new Array(byteChars.length);
         for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
         return new TextDecoder().decode(new Uint8Array(byteNumbers));
@@ -2872,7 +2876,7 @@ async function ltPlayTrack(filename, positionMs, fromRemote) {
       toast("跟" + cfg.peer_name + "一起听《" + name + "》啦 🎵");
     }
   } catch (e) {
-    toast("这首歌放不出来,检查一下网盘里有没有这个文件");
+    toast("这首歌放不出来: " + (e && e.message ? e.message : e));
   }
 }
 
