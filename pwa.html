@@ -784,7 +784,13 @@ button.qa-opt:active { background: #ffe0ec; }
         <button onclick="openDecorPanel('shop')"><span class="dd-ic">🛒</span><span class="dd-tx">购物</span></button>
         <button onclick="openDecorPanel('bag')"><span class="dd-ic">🎒</span><span class="dd-tx">装修</span></button>
       </div>
-      <div style="font-size:12px; color:#bbb; padding:8px 12px;">拖动家具挪位置,拖右下角的小把手能放大缩小,不能旋转</div>
+      <div id="decor-toolbar" style="display:flex; gap:8px; padding:8px 12px; background:#fff5f8; border-top:1px solid #ffe4ee;">
+        <button onclick="decorCancelEdits()" style="flex:1; padding:9px; border-radius:10px; background:#fff; border:1px solid #ffc5db; color:#8b2a4a; font-size:13px;">取消</button>
+        <button id="decor-undo-btn" onclick="decorUndo()" style="flex:1; padding:9px; border-radius:10px; background:#fff; border:1px solid #ffc5db; color:#8b2a4a; font-size:13px;">上一步</button>
+        <button id="decor-redo-btn" onclick="decorRedo()" style="flex:1; padding:9px; border-radius:10px; background:#fff; border:1px solid #ffc5db; color:#8b2a4a; font-size:13px;">下一步</button>
+        <button id="decor-save-btn" onclick="decorSaveEdits()" style="flex:1; padding:9px; border-radius:10px; background:#ff6ab0; border:none; color:#fff; font-size:13px; font-weight:600;">保存</button>
+      </div>
+      <div style="font-size:12px; color:#bbb; padding:0 12px 8px;">拖动家具挪位置,拖右下角的小把手能放大缩小,不能旋转</div>
     </div>
   </div>
   <div id="decor-panel-overlay" onclick="if(event.target===this) closeDecorPanel()">
@@ -3486,11 +3492,78 @@ const DECOR_ROOM_ORDER = ["living","bedroom","bathroom","kitchen","laundry","ent
 const DECOR_ROOM_LABELS = {living:"客厅",bedroom:"卧室",bathroom:"浴室",kitchen:"厨房",laundry:"洗衣房",entryway:"玄关"};
 const DECOR_ROOM_ICONS = {living:"🛋️",bedroom:"🛏️",bathroom:"🛁",kitchen:"🍳",laundry:"🧺",entryway:"🚪"};
 let current_decor_room = "living";
+let decor_saved_snapshot = null;  // 上次保存/进入房间时的状态,"取消"会恢复到这里
+let decor_undo_stack = [];
+let decor_redo_stack = [];
+
+function decorRoomItemsSnapshot() {
+  return ((pet && pet.decor) || [])
+    .filter(d => d.room === current_decor_room)
+    .map(d => ({item: d.item, x: d.x, y: d.y, scale: d.scale || 1}));
+}
+function decorApplySnapshot(snap) {
+  const owned = (pet && pet.decor) || [];
+  snap.forEach(s => {
+    const d = owned.find(x => x.item === s.item && x.room === current_decor_room);
+    if (d) { d.x = s.x; d.y = s.y; d.scale = s.scale; }
+  });
+}
+function decorResetEditState() {
+  decor_saved_snapshot = decorRoomItemsSnapshot();
+  decor_undo_stack = [];
+  decor_redo_stack = [];
+  decorUpdateToolbar();
+}
+function decorUpdateToolbar() {
+  $("#decor-undo-btn").disabled = decor_undo_stack.length === 0;
+  $("#decor-redo-btn").disabled = decor_redo_stack.length === 0;
+  $("#decor-undo-btn").style.opacity = decor_undo_stack.length === 0 ? 0.4 : 1;
+  $("#decor-redo-btn").style.opacity = decor_redo_stack.length === 0 ? 0.4 : 1;
+}
+function decorPushUndo(prevSnap) {
+  decor_undo_stack.push(prevSnap);
+  decor_redo_stack = [];
+  decorUpdateToolbar();
+}
+function decorUndo() {
+  if (!decor_undo_stack.length) return;
+  decor_redo_stack.push(decorRoomItemsSnapshot());
+  decorApplySnapshot(decor_undo_stack.pop());
+  decorUpdateToolbar();
+  renderDecorScene();
+}
+function decorRedo() {
+  if (!decor_redo_stack.length) return;
+  decor_undo_stack.push(decorRoomItemsSnapshot());
+  decorApplySnapshot(decor_redo_stack.pop());
+  decorUpdateToolbar();
+  renderDecorScene();
+}
+function decorCancelEdits() {
+  if (!decor_saved_snapshot) return;
+  decorApplySnapshot(decor_saved_snapshot);
+  decor_undo_stack = []; decor_redo_stack = [];
+  decorUpdateToolbar();
+  renderDecorScene();
+  toast("已撤销这次的摆放改动");
+}
+function decorSaveEdits() {
+  const owned = (pet && pet.decor) || [];
+  const inRoom = owned.filter(d => d.room === current_decor_room);
+  inRoom.forEach(d => {
+    ws_send({type: "pet_move_decor", item: d.item, room: current_decor_room, x: d.x, y: d.y, scale: d.scale || 1});
+  });
+  decor_saved_snapshot = decorRoomItemsSnapshot();
+  decor_undo_stack = []; decor_redo_stack = [];
+  decorUpdateToolbar();
+  toast("摆放保存好了~");
+}
 
 function switchDecorRoom(r) {
   current_decor_room = r;
   $("#decor-room-title").textContent = "🏠 " + DECOR_ROOM_LABELS[r];
   $("#decor-scene-wrap").style.backgroundImage = `url(/static/decor_bg_${r}.png)`;
+  decorResetEditState();
   renderDecorView();
 }
 function toggleDecorDrawer() {
@@ -3579,6 +3652,7 @@ function decorPointerDown(e, item, mode) {
     startClientX: e.clientX, startClientY: e.clientY,
     origX: d.x, origY: d.y, origScale: d.scale || 1,
     baseW: decorRoomInfo().items[item].w, baseH: decorRoomInfo().items[item].h,
+    preDragSnapshot: decorRoomItemsSnapshot(),
   };
   try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
 }
@@ -3610,7 +3684,7 @@ function decorPointerUp(e) {
     d.x = decor_drag.origX; d.y = decor_drag.origY; d.scale = decor_drag.origScale;
     toast("这里不行,会挡住窗户/门/小宸");
   } else {
-    ws_send({type: "pet_move_decor", item: d.item, room: current_decor_room, x: d.x, y: d.y, scale: d.scale});
+    decorPushUndo(decor_drag.preDragSnapshot);
   }
   decor_drag = null;
   renderDecorScene();
