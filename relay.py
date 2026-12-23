@@ -33,6 +33,10 @@ STATIC_DIR = Path(__file__).parent / "static"
 AMAP_KEY = os.environ.get("AMAP_KEY", "")
 GEOCODE_CACHE = {}  # "lat,lng(四舍五入到3位小数,约100米)" -> 地址文字,省着点调用高德免费额度
 
+# ---- 推送通知(FCM HTTP v1) ----
+FCM_SERVICE_ACCOUNT_JSON = os.environ.get("FCM_SERVICE_ACCOUNT_JSON", "")  # Firebase 服务账号私钥 json 的原文(整个文件内容)
+_fcm_access_token_cache = {"token": None, "exp": 0}
+
 ROOMS = defaultdict(lambda: defaultdict(list))
 OFFLINE_QUEUE = defaultdict(lambda: defaultdict(lambda: deque(maxlen=1000)))
 
@@ -55,6 +59,15 @@ EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_of
                    # lt_cmd: 一起听同步指令(play/pause/seek/heartbeat),心跳每5秒一条,
                    # 纯粹是播放进度的实时信号,没有留存价值,不进历史表省得数据库无限堆大
 
+PUSH_NOTIFY_TYPES = {
+    # 对方当前没连着 WS(app 在后台/被杀)时,这些消息类型值得推一条通知提醒点开看
+    "whisper": "发来一条消息", "voice_msg": "发来一条语音", "image_msg": "发来一张图片",
+}
+PUSH_BROADCAST_TYPES = {
+    # 这几种走的是 to:"*" 广播,不是定向 send_to,所以推送逻辑要单独判断谁在线
+    "diary_entry": "写了新日记", "post": "发了新动态",
+}
+
 
 def init_db():
     conn = sqlite3.connect(DB_PATH)
@@ -74,6 +87,9 @@ def init_db():
         room TEXT PRIMARY KEY, exp INTEGER NOT NULL DEFAULT 0, fullness REAL NOT NULL DEFAULT 60,
         ts REAL NOT NULL, fed_total INTEGER NOT NULL DEFAULT 0, last_by TEXT DEFAULT '',
         play_day TEXT DEFAULT '', play_exp INTEGER NOT NULL DEFAULT 0)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS push_tokens (
+        room TEXT NOT NULL, who TEXT NOT NULL, token TEXT NOT NULL, ts REAL NOT NULL,
+        PRIMARY KEY (room, who))""")
     conn.commit(); conn.close()
     log.info(f"DB ready at {DB_PATH}")
 
@@ -105,6 +121,25 @@ async def handle_avatar_update(room, sender, msg):
     log.info(f"[{room}] {sender} 换了头像 ({len(data)} chars)")
     await broadcast(room, {"type": "avatar_update", "from": sender, "data": data, "ts": time.time()},
                     exclude_cid=sender)
+
+
+def store_push_token(room, who, token):
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        conn.execute("INSERT OR REPLACE INTO push_tokens (room, who, token, ts) VALUES (?, ?, ?, ?)",
+                     (room, who, token, time.time()))
+        conn.commit(); conn.close()
+    except Exception as e: log.warning(f"store_push_token fail: {e}")
+
+
+def fetch_push_token(room, who):
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        row = conn.execute("SELECT token FROM push_tokens WHERE room=? AND who=?", (room, who)).fetchone()
+        conn.close()
+        return row[0] if row else None
+    except Exception as e:
+        log.warning(f"fetch_push_token fail: {e}"); return None
 
 
 def store_message(room, sender, mtype, payload):
@@ -159,6 +194,62 @@ def prune_old_trail(room, sender, keep_days=30):
         conn.commit(); conn.close()
     except Exception as e:
         log.warning(f"prune_old_trail fail: {e}")
+
+
+def _fcm_get_access_token_blocking():
+    """用服务账号私钥签 JWT,换一个一小时有效的 FCM 访问令牌(在线程里跑)。"""
+    import urllib.request
+    import jwt as pyjwt
+    sa = json.loads(FCM_SERVICE_ACCOUNT_JSON)
+    now = int(time.time())
+    claims = {
+        "iss": sa["client_email"], "sub": sa["client_email"],
+        "aud": "https://oauth2.googleapis.com/token",
+        "iat": now, "exp": now + 3600,
+        "scope": "https://www.googleapis.com/auth/firebase.messaging",
+    }
+    assertion = pyjwt.encode(claims, sa["private_key"], algorithm="RS256")
+    body = f"grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion={assertion}".encode()
+    req = urllib.request.Request("https://oauth2.googleapis.com/token", data=body, method="POST",
+                                  headers={"Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return data["access_token"], now + int(data.get("expires_in", 3600)) - 60
+
+
+async def _fcm_access_token():
+    if _fcm_access_token_cache["token"] and time.time() < _fcm_access_token_cache["exp"]:
+        return _fcm_access_token_cache["token"]
+    token, exp = await asyncio.to_thread(_fcm_get_access_token_blocking)
+    _fcm_access_token_cache["token"] = token
+    _fcm_access_token_cache["exp"] = exp
+    return token
+
+
+def _fcm_send_blocking(access_token, project_id, token, title, body, data):
+    import urllib.request
+    payload = {"message": {"token": token, "notification": {"title": title, "body": body}, "data": data or {}}}
+    req = urllib.request.Request(
+        f"https://fcm.googleapis.com/v1/projects/{project_id}/messages:send",
+        data=json.dumps(payload).encode("utf-8"), method="POST",
+        headers={"Content-Type": "application/json; charset=utf-8", "Authorization": f"Bearer {access_token}"})
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        return resp.read()
+
+
+async def send_push(room, who, title, body, data=None):
+    """给 room 里的 who 推一条通知(他当前没有任何 WS 连接时才有意义调用这个)。"""
+    if not FCM_SERVICE_ACCOUNT_JSON:
+        return
+    token = fetch_push_token(room, who)
+    if not token:
+        return
+    try:
+        sa = json.loads(FCM_SERVICE_ACCOUNT_JSON)
+        access_token = await _fcm_access_token()
+        await asyncio.to_thread(_fcm_send_blocking, access_token, sa["project_id"], token, title, body, data)
+    except Exception as e:
+        log.warning(f"send_push fail ({room}/{who}): {e}")
 
 
 def _regeo_blocking(lat, lng):
@@ -250,6 +341,36 @@ async def process_request(path, request_headers):
             avs = fetch_avatars(room)
             return http_resp(http.HTTPStatus.OK, json.dumps(avs, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
+    if path.startswith("/location_ping"):
+        try:
+            u = urlparse(path); q = parse_qs(u.query)
+            secret = (q.get("secret") or [""])[0]
+            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            room = (q.get("room") or [""])[0]
+            who = (q.get("who") or [""])[0]
+            if not room or not who: return http_resp(http.HTTPStatus.BAD_REQUEST, "missing room/who\n")
+            lat = float((q.get("lat") or [""])[0]); lng = float((q.get("lng") or [""])[0])
+            acc = float((q.get("acc") or ["0"])[0])
+            msg = {"type": "location_update", "from": who, "lat": lat, "lng": lng, "acc": acc, "ts": time.time()}
+            await handle_location_update(room, who, msg)
+            if (q.get("trail") or [""])[0] == "1":
+                store_message(room, who, "trail_point", {"lat": lat, "lng": lng})
+                prune_old_trail(room, who)
+            return http_resp(http.HTTPStatus.OK, '{"ok":true}', "application/json; charset=utf-8")
+        except Exception as e:
+            return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f'{{"ok":false,"error":"{e}"}}', "application/json; charset=utf-8")
+    if path.startswith("/register_push"):
+        try:
+            u = urlparse(path); q = parse_qs(u.query)
+            secret = (q.get("secret") or [""])[0]
+            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            room = (q.get("room") or [""])[0]; who = (q.get("who") or [""])[0]
+            token = (q.get("token") or [""])[0]
+            if not (room and who and token): return http_resp(http.HTTPStatus.BAD_REQUEST, "missing params\n")
+            store_push_token(room, who, token)
+            return http_resp(http.HTTPStatus.OK, '{"ok":true}', "application/json; charset=utf-8")
+        except Exception as e:
+            return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f'{{"ok":false,"error":"{e}"}}', "application/json; charset=utf-8")
     if path.startswith("/geocode"):
         try:
             u = urlparse(path); q = parse_qs(u.query)
@@ -501,6 +622,9 @@ async def handler(ws, path=None):
     first_conn = (conn_count == 1)
     if first_conn:
         await broadcast(room, {"type":"peer_online","from":client_id,"ts":time.time()}, exclude_cid=client_id)
+        for other_cid in list(ROOMS[room].keys()):
+            if other_cid != client_id and not ROOMS[room].get(other_cid):
+                await send_push(room, other_cid, "小宸", f"{client_id} 上线啦~")
 
     pending = OFFLINE_QUEUE[room][client_id]
     while pending:
@@ -563,8 +687,14 @@ async def handler(ws, path=None):
             to = msg.get("to", "*")
             if to == "*":
                 await broadcast(room, msg, exclude_cid=client_id)
+                if t in PUSH_BROADCAST_TYPES:
+                    for other_cid in list(ROOMS[room].keys()):
+                        if other_cid != client_id and not ROOMS[room].get(other_cid):
+                            await send_push(room, other_cid, "小宸", PUSH_BROADCAST_TYPES[t])
             else:
                 await send_to(room, to, msg)
+                if t in PUSH_NOTIFY_TYPES and not ROOMS[room].get(to):
+                    await send_push(room, to, "小宸", PUSH_NOTIFY_TYPES[t])
     except websockets.ConnectionClosed: pass
     except Exception as e: log.warning(f"[{room}] {client_id} err: {e}")
     finally:
