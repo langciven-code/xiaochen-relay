@@ -84,6 +84,22 @@ DECOR_CATALOG = {
 DECOR_ROOMS = set(DECOR_CATALOG.keys())
 DECOR_DEFAULT_XY = {"x": 20, "y": 170}  # 新房间画布380x560,地板线在150,默认放左上角floor附近,远离窗户/小宸
 
+# 金币任务:每日任务列表,完成了去领取加金币。金币专门用来买装饰小窝的家具(跟喂养经验分开)。
+COIN_TASKS = {
+    "checkin": {"name": "每日签到", "coins": 10},
+    "streak3": {"name": "连续签到 3 天", "coins": 15},
+    "streak7": {"name": "连续签到 7 天(每 7 天可再领)", "coins": 40},
+    "listen_together": {"name": "一起听歌满 15 分钟", "coins": 15},
+    "play_game": {"name": "今天玩了一局小游戏", "coins": 10},
+    "steps_goal": {"name": "今天走了 5000 步", "coins": 10},
+    "diary_today": {"name": "今天写了日记", "coins": 10},
+    "milestone": {"name": "纪念日/特殊日子", "coins": 50},
+    "far_trip": {"name": "今天去了 20 公里外的地方", "coins": 20},
+}
+LISTEN_TOGETHER_SECS_GOAL = 15 * 60
+STEPS_GOAL = 5000
+FAR_TRIP_KM = 20
+
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
                    "post_opened", "battery_update", "screen_time_update", "status_text_update", "step_update", "game", "lt_cmd"}  # 这些不进消息历史
@@ -123,6 +139,13 @@ def init_db():
         PRIMARY KEY (room, who))""")
     try: conn.execute("ALTER TABLE pet ADD COLUMN decor TEXT DEFAULT '[]'")
     except sqlite3.OperationalError: pass  # 列已经存在,老库迁移用
+    for col, default in [
+        ("coins", "0"), ("checkin_day", "''"), ("checkin_streak", "0"),
+        ("lt_day", "''"), ("lt_heartbeat_count", "0"),
+        ("task_day", "''"), ("task_claimed", "'[]'"),
+    ]:
+        try: conn.execute(f"ALTER TABLE pet ADD COLUMN {col} TEXT DEFAULT {default}")
+        except sqlite3.OperationalError: pass  # 列已经存在,老库迁移用
     conn.execute("""CREATE TABLE IF NOT EXISTS shopping_items (
         id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, text TEXT NOT NULL,
         checked INTEGER NOT NULL DEFAULT 0, checked_by TEXT DEFAULT '', added_by TEXT NOT NULL, ts REAL NOT NULL)""")
@@ -646,18 +669,32 @@ def fetch_game_records(room, limit=200):
 
 def pet_load(room, now):
     """读小宸状态并按时间衰减饱食度。"""
-    p = {"exp": 0, "fullness": 60.0, "ts": now, "fed_total": 0, "last_by": "", "play_day": "", "play_exp": 0, "decor": []}
+    p = {"exp": 0, "fullness": 60.0, "ts": now, "fed_total": 0, "last_by": "", "play_day": "", "play_exp": 0, "decor": [],
+         "coins": 0, "checkin_day": "", "checkin_streak": 0, "lt_day": "", "lt_heartbeat_count": 0,
+         "task_day": "", "task_claimed": []}
     try:
         conn = sqlite3.connect(DB_PATH)
-        r = conn.execute("SELECT exp, fullness, ts, fed_total, last_by, play_day, play_exp, decor FROM pet WHERE room=?", (room,)).fetchone()
+        r = conn.execute("""SELECT exp, fullness, ts, fed_total, last_by, play_day, play_exp, decor,
+                             coins, checkin_day, checkin_streak, lt_day, lt_heartbeat_count, task_day, task_claimed
+                             FROM pet WHERE room=?""", (room,)).fetchone()
         conn.close()
         if r:
             raw_decor = json.loads(r[7]) if r[7] else []
             p = {"exp": r[0], "fullness": r[1], "ts": r[2], "fed_total": r[3], "last_by": r[4] or "",
-                 "play_day": r[5] or "", "play_exp": r[6], "decor": [_normalize_decor(d) for d in raw_decor]}
+                 "play_day": r[5] or "", "play_exp": r[6], "decor": [_normalize_decor(d) for d in raw_decor],
+                 "coins": int(r[8] or 0), "checkin_day": r[9] or "", "checkin_streak": int(r[10] or 0),
+                 "lt_day": r[11] or "", "lt_heartbeat_count": int(r[12] or 0),
+                 "task_day": r[13] or "", "task_claimed": json.loads(r[14]) if r[14] else []}
     except Exception as e: log.warning(f"pet_load fail: {e}")
     p["fullness"] = max(0.0, p["fullness"] - max(0.0, now - p["ts"]) / 3600 * PET_DECAY_PER_H)
     p["ts"] = now
+    today = time.strftime("%Y-%m-%d")
+    if p["task_day"] != today:
+        p["task_day"] = today
+        p["task_claimed"] = []
+    if p["lt_day"] != today:
+        p["lt_day"] = today
+        p["lt_heartbeat_count"] = 0
     return p
 
 
@@ -670,19 +707,34 @@ def _normalize_decor(d):
             "scale": d.get("scale", 1.0), "placed": d.get("placed", True)}
 
 
+def bump_listen_heartbeat(room):
+    """一起听每 5 秒一条心跳,攒够 LISTEN_TOGETHER_SECS_GOAL 就能领"一起听歌"任务。"""
+    now = time.time()
+    p = pet_load(room, now)
+    p["lt_heartbeat_count"] = p.get("lt_heartbeat_count", 0) + 1
+    pet_save(room, p)
+
+
 def pet_save(room, p):
     try:
         conn = sqlite3.connect(DB_PATH)
-        conn.execute("INSERT OR REPLACE INTO pet (room, exp, fullness, ts, fed_total, last_by, play_day, play_exp, decor) VALUES (?,?,?,?,?,?,?,?,?)",
+        conn.execute("""INSERT OR REPLACE INTO pet
+                     (room, exp, fullness, ts, fed_total, last_by, play_day, play_exp, decor,
+                      coins, checkin_day, checkin_streak, lt_day, lt_heartbeat_count, task_day, task_claimed)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                      (room, p["exp"], p["fullness"], p["ts"], p["fed_total"], p["last_by"], p["play_day"], p["play_exp"],
-                      json.dumps(p.get("decor", []))))
+                      json.dumps(p.get("decor", [])), p.get("coins", 0), p.get("checkin_day", ""), p.get("checkin_streak", 0),
+                      p.get("lt_day", ""), p.get("lt_heartbeat_count", 0), p.get("task_day", ""),
+                      json.dumps(p.get("task_claimed", []))))
         conn.commit(); conn.close()
     except Exception as e: log.warning(f"pet_save fail: {e}")
 
 
 def pet_msg(p, **extra):
     return {"type": "pet_state", "exp": int(p["exp"]), "fullness": round(p["fullness"], 1),
-            "fed_total": p["fed_total"], "last_by": p["last_by"], "decor": p.get("decor", []), "ts": time.time(), **extra}
+            "fed_total": p["fed_total"], "last_by": p["last_by"], "decor": p.get("decor", []),
+            "coins": int(p.get("coins", 0)), "checkin_streak": p.get("checkin_streak", 0),
+            "task_claimed": p.get("task_claimed", []), "ts": time.time(), **extra}
 
 
 async def handle_pet(room, sender, msg, ws):
@@ -716,13 +768,13 @@ async def handle_pet(room, sender, msg, ws):
         if cost is None or already_owned:
             await ws.send(json.dumps(pet_msg(p, reject="decor_invalid"), ensure_ascii=False))
             return
-        if p["exp"] < cost:
-            await ws.send(json.dumps(pet_msg(p, reject="decor_not_enough_exp"), ensure_ascii=False))
+        if p.get("coins", 0) < cost:
+            await ws.send(json.dumps(pet_msg(p, reject="decor_not_enough_coins"), ensure_ascii=False))
             return
-        p["exp"] -= cost
+        p["coins"] -= cost
         p["decor"] = p.get("decor", []) + [{"item": key, "room": decor_room, "scale": 1.0, "placed": True, **DECOR_DEFAULT_XY}]
         pet_save(room, p)
-        log.info(f"[{room}] {sender} 买了装饰 {key} -{cost}exp")
+        log.info(f"[{room}] {sender} 买了装饰 {key} -{cost}金币")
         await broadcast(room, pet_msg(p, event={"by": sender, "bought_decor": key}))
     elif t == "pet_move_decor":
         key = str(msg.get("item", ""))
@@ -757,6 +809,55 @@ async def handle_pet(room, sender, msg, ws):
             await broadcast(room, pet_msg(p, event={"by": sender, "play": n}))
         else:
             await ws.send(json.dumps(pet_msg(p), ensure_ascii=False))
+    elif t == "pet_claim_task":
+        task = str(msg.get("task", ""))
+        info = COIN_TASKS.get(task)
+        today = time.strftime("%Y-%m-%d")
+        if not info:
+            await ws.send(json.dumps(pet_msg(p, reject="task_invalid"), ensure_ascii=False))
+            return
+        claimed = set(p.get("task_claimed", []))
+        if task in claimed:
+            await ws.send(json.dumps(pet_msg(p, reject="task_already_claimed"), ensure_ascii=False))
+            return
+        ok = False
+        if task == "checkin":
+            if p.get("checkin_day") != today:
+                from datetime import date, timedelta
+                yesterday = (date.today() - timedelta(days=1)).strftime("%Y-%m-%d")
+                streak = (p.get("checkin_streak", 0) + 1) if p.get("checkin_day") == yesterday else 1
+                p["checkin_day"] = today
+                p["checkin_streak"] = streak
+                ok = True
+        elif task == "streak3":
+            ok = p.get("checkin_day") == today and p.get("checkin_streak", 0) >= 3
+        elif task == "streak7":
+            streak = p.get("checkin_streak", 0)
+            ok = p.get("checkin_day") == today and streak >= 7 and streak % 7 == 0
+        elif task == "listen_together":
+            ok = p.get("lt_day") == today and p.get("lt_heartbeat_count", 0) * 5 >= LISTEN_TOGETHER_SECS_GOAL
+        elif task == "play_game":
+            recs = fetch_game_records(room, limit=50)
+            ok = any(time.strftime("%Y-%m-%d", time.localtime(r["ended"])) == today for r in recs)
+        elif task == "steps_goal":
+            ok = any(sp.get("steps", 0) >= STEPS_GOAL for sp in LAST_STEPS.get(room, {}).values())
+        elif task == "diary_today":
+            hist = fetch_history(room, limit=50)
+            ok = any(h["type"] == "diary_entry" and time.strftime("%Y-%m-%d", time.localtime(h["ts"])) == today for h in hist)
+        elif task == "milestone":
+            ok = bool(msg.get("is_milestone"))
+        elif task == "far_trip":
+            try: ok = float(msg.get("distance_km", 0)) >= FAR_TRIP_KM
+            except (TypeError, ValueError): ok = False
+        if not ok:
+            await ws.send(json.dumps(pet_msg(p, reject="task_not_done"), ensure_ascii=False))
+            return
+        p["coins"] = p.get("coins", 0) + info["coins"]
+        claimed.add(task)
+        p["task_claimed"] = list(claimed)
+        pet_save(room, p)
+        log.info(f"[{room}] {sender} 领取任务 {task} +{info['coins']}金币")
+        await broadcast(room, pet_msg(p, event={"by": sender, "claimed_task": task, "coins": info["coins"]}))
     else:  # pet_get
         pet_save(room, p)
         await ws.send(json.dumps(pet_msg(p), ensure_ascii=False))
@@ -912,9 +1013,11 @@ async def handler(ws, path=None):
             if t == "game_record":
                 store_game_record(room, client_id, msg)
                 continue
-            if t in ("pet_get", "pet_feed", "pet_play", "pet_buy_decor", "pet_move_decor"):
+            if t in ("pet_get", "pet_feed", "pet_play", "pet_buy_decor", "pet_move_decor", "pet_claim_task"):
                 await handle_pet(room, client_id, msg, ws)
                 continue
+            if t == "lt_cmd" and msg.get("action") == "heartbeat":
+                bump_listen_heartbeat(room)  # 一起听心跳计数,凑够时长给"一起听歌"任务解锁,不 continue,照常转发给对方
 
             # 存历史
             if t and t not in EPHEMERAL_TYPES:
