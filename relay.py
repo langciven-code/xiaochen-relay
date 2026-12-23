@@ -143,6 +143,7 @@ def init_db():
         ("coins", "0"), ("checkin_day", "''"), ("checkin_streak", "0"),
         ("lt_day", "''"), ("lt_heartbeat_count", "0"),
         ("task_day", "''"), ("task_claimed", "'[]'"),
+        ("pet_pos", "'{}'"),  # 小宸在每个房间自己的位置/是否显示,格式 {room: {x,y,placed}}
     ]:
         try: conn.execute(f"ALTER TABLE pet ADD COLUMN {col} TEXT DEFAULT {default}")
         except sqlite3.OperationalError: pass  # 列已经存在,老库迁移用
@@ -671,11 +672,11 @@ def pet_load(room, now):
     """读小宸状态并按时间衰减饱食度。"""
     p = {"exp": 0, "fullness": 60.0, "ts": now, "fed_total": 0, "last_by": "", "play_day": "", "play_exp": 0, "decor": [],
          "coins": 0, "checkin_day": "", "checkin_streak": 0, "lt_day": "", "lt_heartbeat_count": 0,
-         "task_day": "", "task_claimed": []}
+         "task_day": "", "task_claimed": [], "pet_pos": {}}
     try:
         conn = sqlite3.connect(DB_PATH)
         r = conn.execute("""SELECT exp, fullness, ts, fed_total, last_by, play_day, play_exp, decor,
-                             coins, checkin_day, checkin_streak, lt_day, lt_heartbeat_count, task_day, task_claimed
+                             coins, checkin_day, checkin_streak, lt_day, lt_heartbeat_count, task_day, task_claimed, pet_pos
                              FROM pet WHERE room=?""", (room,)).fetchone()
         conn.close()
         if r:
@@ -684,7 +685,8 @@ def pet_load(room, now):
                  "play_day": r[5] or "", "play_exp": r[6], "decor": [_normalize_decor(d) for d in raw_decor],
                  "coins": int(r[8] or 0), "checkin_day": r[9] or "", "checkin_streak": int(r[10] or 0),
                  "lt_day": r[11] or "", "lt_heartbeat_count": int(r[12] or 0),
-                 "task_day": r[13] or "", "task_claimed": json.loads(r[14]) if r[14] else []}
+                 "task_day": r[13] or "", "task_claimed": json.loads(r[14]) if r[14] else [],
+                 "pet_pos": json.loads(r[15]) if r[15] else {}}
     except Exception as e: log.warning(f"pet_load fail: {e}")
     p["fullness"] = max(0.0, p["fullness"] - max(0.0, now - p["ts"]) / 3600 * PET_DECAY_PER_H)
     p["ts"] = now
@@ -749,12 +751,12 @@ def pet_save(room, p):
         conn = sqlite3.connect(DB_PATH)
         conn.execute("""INSERT OR REPLACE INTO pet
                      (room, exp, fullness, ts, fed_total, last_by, play_day, play_exp, decor,
-                      coins, checkin_day, checkin_streak, lt_day, lt_heartbeat_count, task_day, task_claimed)
-                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                      coins, checkin_day, checkin_streak, lt_day, lt_heartbeat_count, task_day, task_claimed, pet_pos)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                      (room, p["exp"], p["fullness"], p["ts"], p["fed_total"], p["last_by"], p["play_day"], p["play_exp"],
                       json.dumps(p.get("decor", [])), p.get("coins", 0), p.get("checkin_day", ""), p.get("checkin_streak", 0),
                       p.get("lt_day", ""), p.get("lt_heartbeat_count", 0), p.get("task_day", ""),
-                      json.dumps(p.get("task_claimed", []))))
+                      json.dumps(p.get("task_claimed", [])), json.dumps(p.get("pet_pos", {}))))
         conn.commit(); conn.close()
     except Exception as e: log.warning(f"pet_save fail: {e}")
 
@@ -764,7 +766,7 @@ def pet_msg(p, **extra):
             "fed_total": p["fed_total"], "last_by": p["last_by"], "decor": p.get("decor", []),
             "coins": int(p.get("coins", 0)), "checkin_streak": p.get("checkin_streak", 0),
             "task_claimed": p.get("task_claimed", []), "task_available": p.get("task_available", []),
-            "ts": time.time(), **extra}
+            "pet_pos": p.get("pet_pos", {}), "ts": time.time(), **extra}
 
 
 async def handle_pet(room, sender, msg, ws):
@@ -839,6 +841,20 @@ async def handle_pet(room, sender, msg, ws):
             await broadcast(room, pet_msg(p, event={"by": sender, "play": n}))
         else:
             await ws.send(json.dumps(pet_msg(p), ensure_ascii=False))
+    elif t == "pet_move_self":
+        decor_room = str(msg.get("room", "living"))
+        if decor_room not in DECOR_ROOMS: decor_room = "living"
+        try:
+            x = max(0, min(380, float(msg.get("x", 0))))
+            y = max(0, min(560, float(msg.get("y", 0))))
+        except (TypeError, ValueError):
+            return
+        placed = bool(msg.get("placed", True))
+        pet_pos = p.get("pet_pos", {})
+        pet_pos[decor_room] = {"x": x, "y": y, "placed": placed}
+        p["pet_pos"] = pet_pos
+        pet_save(room, p)
+        await broadcast(room, pet_msg(p, event={"by": sender, "moved_self": decor_room}))
     elif t == "pet_claim_task":
         task = str(msg.get("task", ""))
         info = COIN_TASKS.get(task)
@@ -1044,7 +1060,7 @@ async def handler(ws, path=None):
             if t == "game_record":
                 store_game_record(room, client_id, msg)
                 continue
-            if t in ("pet_get", "pet_feed", "pet_play", "pet_buy_decor", "pet_move_decor", "pet_claim_task"):
+            if t in ("pet_get", "pet_feed", "pet_play", "pet_buy_decor", "pet_move_decor", "pet_claim_task", "pet_move_self"):
                 await handle_pet(room, client_id, msg, ws)
                 continue
             if t == "lt_cmd" and msg.get("action") == "heartbeat":
