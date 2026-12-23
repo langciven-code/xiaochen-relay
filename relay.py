@@ -151,6 +151,9 @@ def init_db():
         id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, text TEXT NOT NULL,
         checked INTEGER NOT NULL DEFAULT 0, checked_by TEXT DEFAULT '', added_by TEXT NOT NULL, ts REAL NOT NULL)""")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_shopping_room ON shopping_items(room, ts ASC)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS moods (
+        room TEXT NOT NULL, who TEXT NOT NULL, date TEXT NOT NULL, mood TEXT NOT NULL, ts REAL NOT NULL,
+        PRIMARY KEY (room, who, date))""")
     conn.commit(); conn.close()
     log.info(f"DB ready at {DB_PATH}")
 
@@ -236,6 +239,31 @@ def shopping_fetch(room):
         return [{"id": r[0], "text": r[1], "checked": bool(r[2]), "checked_by": r[3], "added_by": r[4], "ts": r[5]} for r in rows]
     except Exception as e:
         log.warning(f"shopping_fetch fail: {e}"); return []
+
+
+# ========== 心情打卡(回忆页):每人每天一条,当天随时可改 ==========
+MOOD_VALUES = {"happy", "ok", "meh", "sad", "cry"}
+
+def mood_set(room, who, date_str, mood):
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute(
+        "INSERT INTO moods (room, who, date, mood, ts) VALUES (?,?,?,?,?) "
+        "ON CONFLICT(room, who, date) DO UPDATE SET mood=excluded.mood, ts=excluded.ts",
+        (room, who, date_str, mood, time.time()))
+    conn.commit(); conn.close()
+
+
+def mood_fetch_month(room, year, month):
+    try:
+        prefix = f"{year:04d}-{month:02d}-"
+        conn = sqlite3.connect(DB_PATH)
+        rows = conn.execute(
+            "SELECT who, date, mood FROM moods WHERE room=? AND date LIKE ? ORDER BY date ASC",
+            (room, prefix + "%")).fetchall()
+        conn.close()
+        return [{"who": r[0], "date": r[1], "mood": r[2]} for r in rows]
+    except Exception as e:
+        log.warning(f"mood_fetch_month fail: {e}"); return []
 
 
 def store_message(room, sender, mtype, payload):
@@ -509,6 +537,16 @@ async def process_request(path, request_headers):
             q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
             if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             items = shopping_fetch(room)
+            return http_resp(http.HTTPStatus.OK, json.dumps(items, ensure_ascii=False), "application/json; charset=utf-8")
+        except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
+    if path.startswith("/moods/"):
+        try:
+            u = urlparse(path); parts = u.path.split("/")
+            room = parts[2] if len(parts) > 2 else ""
+            q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
+            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            year = int((q.get("year") or [""])[0]); month = int((q.get("month") or [""])[0])
+            items = mood_fetch_month(room, year, month)
             return http_resp(http.HTTPStatus.OK, json.dumps(items, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
     if path.startswith("/geocode"):
@@ -1059,6 +1097,13 @@ async def handler(ws, path=None):
                 continue
             if t == "game_record":
                 store_game_record(room, client_id, msg)
+                continue
+            if t == "mood_set":
+                mood = msg.get("mood")
+                if mood not in MOOD_VALUES: continue
+                date_str = msg.get("date") or time.strftime("%Y-%m-%d", time.localtime(msg["ts"]))
+                mood_set(room, client_id, date_str, mood)
+                await broadcast(room, {"type": "mood_set", "from": client_id, "ts": msg["ts"], "date": date_str, "mood": mood})
                 continue
             if t in ("pet_get", "pet_feed", "pet_play", "pet_buy_decor", "pet_move_decor", "pet_claim_task", "pet_move_self"):
                 await handle_pet(room, client_id, msg, ws)

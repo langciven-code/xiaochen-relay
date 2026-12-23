@@ -32,6 +32,47 @@ input, select { font-family: inherit; }
 #login .foot { text-align: center; font-size: 11px; color: #c56986; margin-top: 20px; }
 
 #main { display: none; height: 100vh; height: 100dvh; flex-direction: column; background: #ffeef5; position: relative; }
+/* ===== 底部五栏导航:小窝·玩乐·[主页]·回忆·我的 ===== */
+#tabbar { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: 64px; height: calc(64px + env(safe-area-inset-bottom,0px)); padding-bottom: env(safe-area-inset-bottom,0px); background: #fffaf2; border-top: 1px solid #e6dcc8; align-items: center; z-index: 60; }
+#tabbar.show { display: flex; }
+#tabbar .tabitem { flex: 1; display: flex; align-items: center; justify-content: center; height: 64px; }
+#tabbar .tabitem img { width: 24px; height: 24px; image-rendering: pixelated; opacity: 0.5; }
+#tabbar .tabitem.active img { opacity: 1; }
+#tabbar .tabspace { flex: 1.3; }
+#tabbar .tabfab { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); width: 58px; height: 58px; border-radius: 50%; background: #fffaf2; border: 2px solid #e6dcc8; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(74,56,32,0.12); }
+#tabbar .tabfab img { width: 28px; height: 28px; image-rendering: pixelated; opacity: 0.55; }
+#tabbar .tabfab.active { background: #c98a3f; border: 4px solid #fffaf2; }
+#tabbar .tabfab.active img { opacity: 1; }
+body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
+/* ===== 玩乐页(bento拼贴) ===== */
+.play-body { flex: 1; overflow-y: auto; padding: 14px 14px 76px; background: #f6efe4; }
+.play-banner { background: linear-gradient(135deg,#f3c7d6,#eda6c0); border-radius: 16px; padding: 16px; display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.play-banner img { width: 36px; height: 36px; image-rendering: pixelated; }
+.play-banner .tt { font-size: 16px; font-weight: 700; color: #7a2a45; }
+.play-banner .sub { font-size: 11px; color: #9a4a63; margin-top: 2px; }
+.play-row { display: flex; gap: 12px; height: 280px; }
+.play-tile { background: #fff; border: 1px solid #efe6d6; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; }
+.play-tile img { width: 28px; height: 28px; image-rendering: pixelated; margin-bottom: auto; }
+.play-tile .tt { font-size: 13px; color: #4a3820; font-weight: 700; }
+.play-tile .sub { font-size: 11px; color: #a0895f; }
+.play-tile-big { flex: 1.1; background: #f3e3cf; }
+.play-col { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.play-col .play-tile { flex: 1; }
+/* ===== 回忆页 ===== */
+.memory-body { flex: 1; overflow-y: auto; padding: 14px 14px 76px; background: #f6efe4; }
+.mem-card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; border: 1px solid #efe6d6; }
+.mem-ttl { font-size: 12px; color: #a0895f; margin-bottom: 8px; }
+.mood-row { display: flex; justify-content: space-between; }
+.mood-row .mood-btn { width: 40px; height: 40px; border-radius: 50%; background: #efe4cf; display: flex; align-items: center; justify-content: center; font-size: 20px; border: none; }
+.mood-row .mood-btn.sel { background: #c98a3f; box-shadow: 0 0 0 2px #c98a3f inset; }
+.mood-cal { display: grid; grid-template-columns: repeat(7,1fr); gap: 5px; }
+.mood-cal .mc-day { aspect-ratio: 1; border-radius: 7px; background: #efe4cf; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #a0895f; }
+.mood-cal .mc-day.mc-empty { background: transparent; }
+.mem-tile { background: #fff; border: 1px solid #efe6d6; border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.mem-tile img { width: 26px; height: 26px; image-rendering: pixelated; }
+.mem-tile .tt { font-size: 14px; color: #4a3820; font-weight: 700; }
+.mem-export-row { display: flex; gap: 8px; }
+.mem-export-row button { flex: 1; border: 1px solid #e6dcc8; background: #fffaf2; color: #8a6a3f; border-radius: 10px; padding: 8px; font-size: 12px; }
 #main.active { display: flex; }
 
 /* ===== 主屏(九宫格入口) ===== */
@@ -567,6 +608,16 @@ button.qa-opt:active { background: #ffe0ec; }
 <!-- 主屏 -->
 <div id="main">
 
+  <!-- 底部五栏导航:小窝 · 玩乐 · [主页] · 回忆 · 我的 -->
+  <div id="tabbar">
+    <div class="tabitem" data-tab="decor" onclick="switchTab('decor')"><img src="/static/icons/door.png"></div>
+    <div class="tabitem" data-tab="play" onclick="switchTab('play')"><img src="/static/icons/cards.png"></div>
+    <div class="tabspace"></div>
+    <div class="tabitem" data-tab="memory" onclick="switchTab('memory')"><img src="/static/icons/calendar.png"></div>
+    <div class="tabitem" data-tab="settings" onclick="switchTab('settings')"><img src="/static/icons/gear.png"></div>
+    <div class="tabfab active" id="tabfab-home" onclick="switchTab('home')"><img src="/static/icons/heart_white.png"></div>
+  </div>
+
   <!-- 九宫格入口 -->
   <div id="home" class="active">
     <div id="home-head">
@@ -603,6 +654,26 @@ button.qa-opt:active { background: #ffe0ec; }
   </div>
 
   <!-- 聊天(消息记录 + 输入区合一) -->
+  <div id="view-play" class="view">
+    <div class="view-head"><span class="vtitle">🎲 玩乐</span></div>
+    <div class="play-body">
+      <div class="play-banner" onclick="showView('functions')">
+        <img src="/static/icons/heart.png">
+        <div><div class="tt">撩TA</div><div class="sub">想你 · 抱抱 · 亲亲 · 道歉...</div></div>
+      </div>
+      <div class="play-row">
+        <div class="play-tile play-tile-big" onclick="showView('music')">
+          <img src="/static/icons/headphones.png">
+          <div class="tt">一起听</div><div class="sub">两人同步听歌,还能看歌词</div>
+        </div>
+        <div class="play-col">
+          <div class="play-tile" onclick="showView('games')"><img src="/static/icons/cards.png"><div class="tt">玩一把</div></div>
+          <div class="play-tile" onclick="showView('shopping')"><img src="/static/icons/cart.png"><div class="tt">购物清单</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="view-chat" class="view">
     <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💬 聊天</span></div>
     <div class="view-body" id="chat"></div>
@@ -694,6 +765,26 @@ button.qa-opt:active { background: #ffe0ec; }
   </div>
 
   <!-- 日记 -->
+  <div id="view-memory" class="view">
+    <div class="view-head"><span class="vtitle">📅 回忆</span></div>
+    <div class="memory-body">
+      <div class="mem-card">
+        <div class="mem-ttl">今天心情(随时可改)</div>
+        <div class="mood-row" id="mood-row"></div>
+      </div>
+      <div class="mem-card">
+        <div class="mem-ttl" id="mood-cal-ttl">心情日历</div>
+        <div class="mood-cal" id="mood-cal"></div>
+      </div>
+      <div class="mem-tile" onclick="showView('diary')"><img src="/static/icons/diary.png"><div class="tt">日记</div></div>
+      <div class="mem-tile" onclick="showView('anniversary')"><img src="/static/icons/calendar.png"><div class="tt">纪念日</div></div>
+      <div class="mem-card">
+        <div class="mem-ttl">导出</div>
+        <div class="mem-export-row"><button onclick="exportChatHistory()">聊天记录</button><button onclick="exportDiaryHistory()">日记</button><button onclick="exportAllImages()">图片</button></div>
+      </div>
+    </div>
+  </div>
+
   <div id="view-diary" class="view">
     <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">📖 日记</span><button class="head-add" onclick="openDiaryCalendar()">🗓️</button><button class="head-add" id="btn-checkin" onclick="doCheckin()">✅ 打卡</button><button class="head-add" onclick="addDiaryEntry()">✏️ 写</button></div>
     <div class="view-body diary-body" id="diary-body">
@@ -788,7 +879,6 @@ button.qa-opt:active { background: #ffe0ec; }
   <!-- 装饰小窝(花养小宸攒的经验买,可拖拽+缩放摆放,六个房间,右侧可隐藏抽屉:房间/喂食/购物/装修) -->
   <div id="view-decor" class="view">
     <div class="view-head">
-      <button class="back-btn" onclick="showView('pet')">‹</button>
       <span class="vtitle" id="decor-room-title">🏠 装饰小窝</span>
       <span class="head-add" id="decor-coin-badge"><img src="/static/coin_icon.png" style="width:14px; height:14px; vertical-align:-2px; image-rendering:pixelated;"> 0</span>
     </div>
@@ -931,7 +1021,7 @@ button.qa-opt:active { background: #ffe0ec; }
 
   <!-- 设置 -->
   <div id="view-settings" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">⚙️ 设置</span></div>
+    <div class="view-head"><span class="vtitle">⚙️ 我的</span></div>
     <div class="view-body">
       <div class="avatar-row">
         <div class="a-box"><div class="a-img clickable" id="my-avatar-preview" onclick="changeAvatar('me')">🐕</div><div class="a-label">我的头像</div><div class="a-label" style="font-size:10px;margin-top:2px;">点击换</div></div>
@@ -1116,12 +1206,24 @@ function setAvatar(who, data) { localStorage.setItem("xiaochen_avatar_" + who, d
 function showLogin() { $("#login").style.display = "flex"; $("#main").classList.remove("active"); const saved = loadCfg(); if (saved.my_id) $("#in-myid").value = saved.my_id; if (saved.room) $("#in-room").value = saved.room; }
 
 // ===== 视图路由(主屏九宫格 + 二级全屏视图) =====
+const TAB_VIEWS = ["home", "decor", "play", "memory", "settings"];
+function switchTab(name) { showView(name); }
 function showView(name) {
   document.querySelectorAll("#main > .view").forEach(v => v.classList.remove("active"));
   $("#home").classList.toggle("active", name === "home");
   if (name !== "home") {
     const el = $("#view-" + name);
     if (el) el.classList.add("active");
+  }
+  if (TAB_VIEWS.includes(name)) {
+    $("#tabbar").classList.add("show");
+    document.querySelectorAll("#tabbar .tabitem").forEach(el => el.classList.toggle("active", el.dataset.tab === name));
+    const fab = $("#tabfab-home");
+    const onHome = name === "home";
+    fab.classList.toggle("active", onHome);
+    fab.querySelector("img").src = onHome ? "/static/icons/heart_white.png" : "/static/icons/heart.png";
+  } else {
+    $("#tabbar").classList.remove("show");
   }
   chat_view_active = (name === "chat");
   if (name === "chat") { setTimeout(scrollBottom, 30); sendReadReceipt(); }
@@ -1135,6 +1237,7 @@ function showView(name) {
   if (name === "decor") switchDecorRoom(current_decor_room || "living");
   if (name === "music") ltFetchTracks();
   if (name === "shopping") loadShoppingList();
+  if (name === "memory") loadMemoryView();
   if (name === "lt-records") ltLoadRecords();
   if (name === "gomoku") setTimeout(goLayout, 30);
   if (name === "records") loadRecords();
@@ -1161,7 +1264,7 @@ function updateReadStatuses() {
 }
 
 function enterMain() {
-  $("#login").style.display = "none"; $("#main").classList.add("active");
+  $("#login").style.display = "none"; $("#main").classList.add("active"); $("#tabbar").classList.add("show");
   cfg.peer_id = (cfg.my_id === "langchen") ? "xiaoling" : "langchen";
   cfg.peer_name = (cfg.peer_id === "xiaoling") ? "小玲" : "郎宸";
   cfg.me_name = (cfg.my_id === "langchen") ? "郎宸" : "小玲";
@@ -2333,6 +2436,8 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id) onScreenTimeMsg(msg);
   } else if (t === "shopping_add" || t === "shopping_toggle" || t === "shopping_delete") {
     onShoppingMsg(t, msg);
+  } else if (t === "mood_set") {
+    onMoodSetMsg(msg);
   } else if (t === "step_update") {
     if (msg.from === cfg.peer_id) onStepMsg(msg);
   } else if (t === "status_text_update") {
@@ -3531,6 +3636,60 @@ function renderScreenTime() {
   if (peer_screen) {
     pe.textContent = "📱 " + nm + " 今天亮屏 " + fmtScreenMs(peer_screen.today_ms) + (peer_screen.is_on ? " · 使用中" : "");
   } else { pe.textContent = "📱 " + nm + " --"; }
+}
+
+// ========== 心情打卡(回忆页):每人每天一条,当天随时可改 ==========
+const MOOD_LIST = [["happy","😄"],["ok","🙂"],["meh","😐"],["sad","😔"],["cry","😭"]];
+let mood_cal_year, mood_cal_month;
+let mood_cache = {}; // {"2026-12-23": {langchen:"happy", xiaoling:"ok"}}
+function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+async function loadMemoryView() {
+  const now = new Date();
+  mood_cal_year = now.getFullYear(); mood_cal_month = now.getMonth() + 1;
+  renderMoodRow();
+  await fetchMoodMonth();
+  renderMoodCalendar();
+}
+async function fetchMoodMonth() {
+  try {
+    const url = `/moods/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&year=${mood_cal_year}&month=${mood_cal_month}`;
+    const r = await fetch(url);
+    const arr = await r.json();
+    mood_cache = {};
+    arr.forEach(m => { (mood_cache[m.date] = mood_cache[m.date] || {})[m.who] = m.mood; });
+  } catch (e) {}
+}
+function renderMoodRow() {
+  const today = todayStr();
+  const mine = (mood_cache[today] || {})[cfg.my_id] || null;
+  $("#mood-row").innerHTML = MOOD_LIST.map(([key, emoji]) =>
+    `<button class="mood-btn${mine === key ? " sel" : ""}" onclick="setMood('${key}')">${emoji}</button>`).join("");
+}
+function setMood(key) {
+  ws_send({type: "mood_set", to: cfg.peer_id, mood: key, date: todayStr()});
+  (mood_cache[todayStr()] = mood_cache[todayStr()] || {})[cfg.my_id] = key;
+  renderMoodRow(); renderMoodCalendar();
+}
+function moodEmoji(key) { const hit = MOOD_LIST.find(m => m[0] === key); return hit ? hit[1] : ""; }
+function renderMoodCalendar() {
+  $("#mood-cal-ttl").textContent = `${mood_cal_month}月 · 心情日历`;
+  const first = new Date(mood_cal_year, mood_cal_month - 1, 1);
+  const daysInMonth = new Date(mood_cal_year, mood_cal_month, 0).getDate();
+  const leadBlank = first.getDay();
+  let html = "";
+  for (let i = 0; i < leadBlank; i++) html += `<div class="mc-day mc-empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${mood_cal_year}-${String(mood_cal_month).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const rec = mood_cache[ds] || {};
+    const mine = rec[cfg.my_id], peer = rec[cfg.peer_id];
+    const emoji = mine ? moodEmoji(mine) : (peer ? moodEmoji(peer) : "");
+    html += `<div class="mc-day">${emoji || d}</div>`;
+  }
+  $("#mood-cal").innerHTML = html;
+}
+function onMoodSetMsg(msg) {
+  (mood_cache[msg.date] = mood_cache[msg.date] || {})[msg.from] = msg.mood;
+  if ($("#view-memory").classList.contains("active")) { renderMoodRow(); renderMoodCalendar(); }
 }
 
 // ========== 购物清单(两人共用一份,服务端持久化) ==========
