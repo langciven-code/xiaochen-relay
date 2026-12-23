@@ -545,6 +545,7 @@ button.qa-opt:active { background: #ffe0ec; }
       <div class="bat-line" id="weather-line" style="display:none;"><span id="weather-peer-text"></span></div>
       <div class="bat-line" id="bat-line" onclick="onBatLineTap()"><span id="bat-peer">🔋 TA --</span></div>
       <div class="bat-line" id="screen-line"><span id="screen-peer">📱 TA --</span></div>
+      <div class="bat-line" id="step-line"><span id="step-peer">👟 TA --</span></div>
     </div>
     <div id="home-grid">
       <div class="tile-grid">
@@ -878,6 +879,7 @@ button.qa-opt:active { background: #ffe0ec; }
       <div class="set-row"><span class="label">位置共享</span><span class="val" id="s-loc">关</span></div>
       <div class="set-row"><span class="label">把我的电量共享给 TA</span><span class="val clickable" id="s-bat" onclick="toggleBatShare()">开</span></div>
       <div class="set-row"><span class="label">把我的亮屏时长共享给 TA(仅安卓)</span><span class="val clickable" id="s-screen" onclick="toggleScreenShare()">开</span></div>
+      <div class="set-row"><span class="label">把我的步数共享给 TA</span><span class="val clickable" id="s-step" onclick="toggleStepShare()">开</span></div>
       <div class="set-row"><span class="label">我在干嘛(TA能看到)</span><input id="in-status-text" type="text" maxlength="60" placeholder="没写就不显示" style="flex:1; text-align:right; border:none; background:transparent; font-size:14px;" onchange="saveStatusText(this.value)"></div>
       <div class="set-row"><span class="label">音效</span><span class="val clickable" id="s-sfx" onclick="toggleSfx()">开</span></div>
       <div class="set-row"><span class="label">消息通知</span><span class="val clickable" id="s-notif" onclick="toggleNotifPref()">开</span></div>
@@ -1094,6 +1096,7 @@ function enterMain() {
   restoreLocationSharing();
   initBattery();
   initScreenTime();
+  initStepCounter();
   setupPushNotifications();
   setTimeout(() => { sendMyStatusText(); refreshPeerWeather(); }, 1500);
 }
@@ -2221,6 +2224,8 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id) onScreenTimeMsg(msg);
   } else if (t === "shopping_add" || t === "shopping_toggle" || t === "shopping_delete") {
     onShoppingMsg(t, msg);
+  } else if (t === "step_update") {
+    if (msg.from === cfg.peer_id) onStepMsg(msg);
   } else if (t === "status_text_update") {
     if (msg.from === cfg.peer_id) onStatusTextMsg(msg);
   } else if (t === "pet_state") {
@@ -2537,6 +2542,8 @@ function openSettingsView() {
   $("#s-notif").textContent = isNotifEnabled() ? "开" : "关";
   $("#s-sfx").textContent = sfxOn() ? "开" : "关";
   $("#s-bat").textContent = !batterySupported() ? "此设备不支持" : (batShareOn() ? "开" : "关");
+  $("#s-screen").textContent = !screenTimeSupported() ? "此设备不支持" : (screenShareOn() ? "开" : "关");
+  $("#s-step").textContent = !stepSupported() ? "此设备不支持" : (stepShareOn() ? "开" : "关");
   $("#in-status-text").value = localStorage.getItem("xiaochen_status_text") || "";
   $("#in-netdisk-key").value = getNetdiskKey();
   applyAvatars();
@@ -3362,6 +3369,42 @@ async function refreshPeerWeather() {
     txt.textContent = `🌤️ ${cfg.peer_name}那边 ${d.city} ${d.weather} ${d.temperature}°C`;
     el.style.display = "flex";
   } catch (e) { el.style.display = "none"; }
+}
+
+// ========== 运动步数互通(双向,安卓+iOS都支持) ==========
+let peer_steps = null; // {steps, ts}
+let step_timer = null;
+function stepShareOn() { return localStorage.getItem("xiaochen_step_share") !== "0"; }
+function stepSupported() { return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.StepCounter; }
+async function initStepCounter() {
+  $("#s-step").textContent = !stepSupported() ? "此设备不支持" : (stepShareOn() ? "开" : "关");
+  if (!stepSupported()) return;
+  const SC = window.Capacitor.Plugins.StepCounter;
+  const send = async () => {
+    try {
+      const info = await SC.getTodaySteps();
+      if (info.available && stepShareOn()) ws_send({type: "step_update", steps: info.steps});
+    } catch (e) { /* 读不到就算了 */ }
+  };
+  await send();
+  clearInterval(step_timer); step_timer = setInterval(send, 300000); // 5分钟一次,步数不用太频繁
+}
+function toggleStepShare() {
+  if (!stepSupported()) { toast("这台设备读不到步数,没法共享给 TA"); return; }
+  const next = !stepShareOn();
+  localStorage.setItem("xiaochen_step_share", next ? "1" : "0");
+  $("#s-step").textContent = next ? "开" : "关";
+  toast(next ? "已开启,TA 能看到你今天的步数" : "已关闭,TA 看不到你的步数了");
+}
+function onStepMsg(msg) {
+  peer_steps = {steps: msg.steps, ts: msg.ts};
+  renderSteps();
+}
+function renderSteps() {
+  const el = $("#step-peer"); if (!el) return;
+  const nm = cfg && cfg.peer_name ? cfg.peer_name : "TA";
+  if (peer_steps) el.textContent = "👟 " + nm + " 今天走了 " + peer_steps.steps + " 步";
+  else el.textContent = "👟 " + nm + " --";
 }
 
 // ========== 养小宸(状态在服务端,两个人喂的是同一只) ==========

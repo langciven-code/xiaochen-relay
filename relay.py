@@ -64,6 +64,8 @@ LAST_BAT = defaultdict(dict)
 LAST_SCREEN = defaultdict(dict)
 # room_id -> {client_id -> last status_text_update msg}  对方上线时重发("在干嘛"状态文字)
 LAST_STATUS = defaultdict(dict)
+# room_id -> {client_id -> last step_update msg}  对方上线时重发(双向步数共享)
+LAST_STEPS = defaultdict(dict)
 
 # 小宸成长: 饱食度每小时掉 PET_DECAY_PER_H 点; 道具 (饱食 +x, 经验 +y)
 PET_DECAY_PER_H = 4.0
@@ -75,7 +77,7 @@ DECOR_CATALOG = {"sofa": 50, "plant": 30, "lamp": 40, "rug": 35, "painting": 45,
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
-                   "post_opened", "battery_update", "screen_time_update", "status_text_update", "game", "lt_cmd"}  # 这些不进消息历史
+                   "post_opened", "battery_update", "screen_time_update", "status_text_update", "step_update", "game", "lt_cmd"}  # 这些不进消息历史
                    # lt_cmd: 一起听同步指令(play/pause/seek/heartbeat),心跳每5秒一条,
                    # 纯粹是播放进度的实时信号,没有留存价值,不进历史表省得数据库无限堆大
 
@@ -761,6 +763,11 @@ async def handler(ws, path=None):
             try: await ws.send(json.dumps(stx, ensure_ascii=False))
             except: break
 
+    for cid, sp in list(LAST_STEPS[room].items()):
+        if cid != client_id:
+            try: await ws.send(json.dumps(sp, ensure_ascii=False))
+            except: break
+
     first_conn = (conn_count == 1)
     if first_conn:
         await broadcast(room, {"type":"peer_online","from":client_id,"ts":time.time()}, exclude_cid=client_id)
@@ -827,6 +834,13 @@ async def handler(ws, path=None):
                 text = (msg.get("text") or "").strip()[:60]
                 out = {"type": "status_text_update", "from": client_id, "ts": msg["ts"], "text": text}
                 LAST_STATUS[room][client_id] = out
+                await broadcast(room, out, exclude_cid=client_id)
+                continue
+            if t == "step_update":
+                try: steps = max(0, int(msg.get("steps", 0)))
+                except (TypeError, ValueError): continue
+                out = {"type": "step_update", "from": client_id, "ts": msg["ts"], "steps": steps}
+                LAST_STEPS[room][client_id] = out
                 await broadcast(room, out, exclude_cid=client_id)
                 continue
             if t == "shopping_add":
