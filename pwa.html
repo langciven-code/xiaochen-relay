@@ -362,6 +362,14 @@ button.danger { width: 100%; margin-top: 10px; padding: 12px; color: #c56986; ba
 #view-settings .view-body > button:not(.danger) { width: 100%; margin-top: 10px; padding: 12px; color: #8b2a4a; background: #fff; border: 1px solid #ffc5db; border-radius: 12px; font-size: 14px; font-weight: 600; }
 button.danger:active { background: #ffeef5; }
 
+/* 装饰小窝:没点"装修"进编辑态之前,家具是纯展示,看不到收回叉/缩放把手/工具栏 */
+#decor-toolbar { display: none; }
+.decor-unplace-btn, .decor-resize-handle { display: none; }
+.decor-move-handle { cursor: default; }
+#view-decor.edit-mode #decor-toolbar { display: flex; }
+#view-decor.edit-mode .decor-unplace-btn, #view-decor.edit-mode .decor-resize-handle { display: flex; }
+#view-decor.edit-mode .decor-move-handle { cursor: grab; }
+
 /* 装饰小窝:右侧可隐藏抽屉 */
 #decor-drawer-tab { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 22px; height: 54px; border-radius: 10px 0 0 10px; background: rgba(139,42,74,0.55); color: #fff; font-size: 14px; z-index: 5; }
 #decor-drawer { position: absolute; right: 0; top: 0; height: 100%; width: 0; overflow: hidden; background: rgba(255,255,255,0.95); box-shadow: -2px 0 8px rgba(0,0,0,0.12); transition: width .18s ease; z-index: 4; display: flex; flex-direction: column; }
@@ -3568,12 +3576,14 @@ function decorRedo() {
   renderDecorScene();
 }
 function decorCancelEdits() {
-  if (!decor_saved_snapshot) return;
-  decorApplySnapshot(decor_saved_snapshot);
-  decor_undo_stack = []; decor_redo_stack = [];
-  decorUpdateToolbar();
-  renderDecorScene();
-  toast("已撤销这次的摆放改动");
+  if (decor_saved_snapshot) {
+    decorApplySnapshot(decor_saved_snapshot);
+    decor_undo_stack = []; decor_redo_stack = [];
+    decorUpdateToolbar();
+    renderDecorScene();
+    toast("已撤销这次的摆放改动");
+  }
+  decorExitEditMode();
 }
 function decorSaveEdits() {
   const owned = (pet && pet.decor) || [];
@@ -3585,6 +3595,16 @@ function decorSaveEdits() {
   decor_undo_stack = []; decor_redo_stack = [];
   decorUpdateToolbar();
   toast("摆放保存好了~");
+  decorExitEditMode();
+}
+let decor_edit_mode = false;
+function decorEnterEditMode() {
+  decor_edit_mode = true;
+  $("#view-decor").classList.add("edit-mode");
+}
+function decorExitEditMode() {
+  decor_edit_mode = false;
+  $("#view-decor").classList.remove("edit-mode");
 }
 
 function switchDecorRoom(r) {
@@ -3608,7 +3628,7 @@ function openDecorPanel(kind) {
   if (kind === "rooms") renderDecorRoomsPanel();
   else if (kind === "feed") renderDecorFeedPanel();
   else if (kind === "shop") renderDecorShopPanel();
-  else if (kind === "bag") renderDecorBagPanel();
+  else if (kind === "bag") { decorEnterEditMode(); renderDecorBagPanel(); }
 }
 function closeDecorPanel() {
   $("#decor-panel-overlay").classList.remove("open");
@@ -3680,6 +3700,7 @@ function decorForbiddenRects() {
 }
 let decor_drag = null;   // {el, item, mode:"move"|"resize", startX, startY, origX, origY, origScale, baseW, baseH}
 function decorPointerDown(e, item, mode) {
+  if (!decor_edit_mode) return;
   e.preventDefault(); e.stopPropagation();
   const el = e.currentTarget.closest(".decor-item");
   const d = (pet.decor || []).find(x => x.item === item && x.room === current_decor_room);
@@ -3742,7 +3763,7 @@ function renderDecorScene() {
     const x = d.x * scale, y = d.y * scale;
     return `<div class="decor-item" data-item="${d.item}" style="position:absolute; left:${x}px; top:${y}px; width:${w}px; height:${h}px;">
       <img src="/static/decor_${current_decor_room}_${d.item}.png" draggable="false" style="width:100%; height:100%; image-rendering:pixelated; cursor:grab; touch-action:none; user-select:none;" class="decor-move-handle">
-      <button class="decor-unplace-btn" title="收回背包" style="position:absolute; left:-8px; top:-8px; width:20px; height:20px; border-radius:50%; background:rgba(139,42,74,0.75); color:#fff; font-size:11px; line-height:20px; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.3);">✕</button>
+      <button class="decor-unplace-btn" title="收回背包" style="position:absolute; left:-8px; top:-8px; width:20px; height:20px; padding:0; border-radius:50%; background:rgba(139,42,74,0.75); color:#fff; font-size:11px; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.3);">✕</button>
       <div class="decor-resize-handle" style="position:absolute; right:-6px; bottom:-6px; width:16px; height:16px; border-radius:50%; background:#ff6ab0; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.3); cursor:nwse-resize; touch-action:none;"></div>
     </div>`;
   }).join("");
