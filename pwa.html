@@ -3499,6 +3499,10 @@ function decorPointerUp(e) {
   const scaleX = 380 / rect.width;
   const x = parseFloat(decor_drag.el.style.left) * scaleX;
   const y = parseFloat(decor_drag.el.style.top);
+  if (pet && pet.decor) {
+    const d = pet.decor.find(d => d.item === decor_drag.item);
+    if (d) { d.x = x; d.y = y; }
+  }
   ws_send({type: "pet_move_decor", item: decor_drag.item, room: current_decor_room, x, y});
   decor_drag = null;
   renderDecorView();
