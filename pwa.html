@@ -1063,6 +1063,25 @@ function enterMain() {
   updateLoveDays();
   restoreLocationSharing();
   initBattery();
+  setupPushNotifications();
+}
+
+// ========== 推送通知(app在后台/关掉也能收到提醒,装了app壳子才有) ==========
+async function setupPushNotifications() {
+  if (!isNativeApp()) return;
+  const PN = window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+  if (!PN) return;
+  try {
+    let perm = await PN.checkPermissions();
+    if (perm.receive !== "granted") perm = await PN.requestPermissions();
+    if (perm.receive !== "granted") return;
+    PN.addListener("registration", token => {
+      fetch(`/register_push?room=${encodeURIComponent(cfg.room)}&secret=${encodeURIComponent(cfg.secret)}`
+        + `&who=${encodeURIComponent(cfg.my_id)}&token=${encodeURIComponent(token.value)}`).catch(() => {});
+    });
+    PN.addListener("registrationError", err => console.error("push registration error", err));
+    await PN.register();
+  } catch (e) { /* 没有Google服务或者权限被拒,静默跳过,不影响其它功能 */ }
 }
 
 // ===== 恋爱天数 =====
@@ -1708,6 +1727,7 @@ function startLocationSharing(ask) {
       reportLocation(pos);
       if (ask) toast("位置共享已开 📍 以后自动续着");
       startWatch();
+      startBackgroundWatcher();
     },
     err => {
       let msg = "定位失败";
@@ -1741,8 +1761,61 @@ function stopLocationSharing(manual) {
   if (watch_id !== null) { navigator.geolocation.clearWatch(watch_id); watch_id = null; }
   my_location = null;
   ws_send({type: "location_sharing_off"});
+  stopBackgroundWatcher();
   updateLocationBtnUI();
   if (manual) toast("位置共享已关");
+}
+
+// ========== 后台定位(装了app壳子才有,纯网页版没有这个插件,静默跳过) ==========
+function isNativeApp() {
+  return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+}
+
+let bg_watcher_id = null;
+
+async function ensureNotifPermission() {
+  if (!isNativeApp()) return;
+  const LN = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+  if (!LN) return;
+  try {
+    const perm = await LN.checkPermissions();
+    if (perm.display !== "granted") await LN.requestPermissions();
+  } catch (e) { /* 老版本安卓没有这个权限,报错就当没事 */ }
+}
+
+async function startBackgroundWatcher() {
+  if (!isNativeApp() || bg_watcher_id !== null) return;
+  const BG = window.Capacitor.Plugins && window.Capacitor.Plugins.BackgroundGeolocation;
+  if (!BG) return;
+  await ensureNotifPermission();
+  try {
+    bg_watcher_id = await BG.addWatcher(
+      { backgroundMessage: "小宸在后台帮你同步位置,点掉通知会停止", backgroundTitle: "位置共享中", requestPermissions: true, stale: false, distanceFilter: 30 },
+      (location, err) => {
+        if (err || !location) return;
+        reportLocationPing(location.latitude, location.longitude, location.accuracy || 0);
+      }
+    );
+  } catch (e) { /* 用户没给后台定位权限,前台那套 watchPosition 还在工作,降级使用 */ }
+}
+
+function stopBackgroundWatcher() {
+  if (bg_watcher_id === null) return;
+  const BG = window.Capacitor.Plugins && window.Capacitor.Plugins.BackgroundGeolocation;
+  if (BG) BG.removeWatcher({ id: bg_watcher_id }).catch(() => {});
+  bg_watcher_id = null;
+}
+
+let last_bg_trail_sent = 0;
+function reportLocationPing(lat, lng, acc) {
+  my_location = { lat, lng, acc, ts: Date.now() / 1000 };
+  const now = Date.now();
+  const wantTrail = (now - last_bg_trail_sent >= TRAIL_INTERVAL_MS);
+  if (wantTrail) last_bg_trail_sent = now;
+  const url = `/location_ping?room=${encodeURIComponent(cfg.room)}&secret=${encodeURIComponent(cfg.secret)}`
+    + `&who=${encodeURIComponent(cfg.my_id)}&lat=${lat}&lng=${lng}&acc=${acc}&trail=${wantTrail ? "1" : "0"}`;
+  fetch(url).catch(() => {}); // 原生 HTTP,后台也不会被 WebView 限流
+  updateMapIfOpen();
 }
 
 let last_trail_sent = 0;
