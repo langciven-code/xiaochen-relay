@@ -119,7 +119,7 @@ input, select { font-family: inherit; }
 #chat .msg.me .bubble { background: #ff6ab0; color: #fff; border-bottom-right-radius: 5px; }
 #chat .msg.them .bubble { background: #fff; color: #8b2a4a; border: 1px solid #ffe4ee; border-bottom-left-radius: 5px; }
 #chat .msg .emoji { font-size: 18px; margin-right: 3px; vertical-align: -2px; }
-#chat .sys { text-align: center; font-size: 11px; color: #c56986; padding: 6px 12px; margin: 10px auto; background: rgba(255,255,255,0.5); border-radius: 10px; display: inline-block; }
+#chat .sys { text-align: center; font-size: 12px; color: #8a7f74; padding: 6px 14px; margin: 10px auto; background: rgba(139,122,106,0.12); border-radius: 12px; display: inline-block; }
 #chat .sys-wrap { text-align: center; }
 #chat .quote-ref { font-size: 11px; opacity: 0.75; border-left: 2px solid rgba(255,255,255,0.6); padding-left: 6px; margin-bottom: 4px; }
 #chat .msg.them .quote-ref { border-left-color: #ffb7ce; }
@@ -2469,10 +2469,28 @@ function showMsgMenu(x, y, text, el) {
 }
 function hideMsgMenu() { $("#msg-menu").classList.remove("show"); }
 
+// 这几种是"系统提示",不是谁发的消息:灰色小胶囊,居中显示,没有已读/未读、没有头像那一侧区分
+const SYSTEM_EVENT_LABELS = {
+  place_arrived: p => "📍 到了" + (p.place || "一个地方"),
+  place_left: p => "🚶 离开了" + (p.place || "刚才那个地方"),
+  screen_milestone: p => "📱 今天连续用手机 " + (p.hours || 1) + " 小时了",
+  charge_started: () => "🔌 手机开始充电了",
+  screen_on: () => "🔓 解锁了手机屏幕",
+  screen_off: () => "🔒 锁上了手机屏幕",
+};
 function renderMsg(m, prepend) {
   if (m.type === "voice_msg") return renderVoiceMsg(m, prepend);
   if (m.type === "image_msg") return renderImageMsg(m, prepend);
-  const isMe = m.sender === cfg.my_id; const t = m.type; const p = m.payload || {};
+  const t = m.type; const p = m.payload || {};
+  if (SYSTEM_EVENT_LABELS[t]) {
+    const nm = m.sender === cfg.my_id ? "我" : cfg.peer_name;
+    const w = document.createElement("div"); w.className = "sys-wrap";
+    const s = document.createElement("div"); s.className = "sys";
+    s.textContent = nm + " " + SYSTEM_EVENT_LABELS[t](p);
+    w.appendChild(s);
+    if (prepend) return w; $("#chat").appendChild(w); return w;
+  }
+  const isMe = m.sender === cfg.my_id;
   let label = "", emoji = "";
   switch(t) {
     case "miss_you": emoji = "💗"; label = "想你 💗"; break;
@@ -2485,10 +2503,6 @@ function renderMsg(m, prepend) {
     case "whisper": label = p.text || ""; break;
     case "voice_cmd": emoji = "🎤"; label = "发了语音:" + (VOICE_MAP[p.voice_id] || "一段"); break;
     case "location_sharing_status": emoji = "📍"; label = p.sharing ? "开了位置共享" : "关了位置共享"; break;
-    case "place_arrived": emoji = "📍"; label = "到了" + (p.place || "一个地方"); break;
-    case "place_left": emoji = "🚶"; label = "离开了" + (p.place || "刚才那个地方"); break;
-    case "screen_milestone": emoji = "📱"; label = "今天连续用手机 " + (p.hours || 1) + " 小时了"; break;
-    case "charge_started": emoji = "🔌"; label = "手机开始充电了"; break;
     default:
       if (!CHAT_SILENT_TYPES.has(t)) label = t;
   }
@@ -3486,7 +3500,12 @@ async function initScreenTime() {
       if (screenShareOn()) { ws_send({type: "screen_time_update", today_ms: info.todayMs, is_on: info.isScreenOn}); checkScreenMilestone(info.todayMs); }
     } catch (e) { /* 读不到就算了 */ }
   };
-  ST.addListener("screenStateChanged", data => { if (screenShareOn()) { ws_send({type: "screen_time_update", today_ms: data.todayMs, is_on: data.isScreenOn}); checkScreenMilestone(data.todayMs); } });
+  ST.addListener("screenStateChanged", data => {
+    if (!screenShareOn()) return;
+    ws_send({type: "screen_time_update", today_ms: data.todayMs, is_on: data.isScreenOn});
+    checkScreenMilestone(data.todayMs);
+    sendRaw({type: data.isScreenOn ? "screen_on" : "screen_off", to: cfg.peer_id});
+  });
   await send();
   clearInterval(screen_timer); screen_timer = setInterval(send, 60000);
 }
