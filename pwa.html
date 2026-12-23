@@ -180,7 +180,9 @@ input, select { font-family: inherit; }
 .music-player.active { display: flex; }
 .mp-top { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 10px; }
 .mp-collapse { width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(255,255,255,0.6); color: #8b2a4a; font-size: 20px; line-height: 1; }
+.mp-top-title-wrap { display: flex; flex-direction: column; align-items: center; }
 .mp-top-title { font-size: 13px; color: #a8456b; font-weight: 600; }
+.mp-top-dur { font-size: 10px; color: #c56986; margin-top: 2px; }
 .mp-stop { border: none; background: rgba(139,42,74,0.1); color: #8b2a4a; font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 999px; }
 .mp-art {
   margin-top: 18px; width: 170px; height: 170px; border-radius: 50%;
@@ -197,7 +199,9 @@ input, select { font-family: inherit; }
 .mp-lyrics {
   flex: 1; width: 100%; max-width: 420px; margin-top: 18px;
   overflow-y: auto; text-align: center;
-  mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+  /* 上下各留半屏高度的留白,这样第一句/最后一句也能被滚到正中间 */
+  padding: 42vh 12px;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 80%, transparent 100%);
 }
 .mp-lyrics .ly-line { padding: 9px 12px; font-size: 15px; color: rgba(139,42,74,0.38); transition: color .2s, font-size .2s, font-weight .2s; }
 .mp-lyrics .ly-line.active { color: #8b2a4a; font-size: 18px; font-weight: 700; }
@@ -601,7 +605,10 @@ button.qa-opt:active { background: #ffe0ec; }
   <div id="music-player" class="music-player">
     <div class="mp-top">
       <button class="mp-collapse" onclick="ltCollapsePlayer()">⌄</button>
-      <span class="mp-top-title">正在一起听</span>
+      <span class="mp-top-title-wrap">
+        <span class="mp-top-title" id="mp-top-title">一个人听</span>
+        <span class="mp-top-dur" id="mp-top-dur"></span>
+      </span>
       <button class="mp-stop" onclick="ltStop()">结束</button>
     </div>
     <div class="mp-art">🎧</div>
@@ -969,6 +976,7 @@ let lt_lyrics = [];
 let lt_lyric_idx = -1;
 let lt_lyric_timer = null;
 let lt_heartbeat_timer = null;
+let lt_session_start = 0;   // 这次"一起听"从什么时候开始算时长,ltStop 时清零
 
 const $ = s => document.querySelector(s);
 
@@ -2554,6 +2562,8 @@ async function ltPlayTrack(filename, positionMs, fromRemote) {
 function ltShowPlayer() {
   $("#music-player").classList.add("active");
   $("#music-mini").style.display = "none";
+  if (!lt_session_start) lt_session_start = Date.now();
+  ltUpdateTopStatus();
 }
 function ltCollapsePlayer() {
   $("#music-player").classList.remove("active");
@@ -2563,6 +2573,20 @@ function ltExpandPlayer() {
   if (!lt_current_track) return;
   $("#music-player").classList.add("active");
   $("#music-mini").style.display = "none";
+}
+
+// 顶部标题:对方真的在线才算"正在一起听",自己一个人放就不写这句,
+// 另外带一个这次"一起听"已经进行了多久的小计时。
+function ltUpdateTopStatus() {
+  const titleEl = $("#mp-top-title");
+  const durEl = $("#mp-top-dur");
+  if (!titleEl || !durEl) return;
+  titleEl.textContent = peer_online ? "正在一起听" : "一个人听";
+  if (lt_session_start) {
+    durEl.textContent = "已听 " + ltFmtTime((Date.now() - lt_session_start) / 1000);
+  } else {
+    durEl.textContent = "";
+  }
 }
 
 function ltTogglePause() {
@@ -2585,6 +2609,7 @@ function ltStop() {
   lt_audio.currentTime = 0;
   lt_current_track = null;
   lt_lyrics = []; lt_lyric_idx = -1;
+  lt_session_start = 0;
   $("#music-player").classList.remove("active");
   $("#music-mini").style.display = "none";
   sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "stop", ts: Date.now() / 1000 });
@@ -2650,6 +2675,7 @@ setInterval(() => {
 // 每300ms:歌词按进度高亮滚动 + 进度条/时间更新(拖动时不被覆盖)
 setInterval(() => {
   if (!lt_current_track) return;
+  ltUpdateTopStatus();
   const t = lt_audio.currentTime;
   const dur = lt_audio.duration || 0;
   if (!lt_seeking) {
