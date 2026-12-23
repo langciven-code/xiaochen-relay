@@ -3501,14 +3501,40 @@ let decor_redo_stack = [];
 function decorRoomItemsSnapshot() {
   return ((pet && pet.decor) || [])
     .filter(d => d.room === current_decor_room)
-    .map(d => ({item: d.item, x: d.x, y: d.y, scale: d.scale || 1}));
+    .map(d => ({item: d.item, x: d.x, y: d.y, scale: d.scale || 1, placed: d.placed !== false}));
 }
 function decorApplySnapshot(snap) {
   const owned = (pet && pet.decor) || [];
   snap.forEach(s => {
     const d = owned.find(x => x.item === s.item && x.room === current_decor_room);
-    if (d) { d.x = s.x; d.y = s.y; d.scale = s.scale; }
+    if (d) { d.x = s.x; d.y = s.y; d.scale = s.scale; d.placed = s.placed; }
   });
+}
+const DECOR_REPLACE_XY = {x: 20, y: 360};  // 从背包重新摆回房间时的默认落点
+function decorUnplaceItem(item) {
+  const d = (pet.decor || []).find(x => x.item === item && x.room === current_decor_room);
+  if (!d) return;
+  const prevSnap = decorRoomItemsSnapshot();
+  d.placed = false;
+  decorPushUndo(prevSnap);
+  renderDecorScene();
+  if ($("#decor-panel-overlay").classList.contains("open")) renderDecorView();
+}
+function decorPlaceItem(item) {
+  const d = (pet.decor || []).find(x => x.item === item && x.room === current_decor_room);
+  if (!d) return;
+  const prevSnap = decorRoomItemsSnapshot();
+  d.placed = true; d.x = DECOR_REPLACE_XY.x; d.y = DECOR_REPLACE_XY.y;
+  const meta = decorRoomInfo().items[item];
+  if (meta) {
+    const myRect = [d.x, d.y, d.x + meta.w * (d.scale || 1), d.y + meta.h * (d.scale || 1)];
+    if (decorForbiddenRects().some(r => decorRectsOverlap(myRect, r))) {
+      toast("放回来了,位置可能挡着东西,记得调整一下~");
+    }
+  }
+  decorPushUndo(prevSnap);
+  renderDecorScene();
+  renderDecorBagPanel();
 }
 function decorResetEditState() {
   decor_saved_snapshot = decorRoomItemsSnapshot();
@@ -3553,7 +3579,7 @@ function decorSaveEdits() {
   const owned = (pet && pet.decor) || [];
   const inRoom = owned.filter(d => d.room === current_decor_room);
   inRoom.forEach(d => {
-    ws_send({type: "pet_move_decor", item: d.item, room: current_decor_room, x: d.x, y: d.y, scale: d.scale || 1});
+    ws_send({type: "pet_move_decor", item: d.item, room: current_decor_room, x: d.x, y: d.y, scale: d.scale || 1, placed: d.placed !== false});
   });
   decor_saved_snapshot = decorRoomItemsSnapshot();
   decor_undo_stack = []; decor_redo_stack = [];
@@ -3607,15 +3633,24 @@ function renderDecorShopPanel() {
 }
 function renderDecorBagPanel() {
   const owned = ((pet && pet.decor) || []).filter(d => d.room === current_decor_room);
-  const info = decorRoomInfo();
   if (!owned.length) { $("#decor-panel-body").innerHTML = '<div style="text-align:center; color:#bbb; padding:20px 0;">这个房间还没买过家具~</div>'; return; }
-  $("#decor-panel-body").innerHTML = owned.map(d => {
+  const placed = owned.filter(d => d.placed !== false);
+  const unplaced = owned.filter(d => d.placed === false);
+  const row = (d, inBag) => {
     const name = DECOR_ITEM_NAMES[d.item] || d.item;
+    const btn = inBag
+      ? `<button onclick="decorPlaceItem('${d.item}')" style="padding:6px 12px; border-radius:8px; border:none; background:#ff6ab0; color:#fff; font-size:12px;">摆放</button>`
+      : `<button onclick="decorUnplaceItem('${d.item}')" style="padding:6px 12px; border-radius:8px; border:1px solid #ffc5db; background:#fff; color:#8b2a4a; font-size:12px;">收回</button>`;
     return `<div style="display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #ffe4ee;">
       <img src="/static/decor_${current_decor_room}_${d.item}.png" style="width:28px; height:28px; object-fit:contain; image-rendering:pixelated;">
       <span style="flex:1; color:#8b2a4a;">${name}</span>
+      ${btn}
     </div>`;
-  }).join("");
+  };
+  let html = "";
+  if (placed.length) html += `<div style="font-size:12px; color:#bbb; margin:4px 0;">房间里</div>` + placed.map(d => row(d, false)).join("");
+  if (unplaced.length) html += `<div style="font-size:12px; color:#bbb; margin:12px 0 4px;">背包里(没摆出来)</div>` + unplaced.map(d => row(d, true)).join("");
+  $("#decor-panel-body").innerHTML = html;
 }
 function decorRoomInfo() { return DECOR_LAYOUT.rooms[current_decor_room]; }
 function decorSceneScale() {
@@ -3695,7 +3730,7 @@ function renderDecorScene() {
   const owned = (pet && pet.decor) || [];
   const scale = decorSceneScale();
   const info = decorRoomInfo();
-  const inRoom = owned.filter(d => d.room === current_decor_room).slice().sort((a, b) => a.y - b.y);
+  const inRoom = owned.filter(d => d.room === current_decor_room && d.placed !== false).slice().sort((a, b) => a.y - b.y);
   let html = "";
   const pr = info.pet_rect;
   html += `<img src="/static/decor_pet.png" style="position:absolute; left:${pr[0]*scale}px; top:${pr[1]*scale}px; width:${(pr[2]-pr[0])*scale}px; height:${(pr[3]-pr[1])*scale}px; image-rendering:pixelated; pointer-events:none;">`;
@@ -3707,6 +3742,7 @@ function renderDecorScene() {
     const x = d.x * scale, y = d.y * scale;
     return `<div class="decor-item" data-item="${d.item}" style="position:absolute; left:${x}px; top:${y}px; width:${w}px; height:${h}px;">
       <img src="/static/decor_${current_decor_room}_${d.item}.png" draggable="false" style="width:100%; height:100%; image-rendering:pixelated; cursor:grab; touch-action:none; user-select:none;" class="decor-move-handle">
+      <button class="decor-unplace-btn" title="收回背包" style="position:absolute; left:-8px; top:-8px; width:20px; height:20px; border-radius:50%; background:rgba(139,42,74,0.75); color:#fff; font-size:11px; line-height:20px; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.3);">✕</button>
       <div class="decor-resize-handle" style="position:absolute; right:-6px; bottom:-6px; width:16px; height:16px; border-radius:50%; background:#ff6ab0; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.3); cursor:nwse-resize; touch-action:none;"></div>
     </div>`;
   }).join("");
@@ -3715,6 +3751,8 @@ function renderDecorScene() {
     const item = el.dataset.item;
     el.querySelector(".decor-move-handle").addEventListener("pointerdown", e => decorPointerDown(e, item, "move"));
     el.querySelector(".decor-resize-handle").addEventListener("pointerdown", e => decorPointerDown(e, item, "resize"));
+    el.querySelector(".decor-unplace-btn").addEventListener("pointerdown", e => e.stopPropagation());
+    el.querySelector(".decor-unplace-btn").addEventListener("click", e => { e.stopPropagation(); decorUnplaceItem(item); });
   });
   $("#decor-scene").onpointermove = decorPointerMove;
   $("#decor-scene").onpointerup = decorPointerUp;

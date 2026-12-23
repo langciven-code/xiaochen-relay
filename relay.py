@@ -662,12 +662,12 @@ def pet_load(room, now):
 
 
 def _normalize_decor(d):
-    """兼容老数据:以前 decor 是纯字符串列表(["plant"]),现在要变成带坐标+房间+缩放的字典。"""
+    """兼容老数据:以前 decor 是纯字符串列表(["plant"]),现在要变成带坐标+房间+缩放+是否摆放的字典。"""
     if isinstance(d, str):
-        return {"item": d, "room": "living", "x": DECOR_DEFAULT_XY["x"], "y": DECOR_DEFAULT_XY["y"], "scale": 1.0}
+        return {"item": d, "room": "living", "x": DECOR_DEFAULT_XY["x"], "y": DECOR_DEFAULT_XY["y"], "scale": 1.0, "placed": True}
     return {"item": d.get("item", ""), "room": d.get("room", "living"),
             "x": d.get("x", DECOR_DEFAULT_XY["x"]), "y": d.get("y", DECOR_DEFAULT_XY["y"]),
-            "scale": d.get("scale", 1.0)}
+            "scale": d.get("scale", 1.0), "placed": d.get("placed", True)}
 
 
 def pet_save(room, p):
@@ -720,7 +720,7 @@ async def handle_pet(room, sender, msg, ws):
             await ws.send(json.dumps(pet_msg(p, reject="decor_not_enough_exp"), ensure_ascii=False))
             return
         p["exp"] -= cost
-        p["decor"] = p.get("decor", []) + [{"item": key, "room": decor_room, "scale": 1.0, **DECOR_DEFAULT_XY}]
+        p["decor"] = p.get("decor", []) + [{"item": key, "room": decor_room, "scale": 1.0, "placed": True, **DECOR_DEFAULT_XY}]
         pet_save(room, p)
         log.info(f"[{room}] {sender} 买了装饰 {key} -{cost}exp")
         await broadcast(room, pet_msg(p, event={"by": sender, "bought_decor": key}))
@@ -734,10 +734,11 @@ async def handle_pet(room, sender, msg, ws):
             scale = max(0.5, min(2.0, float(msg.get("scale", 1.0))))
         except (TypeError, ValueError):
             return
+        placed = bool(msg.get("placed", True))
         found = False
         for d in p.get("decor", []):
             if d["item"] == key and d["room"] == decor_room:
-                d["x"], d["y"], d["scale"] = x, y, scale
+                d["x"], d["y"], d["scale"], d["placed"] = x, y, scale, placed
                 found = True
                 break
         if not found:
