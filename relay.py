@@ -373,6 +373,18 @@ async def process_request(path, request_headers):
             return http_resp(http.HTTPStatus.OK, '{"ok":true}', "application/json; charset=utf-8")
         except Exception as e:
             return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f'{{"ok":false,"error":"{e}"}}', "application/json; charset=utf-8")
+    if path.startswith("/debug_online"):
+        try:
+            u = urlparse(path); q = parse_qs(u.query)
+            secret = (q.get("secret") or [""])[0]
+            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            room = (q.get("room") or [""])[0]
+            now = time.time()
+            info = {cid: {"conns": len(wss), "last_seen_ago": round(now - LAST_SEEN[room].get(cid, 0), 1),
+                          "really_online": is_really_online(room, cid)} for cid, wss in ROOMS[room].items()}
+            return http_resp(http.HTTPStatus.OK, json.dumps(info, ensure_ascii=False), "application/json; charset=utf-8")
+        except Exception as e:
+            return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
     if path.startswith("/register_push"):
         try:
             u = urlparse(path); q = parse_qs(u.query)
