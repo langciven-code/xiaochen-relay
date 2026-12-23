@@ -157,6 +157,17 @@ input, select { font-family: inherit; }
 .music-item .mi-play { font-size: 18px; color: #ff6ab0; }
 .music-empty { text-align: center; color: #c56986; padding: 30px 0; font-size: 13px; }
 
+/* ===== 一起听:时长记录 ===== */
+#view-lt-records .view-body { padding: 14px; }
+.lt-rec-summary { background: linear-gradient(90deg, #ff8fc0, #ff6ab0); color: #fff; font-size: 12.5px; font-weight: 600; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; text-align: center; }
+.lt-rec-item { border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; border: 1px solid #ffc5db; }
+.lt-rec-item.lt-rec-together { background: #fff0f6; }
+.lt-rec-item.lt-rec-solo { background: #fff8f5; }
+.lt-rec-top { display: flex; justify-content: space-between; align-items: center; }
+.lt-rec-tag { font-size: 12px; font-weight: 700; color: #ff4f9a; }
+.lt-rec-when { font-size: 11px; color: #c56986; }
+.lt-rec-main { font-size: 13px; color: #8b2a4a; margin-top: 4px; }
+
 /* ===== 一起听:底部迷你条(列表页也能看到还在放) ===== */
 .music-mini {
   position: fixed; left: 12px; right: 12px; bottom: 76px; z-index: 40;
@@ -592,11 +603,19 @@ button.qa-opt:active { background: #ffe0ec; }
 
   <!-- 一起听 -->
   <div id="view-music" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🎧 一起听</span><button class="head-add" onclick="ltFetchTracks()">🔄 刷新</button></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🎧 一起听</span><button class="head-add" onclick="showView('lt-records')">📒 记录</button><button class="head-add" onclick="ltFetchTracks()">🔄 刷新</button></div>
     <div class="view-body" id="music-body">
       <div id="music-list" class="music-list">
         <div class="music-empty">加载中...</div>
       </div>
+    </div>
+  </div>
+
+  <!-- 一起听 · 时长记录 -->
+  <div id="view-lt-records" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('music')">‹</button><span class="vtitle">📒 一起听记录</span></div>
+    <div class="view-body" id="lt-records-body">
+      <div class="music-empty">加载中...</div>
     </div>
   </div>
 
@@ -976,6 +995,10 @@ let lt_lyric_idx = -1;
 let lt_lyric_timer = null;
 let lt_heartbeat_timer = null;
 let lt_session_start = 0;   // 这次"一起听"从什么时候开始算时长,ltStop 时清零
+let lt_together_ms = 0;     // 这次播放里,对方在线时累计听了多久(真实在播放,暂停不算)
+let lt_solo_ms = 0;         // 这次播放里,对方不在线时自己累计听了多久
+let lt_tick_last = 0;       // 上一次统计时长用的时间戳,用来算每次该加多少
+let lt_records_cache = null; // "一起听记录"列表缓存
 
 const $ = s => document.querySelector(s);
 
@@ -1005,6 +1028,7 @@ function showView(name) {
   if (name === "trail") loadTrailView();
   if (name === "pet") { ws_send({type: "pet_get"}); renderPet(); }
   if (name === "music") ltFetchTracks();
+  if (name === "lt-records") ltLoadRecords();
   if (name === "gomoku") setTimeout(goLayout, 30);
   if (name === "records") loadRecords();
   if (name === "replay") setTimeout(rpLayout, 30);
@@ -2435,6 +2459,68 @@ function ltFmtTime(sec) {
   return m + ":" + (s < 10 ? "0" : "") + s;
 }
 
+function ltFmtDuration(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  if (h > 0) return `${h}小时${m}分钟`;
+  if (m > 0) return `${m}分${s}秒`;
+  return `${s}秒`;
+}
+
+async function ltLoadRecords() {
+  const body = $("#lt-records-body");
+  body.innerHTML = '<div class="music-empty">加载中...</div>';
+  try {
+    if (!lt_records_cache) {
+      const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=1000`;
+      const r = await fetch(url);
+      const arr = await r.json();
+      // relay 把整条消息存进 payload 字段,字段都在 m.payload 下面,m.sender 是服务端
+      // 认的发送者(比客户端自己说的 who 更可信)
+      let recs = arr.filter(m => m.type === "lt_record").map(m => ({
+        mode: m.payload.mode, track: m.payload.track || "",
+        duration_sec: m.payload.duration_sec || 0,
+        who: m.sender, ts: m.ts,
+      }));
+      // "一起听"这段双方各自都会各发一条(两边都在统计同一段共同时间),
+      // 同一首歌、时间相近(10秒内)的两条 together 记录当成一条,时长取较大的那个。
+      const merged = [];
+      recs.sort((a, b) => a.ts - b.ts);
+      for (const rec of recs) {
+        if (rec.mode === "together") {
+          const dup = merged.find(x => x.mode === "together" && x.track === rec.track && Math.abs(x.ts - rec.ts) < 10);
+          if (dup) { dup.duration_sec = Math.max(dup.duration_sec, rec.duration_sec); continue; }
+        }
+        merged.push(rec);
+      }
+      lt_records_cache = merged.sort((a, b) => b.ts - a.ts);
+    }
+    if (!lt_records_cache.length) {
+      body.innerHTML = '<div class="music-empty">还没有一起听的记录~</div>';
+      return;
+    }
+    const esc = s => (s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    let togetherTotal = 0, soloTotal = {};
+    body.innerHTML = lt_records_cache.map(r => {
+      const date = localDateStr(r.ts);
+      const time = new Date(r.ts * 1000).toTimeString().slice(0, 5);
+      if (r.mode === "together") {
+        togetherTotal += r.duration_sec || 0;
+        return `<div class="lt-rec-item lt-rec-together"><div class="lt-rec-top"><span class="lt-rec-tag">💕 一起听</span><span class="lt-rec-when">${date} ${time}</span></div><div class="lt-rec-main">${esc(ltTrackName(r.track))} · ${ltFmtDuration(r.duration_sec)}</div></div>`;
+      } else {
+        const who = r.who === "langchen" ? "郎宸" : "小玲";
+        soloTotal[who] = (soloTotal[who] || 0) + (r.duration_sec || 0);
+        return `<div class="lt-rec-item lt-rec-solo"><div class="lt-rec-top"><span class="lt-rec-tag">🎧 ${esc(who)}一个人听</span><span class="lt-rec-when">${date} ${time}</span></div><div class="lt-rec-main">${esc(ltTrackName(r.track))} · ${ltFmtDuration(r.duration_sec)}</div></div>`;
+      }
+    }).join("");
+    const soloSummary = Object.keys(soloTotal).map(who => `${who} ${ltFmtDuration(soloTotal[who])}`).join(" · ");
+    body.insertAdjacentHTML("afterbegin",
+      `<div class="lt-rec-summary">💕 一起听共 ${ltFmtDuration(togetherTotal)}${soloSummary ? "　🎧 " + soloSummary : ""}</div>`);
+  } catch (e) {
+    body.innerHTML = '<div class="music-empty">记录加载失败,检查一下网络</div>';
+  }
+}
+
 async function ltFetchTracks() {
   const key = getNetdiskKey();
   const listEl = $("#music-list");
@@ -2610,8 +2696,27 @@ function ltTogglePause() {
   ltRenderTrackList();
 }
 
+// 把这次播放累计的"一起听"/"独自听"时长存成记录(发给relay存历史,双方都能查)。
+// together_sec 这段是双方都在线时积的,算一条"一起听"记录;solo_sec 是自己单独听的那段,
+// 算一条"独自听"记录,标明是谁听的。不够1秒的零头不记,免得记录里全是空的。
+function ltFinalizeSession(trackName) {
+  const name = trackName || "";
+  if (lt_together_ms >= 1000) {
+    sendRaw({ type: "lt_record", to: cfg.peer_id, mode: "together", track: name,
+              duration_sec: Math.round(lt_together_ms / 1000), ts: Date.now() / 1000 });
+  }
+  if (lt_solo_ms >= 1000) {
+    sendRaw({ type: "lt_record", to: cfg.peer_id, mode: "solo", who: cfg.my_id, track: name,
+              duration_sec: Math.round(lt_solo_ms / 1000), ts: Date.now() / 1000 });
+  }
+  lt_together_ms = 0; lt_solo_ms = 0; lt_tick_last = 0;
+  lt_records_cache = null; // 让"记录"页下次打开时重新拉取
+}
+
 function ltStop() {
   if (!lt_current_track) return;
+  const name = ltTrackName(lt_current_track);
+  ltFinalizeSession(name);
   lt_audio.pause();
   lt_audio.currentTime = 0;
   lt_current_track = null;
@@ -2658,8 +2763,10 @@ function onLtCmd(msg) {
   } else if (action === "seek") {
     lt_audio.currentTime = (msg.position_ms || 0) / 1000;
   } else if (action === "stop") {
+    ltFinalizeSession(ltTrackName(lt_current_track || ""));
     lt_audio.pause(); lt_audio.currentTime = 0;
     lt_current_track = null; lt_lyrics = []; lt_lyric_idx = -1;
+    lt_session_start = 0;
     $("#music-player").classList.remove("active");
     $("#music-mini").style.display = "none";
     toast(cfg.peer_name + "结束一起听啦~");
@@ -2679,10 +2786,20 @@ setInterval(() => {
   }
 }, 5000);
 
-// 每300ms:歌词按进度高亮滚动 + 进度条/时间更新(拖动时不被覆盖)
+// 每300ms:歌词按进度高亮滚动 + 进度条/时间更新(拖动时不被覆盖) + 累计一起听/独听时长
 setInterval(() => {
-  if (!lt_current_track) return;
+  if (!lt_current_track) { lt_tick_last = 0; return; }
   ltUpdateTopStatus();
+  const now = Date.now();
+  if (!lt_audio.paused) {
+    if (lt_tick_last) {
+      const delta = now - lt_tick_last;
+      if (peer_online) lt_together_ms += delta; else lt_solo_ms += delta;
+    }
+    lt_tick_last = now;
+  } else {
+    lt_tick_last = 0;
+  }
   const t = lt_audio.currentTime;
   const dur = lt_audio.duration || 0;
   if (!lt_seeking) {
