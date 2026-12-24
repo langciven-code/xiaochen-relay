@@ -33,6 +33,70 @@ STATIC_DIR = Path(__file__).parent / "static"
 AMAP_KEY = os.environ.get("AMAP_KEY", "")
 GEOCODE_CACHE = {}  # "lat,lng(四舍五入到3位小数,约100米)" -> 地址文字,省着点调用高德免费额度
 
+# ===== 小宸AI插话(聊天页开关开着时,小宸会接话)=====
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+PET_AI_MODEL = "claude-haiku-5-5"
+PET_AI_COOLDOWN_SEC = 12   # 两次插话之间最少间隔,防止连续发消息时狂刷/狂花钱
+PET_AI_ON = {}             # room -> bool,懒加载自数据库最后一条 pet_ai_toggle
+PET_AI_CONTEXT = defaultdict(lambda: deque(maxlen=12))  # room -> 最近几句聊天,给 AI 当上下文
+PET_AI_LAST_REPLY = {}     # room -> 上次插话的时间戳
+PET_SYSTEM_PROMPT = (
+    "你叫小宸,是郎宸和小玲共同养的一只狗狗,现在学会了偶尔插句话。"
+    "性格温暖、嘴甜、偶尔有点小醋意,说话简短(一句话,最多20个字左右),"
+    "像宠物在笨拙地学人说话,不说教、不给感情建议、不扮演情感顾问。"
+    "接下来会给你最近几句聊天记录(格式是 说话人: 内容),最后一条是刚发生的新消息,"
+    "请你用小宸的身份,针对最新这条插一句话。只输出这一句话本身,不要加前缀、引号或任何解释。"
+)
+
+def get_pet_ai_on(room):
+    if room not in PET_AI_ON:
+        conn = sqlite3.connect(DB_PATH)
+        try:
+            row = conn.execute(
+                "SELECT payload FROM messages WHERE room=? AND type='pet_ai_toggle' ORDER BY ts DESC LIMIT 1", (room,)
+            ).fetchone()
+        finally:
+            conn.close()
+        on = False
+        if row:
+            try: on = bool(json.loads(row[0]).get("on"))
+            except Exception: on = False
+        PET_AI_ON[room] = on
+    return PET_AI_ON[room]
+
+def _pet_ai_blocking(context_lines):
+    import urllib.request
+    body = json.dumps({
+        "model": PET_AI_MODEL, "max_tokens": 120, "system": PET_SYSTEM_PROMPT,
+        "messages": [{"role": "user", "content": "\n".join(context_lines)}],
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.anthropic.com/v1/messages", data=body, method="POST",
+        headers={"x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    parts = data.get("content") or []
+    text = "".join(p.get("text", "") for p in parts if p.get("type") == "text").strip()
+    return text[:200]
+
+async def maybe_pet_ai_reply(room, client_id, text):
+    if not ANTHROPIC_API_KEY or not get_pet_ai_on(room) or not text: return
+    now = time.time()
+    if now - PET_AI_LAST_REPLY.get(room, 0) < PET_AI_COOLDOWN_SEC: return
+    who = "郎宸" if client_id == "langchen" else "小玲"
+    PET_AI_CONTEXT[room].append(f"{who}: {text}")
+    PET_AI_LAST_REPLY[room] = now
+    try:
+        reply = await asyncio.to_thread(_pet_ai_blocking, list(PET_AI_CONTEXT[room]))
+    except Exception as e:
+        log.warning(f"pet ai failed: {e}")
+        return
+    if not reply: return
+    out = {"type": "pet_say", "from": "pet", "ts": time.time(), "text": reply}
+    store_message(room, "pet", "pet_say", out)
+    await broadcast(room, out)
+
 # ---- 推送通知(FCM HTTP v1) ----
 FCM_SERVICE_ACCOUNT_JSON = os.environ.get("FCM_SERVICE_ACCOUNT_JSON", "")  # Firebase 服务账号私钥 json 的原文(整个文件内容)
 _fcm_access_token_cache = {"token": None, "exp": 0}
@@ -1195,6 +1259,8 @@ async def handler(ws, path=None):
             if t in ("pet_get", "pet_feed", "pet_play", "pet_buy_decor", "pet_move_decor", "pet_claim_task", "pet_move_self"):
                 await handle_pet(room, client_id, msg, ws)
                 continue
+            if t == "pet_ai_toggle":
+                PET_AI_ON[room] = bool(msg.get("on"))
             if t == "lt_cmd" and msg.get("action") == "heartbeat":
                 bump_listen_heartbeat(room)  # 一起听心跳计数,凑够时长给"一起听歌"任务解锁,不 continue,照常转发给对方
 
@@ -1215,6 +1281,9 @@ async def handler(ws, path=None):
                 await send_to(room, to, msg)
                 if t in PUSH_NOTIFY_TYPES and not is_really_online(room, to):
                     await send_push(room, to, "小宸", PUSH_NOTIFY_TYPES[t])
+
+            if t == "whisper":
+                asyncio.create_task(maybe_pet_ai_reply(room, client_id, (msg.get("text") or "").strip()))
     except websockets.ConnectionClosed: pass
     except Exception as e: log.warning(f"[{room}] {client_id} err: {e}")
     finally:

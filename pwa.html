@@ -199,6 +199,12 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 .chat-call-btns { display: flex; gap: 8px; flex-shrink: 0; }
 .chat-call-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.6); font-size: 15px; display: flex; align-items: center; justify-content: center; }
 .chat-call-btn:active { background: rgba(255,255,255,0.9); }
+.chat-call-btn.on { background: #c98a3f; box-shadow: 0 0 0 2px rgba(201,138,63,.25); }
+.petsay-wrap { text-align: center; margin: 8px 0; }
+.petsay { display: inline-flex; align-items: center; gap: 7px; max-width: 80%; background: #fffaf2; border: 1px solid #eddcb8; box-shadow: 0 2px 8px rgba(201,138,63,.12); border-radius: 16px; padding: 7px 14px 7px 8px; }
+.petsay .petsay-ic { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(155deg,#ecd3a3,#c98a3f); display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+.petsay .petsay-text { font-size: 12.5px; color: #4a3820; text-align: left; }
+.petsay .petsay-ts { font-size: 10px; color: #c9a86a; flex-shrink: 0; }
 
 /* ===== 通话 ===== */
 #call-overlay { position: fixed; inset: 0; z-index: 999; background: linear-gradient(165deg,#3c2f20,#241b11); display: none; flex-direction: column; color: #fff; }
@@ -786,6 +792,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
   <div id="view-chat" class="view">
     <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💬 聊天</span>
       <span class="chat-call-btns">
+        <button class="chat-call-btn" id="pet-ai-btn" onclick="togglePetAI()">🐕</button>
         <button class="chat-call-btn" onclick="CallMgr.start('voice')">🎤</button>
         <button class="chat-call-btn" onclick="CallMgr.start('video')">📹</button>
       </span>
@@ -1417,7 +1424,7 @@ const CHAT_SILENT_TYPES = new Set([
   "like_post", "unlike_post", "comment_post", "comment_del", "post_del",
   "shopping_add", "shopping_toggle", "shopping_delete", "avatar_update", "pet_state", "lt_record",
   "call_invite", "call_ring", "call_accept", "call_reject", "call_cancel", "call_busy",
-  "call_hangup", "call_offer", "call_answer", "call_ice", "test_ice", "capsule_add",
+  "call_hangup", "call_offer", "call_answer", "call_ice", "test_ice", "capsule_add", "pet_ai_toggle",
 ]);
 let lt_audio = new Audio();
 let lt_tracks = [];
@@ -1526,6 +1533,7 @@ function enterMain() {
   $("#peer-name").textContent = cfg.peer_name;
   applyAvatars(); loadAvatars(); loadHistory(); connectWS();
   updateLoveDays();
+  syncPetAIToggleFromServer();
   restoreLocationSharing();
   initBattery();
   initScreenTime();
@@ -1763,6 +1771,25 @@ function sendDiaryEntry(text) {
   }
   sfx("send"); toast("记下啦 💗");
   return true;
+}
+
+// ===== 小宸AI插话(开关开着的时候,聊天里发的话小宸都会接) =====
+let pet_ai_on = false;
+async function syncPetAIToggleFromServer() {
+  try {
+    const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=200`;
+    const r = await fetch(url); const arr = await r.json();
+    const last = arr.find(m => m.type === "pet_ai_toggle"); // 已按时间倒序,第一条命中的就是最新的
+    pet_ai_on = !!(last && last.payload && last.payload.on);
+    updatePetAIBtn();
+  } catch (e) { /* 拉不到就先按关着算 */ }
+}
+function updatePetAIBtn() { const b = $("#pet-ai-btn"); if (b) b.classList.toggle("on", pet_ai_on); }
+function togglePetAI() {
+  pet_ai_on = !pet_ai_on;
+  updatePetAIBtn();
+  ws_send({type: "pet_ai_toggle", to: "*", on: pet_ai_on});
+  toast(pet_ai_on ? "小宸AI插话已打开 🐕" : "小宸AI插话已关闭");
 }
 
 // ===== 时光胶囊(写一段话给未来,设定解锁日期;到期前双方都看到"封着的信"倒计时,到期后双方都能打开看) =====
@@ -2738,6 +2765,15 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id && msg.vmid) { played_voice_ids.add(msg.vmid); updateReadStatuses(); }
   } else if (t === "image_opened") {
     if (msg.from === cfg.peer_id && msg.imid) { opened_image_ids.add(msg.imid); updateReadStatuses(); }
+  } else if (t === "pet_ai_toggle") {
+    if (msg.from === cfg.peer_id) {
+      pet_ai_on = !!msg.on; updatePetAIBtn();
+      toast(cfg.peer_name + (pet_ai_on ? " 打开了小宸AI插话 🐕" : " 关闭了小宸AI插话"));
+    }
+  } else if (t === "pet_say") {
+    renderMsg({sender: "pet", type: t, payload: msg, ts: msg.ts || Date.now() / 1000});
+    sfx("msg_in"); scrollBottom();
+    if (chat_view_active) sendReadReceipt(); else bumpChatBadge();
   } else if (t === "capsule_add") {
     if (msg.from === cfg.peer_id) {
       if (capsule_entries_cache) { capsule_entries_cache.push({sender: msg.from, ts: msg.ts, payload: msg}); if ($("#view-capsule").classList.contains("active")) renderCapsuleView(); }
@@ -3278,6 +3314,16 @@ function renderMsg(m, prepend) {
   if (m.type === "voice_msg") return renderVoiceMsg(m, prepend);
   if (m.type === "image_msg") return renderImageMsg(m, prepend);
   const t = m.type; const p = m.payload || {};
+  if (t === "pet_say") {
+    const pts = new Date(m.ts * 1000);
+    const pTimeStr = `${pts.getHours().toString().padStart(2,"0")}:${pts.getMinutes().toString().padStart(2,"0")}`;
+    const w = document.createElement("div"); w.className = "petsay-wrap";
+    const b = document.createElement("div"); b.className = "petsay";
+    b.innerHTML = `<span class="petsay-ic">🐕</span><span class="petsay-text"></span><span class="petsay-ts">${pTimeStr}</span>`;
+    b.querySelector(".petsay-text").textContent = p.text || "";
+    w.appendChild(b);
+    if (prepend) return w; $("#chat").appendChild(w); return w;
+  }
   if (SYSTEM_EVENT_LABELS[t]) {
     const nm = m.sender === cfg.my_id ? "我" : cfg.peer_name;
     const sts = new Date(m.ts * 1000);
