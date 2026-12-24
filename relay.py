@@ -55,6 +55,32 @@ PET_SYSTEM_PROMPT = (
     "请你用小宸的身份,针对最新这条插一句话。只输出这一句话本身,不要加前缀、引号或任何解释。"
 )
 
+# 免费AI的共享池经常被挤爆,挤爆时不能让小宸"哑巴",退化成本地规则+台词库:
+# 按关键词猜一个情绪类别,从对应台词里随便挑一句。不花钱、不调用任何外部接口,
+# 代价是它不是真的"看懂"你们聊的内容,纯粹按关键词猜大概方向。
+PET_TEMPLATE_BANK = {
+    "cold": (["冷", "凉", "冻", "好冻"], [
+        "快去加件衣服啦,别冻着~", "冷的话让TA抱抱你呀", "我这有太阳晒的毯子,匀你一点点"]),
+    "tired": (["累", "困", "加班", "忙", "好忙"], [
+        "辛苦啦,早点休息呗", "累了就靠一会儿吧,我陪着", "别太拼啦,我都心疼"]),
+    "hungry": (["饿", "吃饭", "没吃", "好饿"], [
+        "快去吃饭!别饿着自己", "饿了说呀,别硬撑", "我也想吃东西了,汪"]),
+    "miss": (["想你", "想死", "好想", "miss"], [
+        "哎呀这么腻歪,我都看不下去了~", "你俩可真是,肉麻死了😤", "我也想你们一起玩啦"]),
+    "angry": (["生气", "emo", "难过", "委屈", "哭", "烦"], [
+        "别难过啦,有我在呢", "怎么啦怎么啦,发生什么了", "抱抱,没事的"]),
+    "happy": (["哈哈", "嘻嘻", "开心", "爽", "棒", "太好了"], [
+        "看你们这么开心我也开心!", "汪汪!一起笑一笑", "这么高兴,分我一点好运气"]),
+}
+PET_TEMPLATE_DEFAULT = ["汪?", "我也要听我也要听", "你们在聊什么呀,带上我", "嗯嗯在的在的", "摇摇尾巴凑个热闹"]
+
+def _template_reply(text):
+    import random
+    for _key, (words, lines) in PET_TEMPLATE_BANK.items():
+        if any(w in text for w in words):
+            return random.choice(lines)
+    return random.choice(PET_TEMPLATE_DEFAULT)
+
 def get_pet_ai_on(room):
     if room not in PET_AI_ON:
         conn = sqlite3.connect(DB_PATH)
@@ -102,17 +128,20 @@ def _pet_ai_blocking(context_lines):
     raise last_err or RuntimeError("no model configured")
 
 async def maybe_pet_ai_reply(room, client_id, text):
-    if not OPENROUTER_API_KEY or not get_pet_ai_on(room) or not text: return
+    if not get_pet_ai_on(room) or not text: return
     now = time.time()
     if now - PET_AI_LAST_REPLY.get(room, 0) < PET_AI_COOLDOWN_SEC: return
     who = "郎宸" if client_id == "langchen" else "小玲"
     PET_AI_CONTEXT[room].append(f"{who}: {text}")
     PET_AI_LAST_REPLY[room] = now
-    try:
-        reply = await asyncio.to_thread(_pet_ai_blocking, list(PET_AI_CONTEXT[room]))
-    except Exception as e:
-        log.warning(f"pet ai failed: {e}")
-        return
+    reply = ""
+    if OPENROUTER_API_KEY:
+        try:
+            reply = await asyncio.to_thread(_pet_ai_blocking, list(PET_AI_CONTEXT[room]))
+        except Exception as e:
+            log.warning(f"pet ai failed, falling back to templates: {e}")
+    if not reply:
+        reply = _template_reply(text)   # 免费AI没配key、或者被限流失败,退化成本地台词库,绝不哑巴
     if not reply: return
     out = {"type": "pet_say", "from": "pet", "ts": time.time(), "text": reply}
     store_message(room, "pet", "pet_say", out)
