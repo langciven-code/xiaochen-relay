@@ -98,26 +98,27 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 /* ===== 主屏(九宫格入口) ===== */
 #home { display: none; flex-direction: column; height: 100%; overflow-y: auto; background: #faf6ef; padding-bottom: 110px; }
 #home.active { display: flex; }
-.hh-top { padding: max(14px, env(safe-area-inset-top)) 28px 0; }
+.hh-card { margin: max(14px, env(safe-area-inset-top)) 20px 0; border-radius: 26px; background: #fffaf2; border: 1px solid #ece2cd;
+  box-shadow: 0 14px 30px -18px rgba(74,56,32,.3); padding: 20px 22px; flex-shrink: 0; }
 .hh-eyebrow { font-size: 10.5px; letter-spacing: .16em; color: #b99a73; text-transform: uppercase; font-weight: 600; }
-.hh-avrow { display: flex; align-items: center; gap: 9px; margin-top: 16px; }
-.hh-avrow .avatar { width: 38px; height: 38px; border-radius: 50%; background: #efe4cf; display: flex; align-items: center; justify-content: center; font-size: 18px; overflow: hidden; border: 2px solid #faf6ef; box-shadow: 0 0 0 1px #e8dcc5; }
+.hh-avrow { display: flex; align-items: center; gap: 9px; margin-top: 14px; }
+.hh-avrow .avatar { width: 36px; height: 36px; border-radius: 50%; background: #efe4cf; display: flex; align-items: center; justify-content: center; font-size: 16px; overflow: hidden; border: 2px solid #fffaf2; box-shadow: 0 0 0 1px #e8dcc5; }
 .hh-avrow .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .hh-dot { color: #cdb28c; font-size: 12px; }
-.hh-avrow .name { font-size: 12.5px; color: #8a7a62; margin-left: 2px; }
-.hh-days { margin-top: 16px; font-family: Georgia, 'Times New Roman', serif; font-size: 30px; font-weight: 700; color: #5c4a34; }
-.hh-days .num { font-size: 36px; }
-.hh-days .unit { font-size: 15px; font-weight: 600; }
+.hh-avrow .name { font-size: 12px; color: #8a7a62; margin-left: 2px; }
+.hh-days { margin-top: 14px; font-family: Georgia, 'Times New Roman', serif; font-size: 26px; font-weight: 700; color: #5c4a34; }
+.hh-days .num { font-size: 32px; }
+.hh-days .unit { font-size: 13px; font-weight: 600; }
 .hh-top .bat-line { margin-top: 8px; font-size: 12px; color: #a0895f; }
 
-.hh-statline { margin: 20px 28px 0; display: flex; }
-.hh-sitem { flex: 1; padding-right: 10px; cursor: pointer; }
-.hh-sitem + .hh-sitem { border-left: 1px solid #ece2cd; padding-left: 14px; }
-.hh-sitem .ic { font-size: 15px; opacity: .75; }
-.hh-sitem .lb { font-size: 9.5px; color: #a0895f; margin-top: 7px; }
-.hh-sitem .vl { font-family: Georgia, 'Times New Roman', serif; font-size: 16px; color: #5c4a34; font-weight: 700; margin-top: 1px; }
+.hh-statline { margin-top: 16px; padding-top: 16px; border-top: 1px solid #ece2cd; display: flex; }
+.hh-sitem { flex: 1; padding-right: 8px; cursor: pointer; }
+.hh-sitem + .hh-sitem { border-left: 1px solid #ece2cd; padding-left: 12px; }
+.hh-sitem .ic { font-size: 14px; opacity: .75; }
+.hh-sitem .lb { font-size: 9px; color: #a0895f; margin-top: 6px; }
+.hh-sitem .vl { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; color: #5c4a34; font-weight: 700; margin-top: 1px; }
 
-.hh-mapcard { margin: 20px 20px 0; border-radius: 28px; overflow: hidden; position: relative; flex: 1; min-height: 280px;
+.hh-mapcard { margin: 16px 20px 0; border-radius: 26px; overflow: hidden; position: relative; flex: 1; min-height: 200px;
   background: #f1e9da; box-shadow: 0 16px 36px -22px rgba(74,56,32,.35); }
 #home-map { position: absolute; inset: 0; z-index: 1; }
 #home-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
@@ -668,22 +669,24 @@ button.qa-opt:active { background: #f3e9d5; }
 
   <!-- 九宫格入口 -->
   <div id="home" class="active">
-    <div class="hh-top">
-      <div class="hh-eyebrow">Our Story</div>
-      <div class="hh-avrow">
-        <div class="avatar avatar-sm" id="my-avatar">🐱</div>
-        <span class="hh-dot">·</span>
-        <div class="avatar avatar-sm" id="peer-avatar">🐕</div>
-        <span class="name" id="peer-name" style="display:none;">对方</span>
+    <div class="hh-card">
+      <div class="hh-top">
+        <div class="hh-eyebrow">Our Story</div>
+        <div class="hh-avrow">
+          <div class="avatar avatar-sm" id="my-avatar">🐱</div>
+          <span class="hh-dot">·</span>
+          <div class="avatar avatar-sm" id="peer-avatar">🐕</div>
+          <span class="name" id="peer-name" style="display:none;">对方</span>
+        </div>
+        <div class="hh-days">💕 在一起 <span class="num" id="love-days">0</span> <span class="unit">天</span></div>
+        <div class="bat-line" id="status-line" style="display:none;"><span id="status-peer-text"></span></div>
       </div>
-      <div class="hh-days">💕 在一起 <span class="num" id="love-days">0</span> <span class="unit">天</span></div>
-      <div class="bat-line" id="status-line" style="display:none;"><span id="status-peer-text"></span></div>
-    </div>
-    <div class="hh-statline">
-      <div class="hh-sitem" id="bat-line" onclick="onBatLineTap()"><div class="ic">🔋</div><div class="lb">TA的电量</div><div class="vl" id="bat-peer">--</div></div>
-      <div class="hh-sitem"><div class="ic">⛅</div><div class="lb">TA那边天气</div><div class="vl" id="weather-peer-text">--</div></div>
-      <div class="hh-sitem" id="screen-line"><div class="ic">📱</div><div class="lb">TA亮屏</div><div class="vl" id="screen-peer">--</div></div>
-      <div class="hh-sitem" id="step-line"><div class="ic">👟</div><div class="lb">TA步数</div><div class="vl" id="step-peer">--</div></div>
+      <div class="hh-statline">
+        <div class="hh-sitem" id="bat-line" onclick="onBatLineTap()"><div class="ic">🔋</div><div class="lb">TA的电量</div><div class="vl" id="bat-peer">--</div></div>
+        <div class="hh-sitem"><div class="ic">⛅</div><div class="lb">TA那边天气</div><div class="vl" id="weather-peer-text">--</div></div>
+        <div class="hh-sitem" id="screen-line"><div class="ic">📱</div><div class="lb">TA亮屏</div><div class="vl" id="screen-peer">--</div></div>
+        <div class="hh-sitem" id="step-line"><div class="ic">👟</div><div class="lb">TA步数</div><div class="vl" id="step-peer">--</div></div>
+      </div>
     </div>
     <div class="hh-mapcard">
       <div id="home-map"></div>
