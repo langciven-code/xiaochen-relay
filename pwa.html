@@ -239,6 +239,7 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 #chat .msg.them .bubble { background: #fff; color: #4a3820; border: 1px solid #efe6d6; border-bottom-left-radius: 5px; }
 #chat .msg .emoji { font-size: 18px; margin-right: 3px; vertical-align: -2px; }
 #chat .sys { text-align: center; font-size: 12px; color: #8a7f74; padding: 6px 14px; margin: 10px auto; background: rgba(139,122,106,0.12); border-radius: 12px; display: inline-block; }
+#chat .sys .sys-ts { color: #b0a594; font-size: 11px; }
 #chat .sys-wrap { text-align: center; }
 #chat .quote-ref { font-size: 11px; opacity: 0.75; border-left: 2px solid rgba(255,255,255,0.6); padding-left: 6px; margin-bottom: 4px; }
 #chat .msg.them .quote-ref { border-left-color: #efe4cf; }
@@ -3190,9 +3191,11 @@ function renderMsg(m, prepend) {
   const t = m.type; const p = m.payload || {};
   if (SYSTEM_EVENT_LABELS[t]) {
     const nm = m.sender === cfg.my_id ? "我" : cfg.peer_name;
+    const sts = new Date(m.ts * 1000);
+    const sTimeStr = `${sts.getHours().toString().padStart(2,"0")}:${sts.getMinutes().toString().padStart(2,"0")}`;
     const w = document.createElement("div"); w.className = "sys-wrap";
     const s = document.createElement("div"); s.className = "sys";
-    s.textContent = nm + " " + SYSTEM_EVENT_LABELS[t](p);
+    s.innerHTML = (nm + " " + SYSTEM_EVENT_LABELS[t](p)).replace(/</g, "&lt;") + ` <span class="sys-ts">${sTimeStr}</span>`;
     w.appendChild(s);
     if (prepend) return w; $("#chat").appendChild(w); return w;
   }
