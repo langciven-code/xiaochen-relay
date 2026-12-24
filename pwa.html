@@ -81,33 +81,36 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 /* ===== 主屏(九宫格入口) ===== */
 #home { display: none; flex-direction: column; height: 100%; }
 #home.active { display: flex; }
-#home-head {
-  padding: max(16px, env(safe-area-inset-top)) 16px 18px;
-  background: linear-gradient(180deg, #f3e9d5 0%, #efe4cf 100%);
-  border-bottom: 1px solid #e6dcc8;
-  text-align: center; flex-shrink: 0; position: relative;
+#home { position: relative; flex: 1; overflow: hidden; }
+#home-map { position: absolute; inset: 0; }
+#home-overlay { position: absolute; inset: 0; pointer-events: none; }
+#home-overlay > * { pointer-events: auto; }
+.hh-topcard {
+  position: absolute; top: max(16px, env(safe-area-inset-top)); left: 16px; right: 16px;
+  background: #fffaf2; border-radius: 16px; padding: 14px 16px;
+  text-align: center; box-shadow: 0 4px 14px rgba(74,56,32,0.18);
 }
-#home-head .avatar { width: 56px; height: 56px; border-radius: 50%; background: #efe4cf; display: flex; align-items: center; justify-content: center; font-size: 26px; overflow: hidden; margin: 0 auto 8px; }
-#home-head .avatar img { width: 100%; height: 100%; object-fit: cover; }
-#home-head .name { font-size: 15px; font-weight: 600; color: #4a3820; }
-#home-head .status { font-size: 11px; color: #a0895f; margin-top: 2px; display: flex; align-items: center; justify-content: center; gap: 4px; }
-#home-head .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ccc; }
-#home-head .dot.online { background: #4ab863; box-shadow: 0 0 0 2px rgba(74,184,99,0.3); }
-#home-head .location-pin { display: none; font-size: 12px; margin-left: 4px; cursor: pointer; background: #c98a3f; color: #fff; padding: 2px 8px; border-radius: 10px; font-weight: 500; animation: pulse 2s infinite; }
-#home-head .location-pin.active { display: inline-block; }
+.hh-topcard .avatar { width: 48px; height: 48px; border-radius: 50%; background: #efe4cf; display: flex; align-items: center; justify-content: center; font-size: 22px; overflow: hidden; margin: 0; border: 2px solid #e6dcc8; }
+.hh-topcard .avatar img { width: 100%; height: 100%; object-fit: cover; }
+.hh-topcard .name { font-size: 15px; font-weight: 600; color: #4a3820; }
+.hh-topcard .status { font-size: 11px; color: #a0895f; margin-top: 2px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.hh-topcard .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ccc; }
+.hh-topcard .dot.online { background: #4ab863; box-shadow: 0 0 0 2px rgba(74,184,99,0.3); }
+.hh-topcard .location-pin { display: none; font-size: 12px; margin-left: 4px; cursor: pointer; background: #c98a3f; color: #fff; padding: 2px 8px; border-radius: 10px; font-weight: 500; animation: pulse 2s infinite; }
+.hh-topcard .location-pin.active { display: inline-block; }
 @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.6;} }
-#home-head .love-line { margin-top: 10px; font-size: 12px; font-weight: 600; color: #4a3820; }
-#home-head .love-line b { font-size: 14px; color: #c98a3f; margin: 0 2px; }
+.hh-topcard .love-line { margin-top: 10px; font-size: 12px; font-weight: 600; color: #4a3820; }
+.hh-topcard .love-line b { font-size: 14px; color: #c98a3f; margin: 0 2px; }
 .hh-avrow { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 4px; }
-.hh-avrow .avatar-sm { margin: 0; width: 52px; height: 52px; }
+.hh-avrow .avatar-sm { margin: 0; width: 48px; height: 48px; }
 .hh-heart { color: #c98a3f; font-size: 20px; }
-.hh-card { background: #fff; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; border: 1px solid #efe6d6; }
+.hh-float { position: absolute; background: #fffaf2; border-radius: 14px; padding: 10px 12px; box-shadow: 0 4px 14px rgba(74,56,32,0.18); min-width: 120px; }
 .hh-ttl { font-size: 11px; color: #a0895f; margin-bottom: 4px; }
 .hh-sub { font-size: 13px; color: #4a3820; font-weight: 600; }
-.hh-row2 { display: flex; gap: 12px; }
-.hh-row2 .hh-card { flex: 1; }
-
-#home-grid { flex: 1; padding: 18px 16px 90px; background: #fff; overflow-y: auto; position: relative; }
+.hh-float-1 { bottom: 210px; left: 16px; }
+.hh-float-2 { bottom: 210px; right: 16px; }
+.hh-float-3 { bottom: 150px; left: 16px; }
+.hh-float-4 { bottom: 150px; right: 16px; }
 .tile-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .tile { background: #f6efe4; border-radius: 16px; padding: 20px 0; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: transform 0.1s; position: relative; }
 .tile:active { transform: scale(0.95); background: #f3e9d5; }
@@ -636,31 +639,27 @@ button.qa-opt:active { background: #f3e9d5; }
 
   <!-- 九宫格入口 -->
   <div id="home" class="active">
-    <div id="home-head">
-      <div class="hh-avrow">
-        <div class="avatar avatar-sm" id="my-avatar">🐱</div>
-        <span class="hh-heart">♥</span>
-        <div class="avatar avatar-sm" id="peer-avatar">🐕</div>
+    <div id="home-map"></div>
+    <div id="home-overlay">
+      <div class="hh-topcard">
+        <div class="hh-avrow">
+          <div class="avatar avatar-sm" id="my-avatar">🐱</div>
+          <span class="hh-heart">♥</span>
+          <div class="avatar avatar-sm" id="peer-avatar">🐕</div>
+        </div>
+        <div class="name" id="peer-name" style="display:none;">对方</div>
+        <div class="status">
+          <span class="dot" id="peer-dot"></span>
+          <span id="peer-status">离线</span>
+          <span class="location-pin" id="loc-pin" onclick="showView('location')">📍</span>
+        </div>
+        <div class="love-line">💕 在一起 <b id="love-days">0</b> 天</div>
+        <div class="bat-line" id="status-line" style="display:none;"><span id="status-peer-text"></span></div>
       </div>
-      <div class="name" id="peer-name" style="display:none;">对方</div>
-      <div class="status">
-        <span class="dot" id="peer-dot"></span>
-        <span id="peer-status">离线</span>
-        <span class="location-pin" id="loc-pin" onclick="showView('location')">📍</span>
-      </div>
-      <div class="love-line">💕 在一起 <b id="love-days">0</b> 天</div>
-      <div class="bat-line" id="status-line" style="display:none;"><span id="status-peer-text"></span></div>
-    </div>
-    <div id="home-grid">
-      <div class="hh-card" onclick="showView('location')"><div class="hh-ttl">TA的位置</div><div class="hh-sub">点开看地图</div></div>
-      <div class="hh-row2">
-        <div class="hh-card" id="bat-line" onclick="onBatLineTap()"><div class="hh-ttl">TA的电量</div><div id="bat-peer" class="hh-sub">🔋 --</div></div>
-        <div class="hh-card"><div class="hh-ttl">TA那边天气</div><div id="weather-peer-text" class="hh-sub">--</div></div>
-      </div>
-      <div class="hh-row2">
-        <div class="hh-card" id="screen-line"><div class="hh-ttl">TA亮屏</div><div id="screen-peer" class="hh-sub">📱 --</div></div>
-        <div class="hh-card" id="step-line"><div class="hh-ttl">TA步数</div><div id="step-peer" class="hh-sub">👟 --</div></div>
-      </div>
+      <div class="hh-float hh-float-1" id="bat-line" onclick="onBatLineTap()"><div class="hh-ttl">TA的电量</div><div id="bat-peer" class="hh-sub">🔋 --</div></div>
+      <div class="hh-float hh-float-2"><div class="hh-ttl">TA那边天气</div><div id="weather-peer-text" class="hh-sub">--</div></div>
+      <div class="hh-float hh-float-3" id="screen-line"><div class="hh-ttl">TA亮屏</div><div id="screen-peer" class="hh-sub">📱 --</div></div>
+      <div class="hh-float hh-float-4" id="step-line"><div class="hh-ttl">TA步数</div><div id="step-peer" class="hh-sub">👟 --</div></div>
       <div id="home-chat-fab" class="chat-fab" onclick="onChatFabClick()">💬<span class="badge badge-chat-ind"></span></div>
     </div>
   </div>
@@ -1252,6 +1251,7 @@ function showView(name) {
   if (name === "settings") openSettingsView();
   if (name === "anniversary") syncCustomAnnivsFromServer().then(renderAnniversaryView);
   if (name === "location") initLocationView();
+  if (name === "home") initHomeMap();
   if (name === "diary") { loadDiaryView(); updateCheckinBtn(); }
   if (name === "nest") loadNestView();
   if (name === "trail") loadTrailView();
@@ -1299,6 +1299,7 @@ function enterMain() {
   initStepCounter();
   setupPushNotifications();
   setTimeout(() => { sendMyStatusText(); refreshPeerWeather(); }, 1500);
+  initHomeMap();
 }
 
 // ========== 推送通知(app在后台/关掉也能收到提醒,装了app壳子才有) ==========
@@ -2056,7 +2057,7 @@ function reportLocationPing(lat, lng, acc) {
     + `&who=${encodeURIComponent(cfg.my_id)}&lat=${lat}&lng=${lng}&acc=${acc}&trail=${wantTrail ? "1" : "0"}`;
   fetch(url).catch(() => {}); // 原生 HTTP,后台也不会被 WebView 限流
   checkStayPoint(lat, lng, now);
-  updateMapIfOpen();
+  updateMapIfOpen(); updateHomeMapIfOpen();
 }
 
 let last_trail_sent = 0;
@@ -2071,7 +2072,7 @@ function reportLocation(pos) {
     ws_send({type: "trail_point", to: cfg.peer_id, lat: my_location.lat, lng: my_location.lng});
   }
   checkStayPoint(my_location.lat, my_location.lng, now);
-  updateMapIfOpen();
+  updateMapIfOpen(); updateHomeMapIfOpen();
 }
 
 function updateLocationBtnUI() {
@@ -2092,7 +2093,7 @@ function initLocationView() {
       L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}", {subdomains: "1234", maxZoom: 18}).addTo(map);
     }
     map.invalidateSize();
-    updateMapIfOpen();
+    updateMapIfOpen(); updateHomeMapIfOpen();
   }, 100);
 }
 
@@ -2134,6 +2135,46 @@ function updateMapIfOpen() {
 
   if (bounds.length === 1) map.setView(bounds[0], 13);
   else if (bounds.length === 2) map.fitBounds(bounds, {padding: [40, 40], maxZoom: 13});
+}
+
+// ========== 主页背景大地图(跟定位页的地图是两个独立实例,互不干扰) ==========
+let home_map = null, home_my_marker = null, home_peer_marker = null, home_line_marker = null;
+function initHomeMap() {
+  setTimeout(() => {
+    if (!$("#home").classList.contains("active")) return;
+    if (!home_map) {
+      home_map = L.map("home-map", {attributionControl: false, zoomControl: false}).setView([35, 110], 4);
+      L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}", {subdomains: "1234", maxZoom: 18}).addTo(home_map);
+    }
+    home_map.invalidateSize();
+    updateHomeMapIfOpen();
+  }, 80);
+}
+function updateHomeMapIfOpen() {
+  if (!$("#home").classList.contains("active") || !home_map) return;
+  if (home_my_marker) { home_map.removeLayer(home_my_marker); home_my_marker = null; }
+  if (home_peer_marker) { home_map.removeLayer(home_peer_marker); home_peer_marker = null; }
+  if (home_line_marker) { home_map.removeLayer(home_line_marker); home_line_marker = null; }
+  const bounds = [];
+  if (my_location) {
+    home_my_marker = L.marker([my_location.lat, my_location.lng], {
+      icon: L.divIcon({html: `<div style="background:#c98a3f;width:34px;height:34px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">💗</div>`, iconSize: [34,34], className: ""}),
+    }).addTo(home_map);
+    bounds.push([my_location.lat, my_location.lng]);
+  }
+  if (peer_location) {
+    home_peer_marker = L.marker([peer_location.lat, peer_location.lng], {
+      icon: L.divIcon({html: `<div style="background:#9d4bff;width:34px;height:34px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">🌸</div>`, iconSize: [34,34], className: ""}),
+    }).addTo(home_map);
+    bounds.push([peer_location.lat, peer_location.lng]);
+  }
+  if (my_location && peer_location) {
+    home_line_marker = L.polyline([[my_location.lat, my_location.lng], [peer_location.lat, peer_location.lng]], {
+      color: "#c98a3f", weight: 3, dashArray: "6,8"
+    }).addTo(home_map);
+  }
+  if (bounds.length === 1) home_map.setView(bounds[0], 13);
+  else if (bounds.length === 2) home_map.fitBounds(bounds, {padding: [60, 220], maxZoom: 13});
 }
 
 const geo_addr_cache = {};
@@ -2380,14 +2421,14 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id) {
       peer_sharing = !!msg.sharing;
       if (!peer_sharing) peer_location = null;
-      updateLocationBtnUI(); updateMapIfOpen();
+      updateLocationBtnUI(); updateMapIfOpen(); updateHomeMapIfOpen();
       toast(peer_sharing ? cfg.peer_name + " 开了位置共享 📍" : cfg.peer_name + " 关了位置共享");
     }
   } else if (t === "location_update") {
     if (msg.from === cfg.peer_id) {
       peer_location = {lat: msg.lat, lng: msg.lng, acc: msg.acc, ts: msg.ts};
       peer_sharing = true;
-      updateLocationBtnUI(); updateMapIfOpen(); refreshPeerWeather();
+      updateLocationBtnUI(); updateMapIfOpen(); updateHomeMapIfOpen(); refreshPeerWeather();
     }
   } else if (t === "avatar_update") {
     if (msg.from === cfg.peer_id) {
