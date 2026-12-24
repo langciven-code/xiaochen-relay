@@ -71,6 +71,11 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 .mood-cal { display: grid; grid-template-columns: repeat(7,1fr); gap: 5px; }
 .mood-cal .mc-day { aspect-ratio: 1; border-radius: 7px; background: #efe4cf; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #a0895f; }
 .mood-cal .mc-day.mc-empty { background: transparent; }
+.mood-cal .mc-day.mc-lv1 { background: #b0a186; color: #fff; }
+.mood-cal .mc-day.mc-lv2 { background: #d4b483; color: #5c4425; }
+.mood-cal .mc-day.mc-lv3 { background: #e8c79a; color: #5c4425; }
+.mood-cal .mc-day.mc-lv4 { background: #d9a568; color: #fff; }
+.mood-cal .mc-day.mc-lv5 { background: #c98a3f; color: #fff; font-weight: 700; }
 .mem-tile { background: #fff; border: 1px solid #efe6d6; border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .mem-tile img { width: 26px; height: 26px; image-rendering: pixelated; }
 .mem-tile .tt { font-size: 14px; color: #4a3820; font-weight: 700; }
@@ -3787,6 +3792,8 @@ function setMood(key) {
   renderMoodRow(); renderMoodCalendar();
 }
 function moodEmoji(key) { const hit = MOOD_LIST.find(m => m[0] === key); return hit ? hit[1] : ""; }
+const MOOD_LEVEL = { happy: 5, ok: 4, meh: 3, sad: 2, cry: 1 };
+const MOOD_NAME = { happy: "开心", ok: "还行", meh: "一般", sad: "低落", cry: "大哭" };
 function renderMoodCalendar() {
   $("#mood-cal-ttl").textContent = `${mood_cal_month}月 · 心情日历`;
   const first = new Date(mood_cal_year, mood_cal_month - 1, 1);
@@ -3798,10 +3805,19 @@ function renderMoodCalendar() {
     const ds = `${mood_cal_year}-${String(mood_cal_month).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
     const rec = mood_cache[ds] || {};
     const mine = rec[cfg.my_id], peer = rec[cfg.peer_id];
-    const emoji = mine ? moodEmoji(mine) : (peer ? moodEmoji(peer) : "");
-    html += `<div class="mc-day">${emoji || d}</div>`;
+    const lvl = mine ? MOOD_LEVEL[mine] : (peer ? MOOD_LEVEL[peer] : 0);
+    html += `<div class="mc-day${lvl ? " mc-lv" + lvl : ""}" onclick="showMoodDayDetail('${ds}')">${d}</div>`;
   }
   $("#mood-cal").innerHTML = html;
+}
+function showMoodDayDetail(ds) {
+  const rec = mood_cache[ds] || {};
+  const mine = rec[cfg.my_id], peer = rec[cfg.peer_id];
+  if (!mine && !peer) { toast(ds + " 这天还没人记心情"); return; }
+  const parts = [];
+  if (mine) parts.push("你 " + moodEmoji(mine) + MOOD_NAME[mine]);
+  if (peer) parts.push(cfg.peer_name + " " + moodEmoji(peer) + MOOD_NAME[peer]);
+  toast(ds + "：" + parts.join("　"));
 }
 function onMoodSetMsg(msg) {
   (mood_cache[msg.date] = mood_cache[msg.date] || {})[msg.from] = msg.mood;
