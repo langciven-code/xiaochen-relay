@@ -34,9 +34,12 @@ AMAP_KEY = os.environ.get("AMAP_KEY", "")
 GEOCODE_CACHE = {}  # "lat,lng(四舍五入到3位小数,约100米)" -> 地址文字,省着点调用高德免费额度
 
 # ===== 小宸AI插话(聊天页开关开着时,小宸会接话)=====
-ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-PET_AI_MODEL = "claude-haiku-5-5"
-PET_AI_COOLDOWN_SEC = 12   # 两次插话之间最少间隔,防止连续发消息时狂刷/狂花钱
+# 走 OpenRouter 的免费模型(带 :free 后缀),官方免费层不要信用卡:
+# 没花过钱的账号 20次/分钟、50次/天;只要充过一次钱(哪怕1块钱)提到1000次/天。
+# 想换模型/升级额度,改环境变量 PET_AI_MODEL / OPENROUTER_API_KEY 就行,不用动代码。
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+PET_AI_MODEL = os.environ.get("PET_AI_MODEL", "google/gemma-4-31b-it:free")
+PET_AI_COOLDOWN_SEC = 12   # 两次插话之间最少间隔,防止连续发消息时狂刷、撞免费额度上限
 PET_AI_ON = {}             # room -> bool,懒加载自数据库最后一条 pet_ai_toggle
 PET_AI_CONTEXT = defaultdict(lambda: deque(maxlen=12))  # room -> 最近几句聊天,给 AI 当上下文
 PET_AI_LAST_REPLY = {}     # room -> 上次插话的时间戳
@@ -67,21 +70,24 @@ def get_pet_ai_on(room):
 def _pet_ai_blocking(context_lines):
     import urllib.request
     body = json.dumps({
-        "model": PET_AI_MODEL, "max_tokens": 120, "system": PET_SYSTEM_PROMPT,
-        "messages": [{"role": "user", "content": "\n".join(context_lines)}],
+        "model": PET_AI_MODEL, "max_tokens": 120,
+        "messages": [
+            {"role": "system", "content": PET_SYSTEM_PROMPT},
+            {"role": "user", "content": "\n".join(context_lines)},
+        ],
     }).encode("utf-8")
     req = urllib.request.Request(
-        "https://api.anthropic.com/v1/messages", data=body, method="POST",
-        headers={"x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+        "https://openrouter.ai/api/v1/chat/completions", data=body, method="POST",
+        headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}", "content-type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
+    with urllib.request.urlopen(req, timeout=20) as resp:
         data = json.loads(resp.read().decode("utf-8"))
-    parts = data.get("content") or []
-    text = "".join(p.get("text", "") for p in parts if p.get("type") == "text").strip()
+    choices = data.get("choices") or []
+    text = (choices[0].get("message", {}).get("content") or "").strip() if choices else ""
     return text[:200]
 
 async def maybe_pet_ai_reply(room, client_id, text):
-    if not ANTHROPIC_API_KEY or not get_pet_ai_on(room) or not text: return
+    if not OPENROUTER_API_KEY or not get_pet_ai_on(room) or not text: return
     now = time.time()
     if now - PET_AI_LAST_REPLY.get(room, 0) < PET_AI_COOLDOWN_SEC: return
     who = "郎宸" if client_id == "langchen" else "小玲"
