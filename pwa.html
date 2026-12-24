@@ -5747,9 +5747,9 @@ const GS = {active: false, host: false, round: 1, mySecret: null, phase: "idle",
             myGuessLog: [], peerGuessLog: [], results: {}, rdyMe: {}, rdyPeer: {}, msg: "", startedAt: 0};
 const gsAmSetter = r => (r % 2 === 1) === GS.host;
 function gsBegin(iAmHost) {
-  Object.assign(GS, {active: true, host: iAmHost, round: 1, mySecret: null,
-                     phase: gsAmSetter(1) ? "i_pick" : "wait_pick",
+  Object.assign(GS, {active: true, host: iAmHost, round: 1, mySecret: null, phase: "i_pick",
                      myGuessLog: [], peerGuessLog: [], results: {}, rdyMe: {}, rdyPeer: {}, msg: "", startedAt: Date.now() / 1000});
+  GS.phase = gsAmSetter(1) ? "i_pick" : "wait_pick";
   gsRender();
 }
 function gsOnMsg(m) {
