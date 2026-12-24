@@ -811,6 +811,7 @@ button.qa-opt:active { background: #f3e9d5; }
       <div class="call-ctrl-row" id="call-calling-row" style="display:none;">
         <button class="call-ctrl hangup" onclick="CallMgr.hangup()">📵</button>
       </div>
+      <div id="share-debug" style="display:none; color:#fff; font-size:12px; background:rgba(0,0,0,.5); border-radius:10px; padding:6px 10px; max-width:88vw; text-align:center;"></div>
     </div>
   </div>
 
@@ -2906,9 +2907,12 @@ const CallMgr = {
       this._shareImg = new Image();
       const canvas = this._shareCanvas, ctx = canvas.getContext("2d"), img = this._shareImg;
       img.onload = () => { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
+      this._frameCount = 0;
       await ScreenShare.addListener("frame", (ev) => {
         if (!ev || !ev.b64) return;
-        if (!this._gotFirstFrame) { this._gotFirstFrame = true; toast("收到投屏画面了 ✅"); }
+        this._frameCount++;
+        if (this._frameCount === 1) shareDebug("✅ 收到第1帧画面了(" + ev.b64.length + " 字节)");
+        else shareDebug("✅ 收到中,累计 " + this._frameCount + " 帧");
         img.src = "data:image/jpeg;base64," + ev.b64;
       });
       await ScreenShare.addListener("started", async () => {
@@ -2916,21 +2920,23 @@ const CallMgr = {
         this.screenTrack = this._shareStream.getVideoTracks()[0];
         if (this._shareSender) await this._shareSender.replaceTrack(this.screenTrack);
         this.sharing = true; $("#call-btn-share").classList.add("active");
-        toast("系统投屏已连接,等画面传过来…");
-        this._gotFirstFrame = false;
-        setTimeout(() => { if (this.sharing && !this._gotFirstFrame) toast("⚠️ 5秒了还没收到画面数据,大概率是App权限(App Group)没授权成功"); }, 5000);
+        this._frameCount = 0;
+        shareDebug("系统投屏已连接(0 帧),等画面传过来…");
+        setTimeout(() => { if (this.sharing && this._frameCount === 0) shareDebug("⚠️ 5秒了0帧,App Group共享可能没生效"); }, 5000);
       });
       await ScreenShare.addListener("stopped", async () => {
         if (!this.sharing || !this.pc) return;
         const s = this.pc.getSenders().find(x => x.track && x.track.kind === "video") || this._shareSender;
         if (s) await s.replaceTrack(this.camTrack || null);
         this.sharing = false; $("#call-btn-share").classList.remove("active");
-        toast("投屏结束了");
+        shareDebug("投屏结束了,一共收到 " + this._frameCount + " 帧");
+        setTimeout(() => { $("#share-debug").style.display = "none"; }, 6000);
       });
       this._nativeShareReady = true;
     }
+    shareDebug("正在打开系统投屏选择器…");
     try { await ScreenShare.showPicker(); }
-    catch (e) { toast("打开投屏选择器失败"); }
+    catch (e) { shareDebug("打开投屏选择器失败: " + e); }
   },
   hangup() {
     if (this.state === "calling") ws_send({type: "call_cancel", to: cfg.peer_id, callId: this.callId});
@@ -2950,6 +2956,7 @@ const CallMgr = {
     this.state = "idle"; this.mode = null; this.callId = null; this._pendingIce = [];
     $("#call-btn-mute").classList.remove("active"); $("#call-btn-mute").textContent = "🎤";
     $("#call-btn-cam").classList.remove("active"); $("#call-btn-share").classList.remove("active");
+    if ($("#share-debug")) $("#share-debug").style.display = "none";
     this.hide();
   },
 };
@@ -3354,6 +3361,8 @@ function sendVoiceMsg(dataUrl, durationSec) {
 function renderSys(txt) { const w = document.createElement("div"); w.className = "sys-wrap"; const s = document.createElement("div"); s.className = "sys"; s.textContent = txt; w.appendChild(s); $("#chat").appendChild(w); }
 function scrollBottom() { const el = $("#chat"); if (el) el.scrollTop = el.scrollHeight; clearChatBadge(); }
 function toast(txt) { const t = $("#toast"); t.textContent = txt; t.classList.add("show"); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove("show"), 2200); }
+// 投屏调试用的常驻文字条,不会像toast那样一闪而过,方便截图
+function shareDebug(txt) { const el = $("#share-debug"); if (!el) return; el.style.display = "block"; el.textContent = txt; }
 
 function tryNotify(msg) {
   if (!("Notification" in window)) return;
