@@ -95,8 +95,16 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.6;} }
 #home-head .love-line { margin-top: 10px; font-size: 12px; font-weight: 600; color: #8b2a4a; }
 #home-head .love-line b { font-size: 14px; color: #ff3d7f; margin: 0 2px; }
+.hh-avrow { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 4px; }
+.hh-avrow .avatar-sm { margin: 0; width: 52px; height: 52px; }
+.hh-heart { color: #ff5c92; font-size: 20px; }
+.hh-card { background: #fff; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; border: 1px solid #ffe4ee; }
+.hh-ttl { font-size: 11px; color: #c56986; margin-bottom: 4px; }
+.hh-sub { font-size: 13px; color: #4a3820; font-weight: 600; }
+.hh-row2 { display: flex; gap: 12px; }
+.hh-row2 .hh-card { flex: 1; }
 
-#home-grid { flex: 1; padding: 20px 18px; background: #fff; overflow-y: auto; }
+#home-grid { flex: 1; padding: 18px 16px 90px; background: #fff; overflow-y: auto; position: relative; }
 .tile-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .tile { background: #ffeef5; border-radius: 16px; padding: 20px 0; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: transform 0.1s; position: relative; }
 .tile:active { transform: scale(0.95); background: #ffe0ec; }
@@ -621,8 +629,12 @@ button.qa-opt:active { background: #ffe0ec; }
   <!-- 九宫格入口 -->
   <div id="home" class="active">
     <div id="home-head">
-      <div class="avatar" id="peer-avatar">🐕</div>
-      <div class="name" id="peer-name">对方</div>
+      <div class="hh-avrow">
+        <div class="avatar avatar-sm" id="my-avatar">🐱</div>
+        <span class="hh-heart">♥</span>
+        <div class="avatar avatar-sm" id="peer-avatar">🐕</div>
+      </div>
+      <div class="name" id="peer-name" style="display:none;">对方</div>
       <div class="status">
         <span class="dot" id="peer-dot"></span>
         <span id="peer-status">离线</span>
@@ -630,24 +642,16 @@ button.qa-opt:active { background: #ffe0ec; }
       </div>
       <div class="love-line">💕 在一起 <b id="love-days">0</b> 天</div>
       <div class="bat-line" id="status-line" style="display:none;"><span id="status-peer-text"></span></div>
-      <div class="bat-line" id="weather-line" style="display:none;"><span id="weather-peer-text"></span></div>
-      <div class="bat-line" id="bat-line" onclick="onBatLineTap()"><span id="bat-peer">🔋 TA --</span></div>
-      <div class="bat-line" id="screen-line"><span id="screen-peer">📱 TA --</span></div>
-      <div class="bat-line" id="step-line"><span id="step-peer">👟 TA --</span></div>
     </div>
     <div id="home-grid">
-      <div class="tile-grid">
-        <div class="tile" onclick="showView('chat')"><span class="ic">💬</span><span class="lb">聊天</span><span class="badge badge-chat-ind" id="badge-chat"></span></div>
-        <div class="tile" onclick="showView('functions')"><span class="ic">🎮</span><span class="lb">功能</span></div>
-        <div class="tile" onclick="showView('diary')"><span class="ic">📖</span><span class="lb">日记</span></div>
-        <div class="tile" onclick="showView('anniversary')"><span class="ic">💝</span><span class="lb">纪念日</span></div>
-        <div class="tile" onclick="showView('location')"><span class="ic">📍</span><span class="lb">定位</span></div>
-        <div class="tile" onclick="showView('nest')"><span class="ic">🏠</span><span class="lb">我们的小窝</span></div>
-        <div class="tile" onclick="showView('pet')"><span class="ic">🐕</span><span class="lb">养小宸</span></div>
-        <div class="tile" onclick="showView('games')"><span class="ic">🎲</span><span class="lb">玩一把</span></div>
-        <div class="tile" onclick="showView('music')"><span class="ic">🎧</span><span class="lb">一起听</span></div>
-        <div class="tile" onclick="showView('shopping')"><span class="ic">🛒</span><span class="lb">购物清单</span></div>
-        <div class="tile" onclick="showView('settings')"><span class="ic">⚙️</span><span class="lb">设置</span></div>
+      <div class="hh-card" onclick="showView('location')"><div class="hh-ttl">TA的位置</div><div class="hh-sub">点开看地图</div></div>
+      <div class="hh-row2">
+        <div class="hh-card" id="bat-line" onclick="onBatLineTap()"><div class="hh-ttl">TA的电量</div><div id="bat-peer" class="hh-sub">🔋 --</div></div>
+        <div class="hh-card"><div class="hh-ttl">TA那边天气</div><div id="weather-peer-text" class="hh-sub">--</div></div>
+      </div>
+      <div class="hh-row2">
+        <div class="hh-card" id="screen-line"><div class="hh-ttl">TA亮屏</div><div id="screen-peer" class="hh-sub">📱 --</div></div>
+        <div class="hh-card" id="step-line"><div class="hh-ttl">TA步数</div><div id="step-peer" class="hh-sub">👟 --</div></div>
       </div>
       <div id="home-chat-fab" class="chat-fab" onclick="onChatFabClick()">💬<span class="badge badge-chat-ind"></span></div>
     </div>
@@ -669,6 +673,7 @@ button.qa-opt:active { background: #ffe0ec; }
         <div class="play-col">
           <div class="play-tile" onclick="showView('games')"><img src="/static/icon_cards.png"><div class="tt">玩一把</div></div>
           <div class="play-tile" onclick="showView('shopping')"><img src="/static/icon_cart.png"><div class="tt">购物清单</div></div>
+          <div class="play-tile" onclick="showView('pet')"><img src="/static/icon_bone.png"><div class="tt">养小宸</div></div>
         </div>
       </div>
     </div>
@@ -697,7 +702,7 @@ button.qa-opt:active { background: #ffe0ec; }
 
   <!-- 功能 -->
   <div id="view-functions" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🎮 功能</span></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('play')">‹</button><span class="vtitle">🎮 功能</span></div>
     <div class="view-body">
       <div class="action-grid">
         <button class="action-btn pink" data-send="miss_you"><span class="emoji">💗</span><span>想你</span></button>
@@ -717,7 +722,7 @@ button.qa-opt:active { background: #ffe0ec; }
 
   <!-- 一起听 -->
   <div id="view-music" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🎧 一起听</span><button class="head-add" onclick="showView('lt-records')">📒 记录</button><button class="head-add" onclick="ltFetchTracks()">🔄 刷新</button></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('play')">‹</button><span class="vtitle">🎧 一起听</span><button class="head-add" onclick="showView('lt-records')">📒 记录</button><button class="head-add" onclick="ltFetchTracks()">🔄 刷新</button></div>
     <div class="view-body" id="music-body">
       <div id="music-list" class="music-list">
         <div class="music-empty">加载中...</div>
@@ -778,6 +783,7 @@ button.qa-opt:active { background: #ffe0ec; }
       </div>
       <div class="mem-tile" onclick="showView('diary')"><img src="/static/icon_diary.png"><div class="tt">日记</div></div>
       <div class="mem-tile" onclick="showView('anniversary')"><img src="/static/icon_calendar.png"><div class="tt">纪念日</div></div>
+      <div class="mem-tile" onclick="showView('nest')"><img src="/static/icon_hearts2.png"><div class="tt">爱情角</div></div>
       <div class="mem-card">
         <div class="mem-ttl">导出</div>
         <div class="mem-export-row"><button onclick="exportChatHistory()">聊天记录</button><button onclick="exportDiaryHistory()">日记</button><button onclick="exportAllImages()">图片</button></div>
@@ -786,7 +792,7 @@ button.qa-opt:active { background: #ffe0ec; }
   </div>
 
   <div id="view-diary" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">📖 日记</span><button class="head-add" onclick="openDiaryCalendar()">🗓️</button><button class="head-add" id="btn-checkin" onclick="doCheckin()">✅ 打卡</button><button class="head-add" onclick="addDiaryEntry()">✏️ 写</button></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('memory')">‹</button><span class="vtitle">📖 日记</span><button class="head-add" onclick="openDiaryCalendar()">🗓️</button><button class="head-add" id="btn-checkin" onclick="doCheckin()">✅ 打卡</button><button class="head-add" onclick="addDiaryEntry()">✏️ 写</button></div>
     <div class="view-body diary-body" id="diary-body">
       <div class="diary-empty">还没有日记~<br>点右上角"写"记下今天 💗</div>
     </div>
@@ -794,13 +800,13 @@ button.qa-opt:active { background: #ffe0ec; }
 
   <!-- 纪念日 -->
   <div id="view-anniversary" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💝 纪念日</span><button class="head-add" onclick="addCustomAnniv()">➕ 加</button></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('memory')">‹</button><span class="vtitle">💝 纪念日</span><button class="head-add" onclick="addCustomAnniv()">➕ 加</button></div>
     <div class="view-body anniv-body" id="anniv-body"></div>
   </div>
 
   <!-- 我们的小窝 -->
   <div id="view-nest" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🏠 我们的小窝</span><button class="head-add" onclick="addNestPost()">➕ 发帖</button></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('memory')">‹</button><span class="vtitle">💞 爱情角</span><button class="head-add" onclick="addNestPost()">➕ 发帖</button></div>
     <div class="nest-tabs">
       <div class="nest-tab active" id="nest-tab-feed" onclick="switchNestTab('feed')">动态墙</div>
       <div class="nest-tab" id="nest-tab-album" onclick="switchNestTab('album')">相册</div>
@@ -857,7 +863,7 @@ button.qa-opt:active { background: #ffe0ec; }
 
   <!-- 养小宸 -->
   <div id="view-pet" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🐕 养小宸</span><button class="head-add" onclick="showView('decor')">🏠 装饰小窝</button></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('play')">‹</button><span class="vtitle">🐕 养小宸</span><button class="head-add" onclick="showView('decor')">🏠 装饰小窝</button></div>
     <div class="view-body pet-body">
       <div class="pet-stage">
         <div class="pet-bubble" id="pet-bubble">连接中…</div>
@@ -914,7 +920,7 @@ button.qa-opt:active { background: #ffe0ec; }
 
   <!-- 购物清单 -->
   <div id="view-shopping" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🛒 购物清单</span></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('play')">‹</button><span class="vtitle">🛒 购物清单</span></div>
     <div class="view-body" style="padding:12px;">
       <div style="display:flex; gap:8px; margin-bottom:12px;">
         <input id="shopping-input" type="text" placeholder="要买点啥..." style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid #f0c6d6; font-size:15px;" onkeydown="if(event.key==='Enter') addShoppingItem()">
@@ -926,7 +932,7 @@ button.qa-opt:active { background: #ffe0ec; }
 
   <!-- 玩一把 -->
   <div id="view-games" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">🎲 玩一把</span></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('play')">‹</button><span class="vtitle">🎲 玩一把</span></div>
     <div class="view-body games-body">
       <div class="game-card2">
         <div class="gc-top"><span class="gi">⚫</span><span><div class="gt">五子棋</div><div class="gd">每步 30 秒 · 每人共 10 分钟 · 可悔棋 · 有棋谱复盘</div></span></div>
@@ -1882,7 +1888,10 @@ function selectCalDay(dateStr) {
 function applyAvatars() {
   const peerImg = getAvatar("peer"); const avatarEl = $("#peer-avatar");
   if (peerImg) { avatarEl.innerHTML = `<img src="${peerImg}" alt="peer">`; } else { avatarEl.textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺"; }
-  const myImg = getAvatar("me"); const myPrev = $("#my-avatar-preview");
+  const myImg = getAvatar("me");
+  const myHome = $("#my-avatar");
+  if (myHome) { if (myImg) myHome.innerHTML = `<img src="${myImg}" alt="me">`; else myHome.textContent = cfg.my_id === "langchen" ? "🐺" : "🌸"; }
+  const myPrev = $("#my-avatar-preview");
   if (myPrev) { if (myImg) myPrev.innerHTML = `<img src="${myImg}" alt="me"><span class="a-zoom" onclick="event.stopPropagation(); viewSingleImage(this.previousElementSibling.src)">🔍</span>`; else myPrev.textContent = cfg.my_id === "langchen" ? "🐺" : "🌸"; }
   const peerPrev = $("#peer-avatar-preview");
   if (peerPrev) { if (peerImg) peerPrev.innerHTML = `<img src="${peerImg}" alt="peer" onclick="viewSingleImage(this.src)">`; else peerPrev.textContent = cfg.peer_id === "xiaoling" ? "🌸" : "🐺"; }
