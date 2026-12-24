@@ -2856,13 +2856,14 @@ const CallMgr = {
     const sender = this.pc.getSenders().find(s => s.track && s.track.kind === "video");
     if (!sender) return;
     if (!this.sharing) {
+      if (!navigator.mediaDevices.getDisplayMedia) { toast("这个壳子暂不支持投屏,用网页版试试"); return; }
       try {
         const ds = await navigator.mediaDevices.getDisplayMedia({video: true});
         this.screenTrack = ds.getVideoTracks()[0];
         this.screenTrack.onended = () => this.toggleShare();
         await sender.replaceTrack(this.screenTrack);
         this.sharing = true; $("#call-btn-share").classList.add("active");
-      } catch (e) {}
+      } catch (e) { toast("投屏失败或取消了"); }
     } else {
       if (this.screenTrack) this.screenTrack.stop();
       await sender.replaceTrack(this.camTrack || null);
