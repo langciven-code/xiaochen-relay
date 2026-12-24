@@ -38,7 +38,11 @@ GEOCODE_CACHE = {}  # "lat,lng(四舍五入到3位小数,约100米)" -> 地址�
 # 没花过钱的账号 20次/分钟、50次/天;只要充过一次钱(哪怕1块钱)提到1000次/天。
 # 想换模型/升级额度,改环境变量 PET_AI_MODEL / OPENROUTER_API_KEY 就行,不用动代码。
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
-PET_AI_MODEL = os.environ.get("PET_AI_MODEL", "google/gemma-4-31b-it:free")
+# 免费模型背后共享的上游池子经常被挤爆(429),所以配成一个候选列表,逗号分隔,
+# 挨个试,一个被限流就换下一个,而不是单吊一棵树上
+PET_AI_MODELS = [m.strip() for m in os.environ.get(
+    "PET_AI_MODEL", "z-ai/glm-5.3:free,google/gemma-4-31b-it:free,nvidia/nemotron-3.5-super-vl:free"
+).split(",") if m.strip()]
 PET_AI_COOLDOWN_SEC = 12   # 两次插话之间最少间隔,防止连续发消息时狂刷、撞免费额度上限
 PET_AI_ON = {}             # room -> bool,懒加载自数据库最后一条 pet_ai_toggle
 PET_AI_CONTEXT = defaultdict(lambda: deque(maxlen=12))  # room -> 最近几句聊天,给 AI 当上下文
@@ -67,11 +71,10 @@ def get_pet_ai_on(room):
         PET_AI_ON[room] = on
     return PET_AI_ON[room]
 
-def _pet_ai_blocking(context_lines):
+def _pet_ai_call(model, context_lines):
     import urllib.request
-    import urllib.error
     body = json.dumps({
-        "model": PET_AI_MODEL, "max_tokens": 120,
+        "model": model, "max_tokens": 120,
         "messages": [
             {"role": "system", "content": PET_SYSTEM_PROMPT},
             {"role": "user", "content": "\n".join(context_lines)},
@@ -81,15 +84,22 @@ def _pet_ai_blocking(context_lines):
         "https://openrouter.ai/api/v1/chat/completions", data=body, method="POST",
         headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}", "content-type": "application/json"},
     )
-    try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", "ignore")[:500]
-        raise RuntimeError(f"HTTP {e.code}: {detail}") from None
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
     choices = data.get("choices") or []
-    text = (choices[0].get("message", {}).get("content") or "").strip() if choices else ""
-    return text[:200]
+    return (choices[0].get("message", {}).get("content") or "").strip() if choices else ""
+
+def _pet_ai_blocking(context_lines):
+    import urllib.error
+    last_err = None
+    for model in PET_AI_MODELS:   # 免费池被挤爆是常态,一个 429 就换下一个候选模型,不重试同一个
+        try:
+            return _pet_ai_call(model, context_lines)[:200]
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "ignore")[:300]
+            last_err = RuntimeError(f"{model} -> HTTP {e.code}: {detail}")
+            continue
+    raise last_err or RuntimeError("no model configured")
 
 async def maybe_pet_ai_reply(room, client_id, text):
     if not OPENROUTER_API_KEY or not get_pet_ai_on(room) or not text: return
