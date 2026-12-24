@@ -741,7 +741,7 @@ def store_game_record(room, sender, msg):
     """一局结束,由发起人那端上报: 开始/结束时间、谁赢、棋谱。UNIQUE 防重复上报。"""
     try:
         game = msg.get("game")
-        if game not in ("gomoku", "draw", "jump", "qa", "guess", "redpacket", "td", "fx", "mf", "yang"): return
+        if game not in ("gomoku", "draw", "jump", "qa", "guess", "redpacket", "td", "fx", "mf", "yang", "yang_pvp"): return
         started, ended = float(msg["started"]), float(msg["ended"])
         d = msg.get("data") or {}
         if game == "gomoku":
@@ -769,6 +769,9 @@ def store_game_record(room, sender, msg):
         elif game == "yang":
             data = {"win": bool(d.get("win")), "remain": max(0, min(1000, int(d.get("remain", 0)))),
                     "elapsed": max(0, min(100000, int(d.get("elapsed", 0))))}
+        elif game == "yang_pvp":
+            remain = d.get("remain") or {}
+            data = {"remain": {str(k)[:32]: max(0, min(1000, int(v))) for k, v in list(remain.items())[:2]}}
         else:
             data = {"word": str(d.get("word", ""))[:20], "secs": int(d.get("secs", 0))}
         conn = sqlite3.connect(DB_PATH)

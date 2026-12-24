@@ -1095,7 +1095,7 @@ button.qa-opt:active { background: #f3e9d5; }
       </div>
       <div class="game-card2">
         <div class="gc-top"><span class="gi">🐑</span><span><div class="gt">羊了个羊</div><div class="gd">三个一样就消除 · 挑战清空全场 · 卡住了能洗牌</div></span></div>
-        <div class="gc-btns"><button onclick="startYang()">🎮 开始(单人)</button></div>
+        <div class="gc-btns"><button onclick="startYang()">🎮 开始(单人)</button><button onclick="inviteGame('yang')">👫 和 TA 比赛</button></div>
       </div>
       <div class="game-card2">
         <div class="gc-top"><span class="gi">🧧</span><span><div class="gt">抢红包</div><div class="gd">红包随机时间出现 · 眼疾手快先抢先得</div></span></div>
@@ -5035,7 +5035,7 @@ function renderPet() {
 setInterval(() => { if ($("#view-pet") && $("#view-pet").classList.contains("active")) renderPet(); renderBat(); }, 30000);
 
 // ========== 小游戏:五子棋 / 你画我猜(type:"game",relay 纯转发,不入历史) ==========
-const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜", qa: "你问我答", guess: "猜数字", redpacket: "抢红包", td: "真心话大冒险", fx: "飞行棋", mf: "大富翁"};
+const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜", qa: "你问我答", guess: "猜数字", redpacket: "抢红包", td: "真心话大冒险", fx: "飞行棋", mf: "大富翁", yang: "羊了个羊"};
 const GM = {inviting: null, invTimer: null, pending: null};
 // 单人模式(人机 / 单人涂鸦)不往对方发任何对局消息,邀请类除外
 function gameSend(game, op, extra) {
@@ -5081,6 +5081,7 @@ function startGame(kind, iAmHost) {
   else if (kind === "td") { tdBegin(iAmHost); showView("td"); }
   else if (kind === "fx") { fxBegin(iAmHost); showView("fx"); }
   else if (kind === "mf") { mfBegin(iAmHost); showView("mf"); }
+  else if (kind === "yang") { yangBegin(iAmHost); showView("yang"); }
 }
 function startGomokuAI() { sfx("start"); goStart(true, "ai"); showView("gomoku"); }
 function startDrawSolo() { sfx("start"); drStartSolo(); showView("draw"); }
@@ -5092,7 +5093,7 @@ function onGameMsg(m) {
   if (op === "invite") return onGameInvite(g);
   if (op === "accept") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); startGame(g, true); } return; }
   if (op === "decline") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); sfx("no"); toast(cfg.peer_name + " 这会儿不想玩,下次吧"); } return; }
-  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m); else if (g === "qa") qaOnMsg(m); else if (g === "guess") gsOnMsg(m); else if (g === "redpacket") rbOnMsg(m); else if (g === "td") tdOnMsg(m); else if (g === "fx") fxOnMsg(m); else if (g === "mf") mfOnMsg(m);
+  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m); else if (g === "qa") qaOnMsg(m); else if (g === "guess") gsOnMsg(m); else if (g === "redpacket") rbOnMsg(m); else if (g === "td") tdOnMsg(m); else if (g === "fx") fxOnMsg(m); else if (g === "mf") mfOnMsg(m); else if (g === "yang") yangOnMsg(m);
 }
 function leaveGame(kind) {
   if (kind === "qa") return qaLeave();
@@ -5117,6 +5118,7 @@ function gameAbort(why) {
   if (TD.active) { TD.active = false; TD.phase = "left"; TD.msg = cfg.peer_name + " " + why; tdRender(); }
   if (FX.active && !FX.over) { FX.active = false; FX.phase = "left"; FX.msg = cfg.peer_name + " " + why; fxRender(); }
   if (MF.active && !MF.over) { MF.active = false; MF.phase = "left"; MF.msg = cfg.peer_name + " " + why; mfRender(); }
+  if (YG.active && YG.mode === "pvp" && (YG.phase === "play" || YG.phase === "waiting")) { YG.phase = "left"; YG.msg = cfg.peer_name + " " + why; yangRender(); }
   if (GO.active && GO.mode === "pvp") { goRecord(0, "disconnect"); goStopTimer(); GO.active = false; GO.over = true; goStatus(cfg.peer_name + " " + why); goBtns(); }
   if (DR.active && DR.mode === "pvp") { DR.active = false; drStopTimer(); drRender(); $("#dr-status").textContent = cfg.peer_name + " " + why; }
 }
@@ -6360,11 +6362,13 @@ function mfRender() {
   btn("🎲 掷骰子", "pri", mfRoll, row);
 }
 
-// ----- 羊了个羊(单人 · 三层叠放消除 · 点同类凑三消除 · 槽位满 7 判负 · 全部消完判胜) -----
+// ----- 羊了个羊(单人消除 or 双人同棋盘比赛 · 三层叠放 · 凑三消除 · 槽位满 7 判负 · 先清空的赢) -----
 const YG_SYMS = ["🍎", "🍋", "🍇", "🍉", "🍓", "🍑", "🥝", "🍒", "🍌", "🍍"];
 const YG_T = 34, YG_W = 300, YG_H = 320;
-const YG = {active: false, tiles: [], slot: [], shufflesLeft: 3, startedAt: 0, over: false, won: false};
-function yangStart() {
+const YG = {active: false, mode: "solo", host: false, phase: "idle", tiles: [], slot: [], shufflesLeft: 3,
+            peerRemain: 0, myDone: null, peerDone: null, startedAt: 0, winner: null, won: false, msg: ""};
+function yangRemain() { return YG.tiles.filter(t => !t.removed).length; }
+function yangGenTiles() {
   let syms = [];
   YG_SYMS.forEach(s => { for (let i = 0; i < 9; i++) syms.push(s); });
   for (let i = syms.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = syms[i]; syms[i] = syms[j]; syms[j] = t; }
@@ -6376,13 +6380,33 @@ function yangStart() {
       idx++;
     }
   });
-  Object.assign(YG, {active: true, tiles, slot: [], shufflesLeft: 3, startedAt: Date.now() / 1000, over: false, won: false});
+  return tiles;
+}
+function yangStart() {
+  Object.assign(YG, {active: true, mode: "solo", host: false, phase: "play", tiles: yangGenTiles(), slot: [], shufflesLeft: 3,
+                     peerRemain: 0, myDone: null, peerDone: null, startedAt: Date.now() / 1000, winner: null, won: false, msg: ""});
   yangRender();
+}
+function yangBegin(iAmHost) {
+  Object.assign(YG, {active: true, mode: "pvp", host: iAmHost, phase: iAmHost ? "play" : "waiting", tiles: [], slot: [], shufflesLeft: 3,
+                     peerRemain: 0, myDone: null, peerDone: null, startedAt: Date.now() / 1000, winner: null, won: false, msg: ""});
+  if (iAmHost) {
+    YG.tiles = yangGenTiles();
+    gameSend("yang", "start", {tiles: YG.tiles.map(t => ({id: t.id, sym: t.sym, layer: t.layer, x: t.x, y: t.y}))});
+  }
+  yangRender();
+}
+function yangOnMsg(m) {
+  if (m.op === "leave") { if (YG.active && (YG.phase === "play" || YG.phase === "waiting")) { YG.phase = "left"; YG.msg = cfg.peer_name + " 离开了游戏"; yangRender(); } return; }
+  if (!YG.active || YG.mode !== "pvp") return;
+  if (m.op === "start") { if (YG.host) return; YG.tiles = (m.tiles || []).map(t => ({id: t.id, sym: t.sym, layer: t.layer, x: t.x, y: t.y, removed: false})); YG.phase = "play"; yangRender(); return; }
+  if (m.op === "progress") { YG.peerRemain = +m.remain || 0; yangRender(); return; }
+  if (m.op === "done") { YG.peerDone = {won: !!m.won, remain: +m.remain || 0}; yangCheckEnd(); return; }
 }
 function yangOverlap(a, b) { return a.x < b.x + YG_T && a.x + YG_T > b.x && a.y < b.y + YG_T && a.y + YG_T > b.y; }
 function yangCovered(t) { return YG.tiles.some(o => !o.removed && o.layer > t.layer && yangOverlap(t, o)); }
 function yangClick(id) {
-  if (!YG.active || YG.over) return;
+  if (!YG.active || YG.phase !== "play") return;
   const t = YG.tiles.find(x => x.id === id); if (!t || t.removed) return;
   if (yangCovered(t)) { toast("这个被盖住了,点不了~"); return; }
   t.removed = true; YG.slot.push(t.sym);
@@ -6390,39 +6414,92 @@ function yangClick(id) {
   const counts = {}; YG.slot.forEach(s => counts[s] = (counts[s] || 0) + 1);
   const matched = Object.keys(counts).find(s => counts[s] >= 3);
   if (matched) { let n = 0; YG.slot = YG.slot.filter(s => { if (s === matched && n < 3) { n++; return false; } return true; }); sfx("ding"); }
-  if (YG.tiles.every(x => x.removed)) { YG.over = true; YG.won = true; yangFinish(); yangRender(); return; }
-  if (YG.slot.length >= 7) { YG.over = true; YG.won = false; yangFinish(); yangRender(); return; }
+  const remain = yangRemain(), allCleared = remain === 0, overflow = YG.slot.length >= 7;
+  if (YG.mode === "solo") {
+    if (allCleared) { YG.phase = "end"; YG.won = true; yangFinishSolo(); }
+    else if (overflow) { YG.phase = "end"; YG.won = false; yangFinishSolo(); }
+    yangRender(); return;
+  }
+  if (!(allCleared || overflow)) { gameSend("yang", "progress", {remain}); yangRender(); return; }
+  YG.myDone = {won: allCleared, remain};
+  gameSend("yang", "done", {won: allCleared, remain});
+  yangCheckEnd();
+}
+function yangCheckEnd() {
+  if (YG.phase === "end") { yangRender(); return; }
+  if (YG.myDone && YG.myDone.won) { yangEndMatch("me"); return; }
+  if (YG.peerDone && YG.peerDone.won) { yangEndMatch("peer"); return; }
+  if (YG.myDone && YG.peerDone) {
+    if (YG.myDone.remain < YG.peerDone.remain) yangEndMatch("me");
+    else if (YG.peerDone.remain < YG.myDone.remain) yangEndMatch("peer");
+    else yangEndMatch("tie");
+    return;
+  }
   yangRender();
 }
+function yangEndMatch(winner) {
+  YG.phase = "end"; YG.winner = winner;
+  if (YG.host) {
+    const winnerId = winner === "tie" ? "" : (winner === "me" ? cfg.my_id : cfg.peer_id);
+    const myR = YG.myDone ? YG.myDone.remain : yangRemain(), peerR = YG.peerDone ? YG.peerDone.remain : YG.peerRemain;
+    ws_send({type: "game_record", game: "yang_pvp", started: YG.startedAt, ended: Date.now() / 1000, other: cfg.peer_id, winner: winnerId, reason: "done",
+             data: {remain: {[cfg.my_id]: myR, [cfg.peer_id]: peerR}}});
+  }
+  rewardPlay(); sfx(winner === "me" ? "win" : (winner === "peer" ? "lose" : "ding"));
+  yangRender();
+}
+function yangFinishSolo() {
+  const elapsed = Math.round(Date.now() / 1000 - YG.startedAt);
+  ws_send({type: "game_record", game: "yang", started: YG.startedAt, ended: Date.now() / 1000, other: "", winner: "", reason: YG.won ? "win" : "lose",
+           data: {win: YG.won, remain: yangRemain(), elapsed}});
+  sfx(YG.won ? "win" : "lose");
+}
 function yangShuffle() {
-  if (!YG.active || YG.over || YG.shufflesLeft <= 0) return;
+  if (!YG.active || YG.phase !== "play" || YG.shufflesLeft <= 0) return;
   YG.shufflesLeft--;
   YG.tiles.filter(t => !t.removed).forEach(t => { t.x = Math.random() * (YG_W - YG_T); t.y = Math.random() * (YG_H - YG_T); });
   sfx("tap"); yangRender();
 }
-function yangFinish() {
-  const elapsed = Math.round(Date.now() / 1000 - YG.startedAt);
-  ws_send({type: "game_record", game: "yang", started: YG.startedAt, ended: Date.now() / 1000, other: "", winner: "", reason: YG.won ? "win" : "lose",
-           data: {win: YG.won, remain: YG.tiles.filter(t => !t.removed).length, elapsed}});
-  sfx(YG.won ? "win" : "lose");
-}
 function yangQuit() {
-  if (YG.active && !YG.over && !confirm("要放弃这局吗?")) return;
-  YG.active = false; showView("games");
+  if (YG.mode === "pvp") {
+    const live = YG.active && (YG.phase === "play" || YG.phase === "waiting");
+    if (live && !confirm("要结束这局比赛吗?")) return;
+    if (live) gameSend("yang", "leave");
+    YG.active = false; YG.phase = "idle";
+    showView("games"); return;
+  }
+  if (YG.active && YG.phase === "play" && !confirm("要放弃这局吗?")) return;
+  YG.active = false; YG.phase = "idle";
+  showView("games");
 }
 function yangRender() {
   const root = $("#yg-body"); if (!root) return;
   root.textContent = "";
   const el = (tag, cls, txt, par) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; (par || root).appendChild(e); return e; };
   const btn = (txt, cls, fn, par) => { const b = el("button", cls, txt, par); b.onclick = fn; return b; };
-  const remain = YG.active ? YG.tiles.filter(t => !t.removed).length : 0;
-  $("#yg-score").textContent = YG.active && !YG.over ? ("剩 " + remain + " 块") : "";
+  const remain = YG.active && YG.tiles.length ? yangRemain() : 0;
+  $("#yg-score").textContent = (YG.active && YG.phase === "play") ? ("剩 " + remain + " 块" + (YG.mode === "pvp" ? " · " + cfg.peer_name + " 剩 " + YG.peerRemain + " 块" : "")) : "";
   if (!YG.active) return;
-  if (YG.over) {
-    el("div", "qa-big", YG.won ? "清空啦!太棒了 🎉" : "槽位满了,游戏结束 😣");
-    el("div", "qa-hint", YG.won ? "" : "还剩 " + remain + " 块没消掉");
+  if (YG.phase === "left") { el("div", "qa-hint", YG.msg || "对局已结束"); const row = el("div", "g-btns"); btn("返回", "pri", () => showView("games"), row); return; }
+  if (YG.phase === "waiting") { el("div", "qa-big", "⏳"); el("div", "qa-hint", "等 " + cfg.peer_name + " 发来棋盘…"); return; }
+  if (YG.phase === "end") {
+    if (YG.mode === "solo") {
+      el("div", "qa-big", YG.won ? "清空啦!太棒了 🎉" : "槽位满了,游戏结束 😣");
+      el("div", "qa-hint", YG.won ? "" : "还剩 " + remain + " 块没消掉");
+      const row = el("div", "g-btns");
+      btn("🔁 再来一局", "pri", startYang, row); btn("返回", null, () => showView("games"), row);
+      return;
+    }
+    const txt = YG.winner === "tie" ? "平局 🤝" : (YG.winner === "me" ? "你赢啦 🎉" : cfg.peer_name + " 赢啦");
+    el("div", "qa-big", txt);
+    el("div", "qa-hint", "你剩 " + (YG.myDone ? YG.myDone.remain : remain) + " 块 · " + cfg.peer_name + " 剩 " + (YG.peerDone ? YG.peerDone.remain : YG.peerRemain) + " 块");
     const row = el("div", "g-btns");
-    btn("🔁 再来一局", "pri", startYang, row); btn("返回", null, () => showView("games"), row);
+    btn("🔁 再来一局", "pri", () => inviteGame("yang"), row); btn("返回", null, () => showView("games"), row);
+    return;
+  }
+  if (YG.mode === "pvp" && YG.myDone) {
+    el("div", "qa-big", YG.myDone.won ? "你清空啦!🎉" : "你的槽位满了 😣");
+    el("div", "qa-hint", "等 " + cfg.peer_name + " 的结果…");
     return;
   }
   const board = el("div", null); board.style.cssText = "position:relative;width:" + YG_W + "px;height:" + YG_H + "px;margin:6px auto;background:#f4efe3;border-radius:14px;overflow:hidden;";
@@ -6435,6 +6512,7 @@ function yangRender() {
     if (!covered) d.onclick = () => yangClick(t.id);
   });
   root.appendChild(board);
+  if (YG.mode === "pvp") el("div", "qa-hint", "你剩 " + remain + " 块 · " + cfg.peer_name + " 剩 " + YG.peerRemain + " 块 · 先清空的赢");
   const slotBox = el("div", null); slotBox.style.cssText = "display:flex;gap:4px;justify-content:center;margin:8px auto;max-width:300px;";
   for (let i = 0; i < 7; i++) {
     const s = el("div", null, YG.slot[i] || "", slotBox);
@@ -6442,7 +6520,7 @@ function yangRender() {
   }
   const row = el("div", "g-btns");
   btn("🔀 洗一洗(剩 " + YG.shufflesLeft + " 次)", null, yangShuffle, row);
-  btn("放弃", null, yangQuit, row);
+  btn(YG.mode === "pvp" ? "认输" : "放弃", null, yangQuit, row);
 }
 
 // ----- 抢红包(随机延时出现 · 先点先得,比谁手快) -----
@@ -6576,7 +6654,11 @@ function renderRecords() {
     sum += '<div class="rec-sum">💰 大富翁 · 共 <b>' + mfs.length + '</b> 局 · ' + cfg.me_name + ' 胜 <b>' + mw[cfg.my_id] + '</b> · ' + cfg.peer_name + ' 胜 <b>' + mw[cfg.peer_id] + '</b> · 平局 ' + mtie + '</div>'; }
   const ygs = rec_cache.filter(r => r.game === "yang");
   if (ygs.length) { const wins = ygs.filter(r => (r.data || {}).win).length;
-    sum += '<div class="rec-sum">🐑 羊了个羊 · 共玩 <b>' + ygs.length + '</b> 次 · 清空 <b>' + wins + '</b> 次</div>'; }
+    sum += '<div class="rec-sum">🐑 羊了个羊(单人) · 共玩 <b>' + ygs.length + '</b> 次 · 清空 <b>' + wins + '</b> 次</div>'; }
+  const ygps = rec_cache.filter(r => r.game === "yang_pvp");
+  if (ygps.length) { const yw = {}; yw[cfg.my_id] = 0; yw[cfg.peer_id] = 0; let ytie = 0;
+    ygps.forEach(r => { if (r.winner && r.winner in yw) yw[r.winner]++; else ytie++; });
+    sum += '<div class="rec-sum">🐑 羊了个羊(比赛) · 共 <b>' + ygps.length + '</b> 局 · ' + cfg.me_name + ' 胜 <b>' + yw[cfg.my_id] + '</b> · ' + cfg.peer_name + ' 胜 <b>' + yw[cfg.peer_id] + '</b> · 平局 ' + ytie + '</div>'; }
   $("#rec-summary").innerHTML = sum;
   if (!rec_cache.length) { $("#rec-list").innerHTML = '<div class="games-note" style="padding:50px 0;">还没有对局记录~<br>去玩一把吧 💗</div>'; return; }
   $("#rec-list").innerHTML = rec_cache.map(r => {
@@ -6634,6 +6716,13 @@ function renderRecords() {
       return '<div class="rec-item"><div class="rec-top"><b>🐑 羊了个羊</b><span>' + tm + '</span></div>' +
         '<div class="rec-mid">' + nameOf(r.host) + ' · ' + (d.win ? "清空啦 🎉" : "卡住了,还剩 " + (+d.remain || 0) + " 块") + '</div>' +
         '<div class="rec-sub">用时 ' + fmtDur(+d.elapsed || 0) + '</div></div>';
+    }
+    if (r.game === "yang_pvp") {
+      const d = r.data || {}, rm = d.remain || {};
+      const res = r.winner ? "🏆 " + nameOf(r.winner) + " 胜" : "🤝 平局";
+      return '<div class="rec-item"><div class="rec-top"><b>🐑 羊了个羊(比赛)</b><span>' + tm + '</span></div>' +
+        '<div class="rec-mid">' + nameOf(r.host) + ' 剩 ' + (+rm[r.host] || 0) + ' 块 · ' + nameOf(r.other) + ' 剩 ' + (+rm[r.other] || 0) + ' 块 · ' + res + '</div>' +
+        '<div class="rec-sub">用时 ' + dur + '</div></div>';
     }
     const d = r.data || {};
     return '<div class="rec-item"><div class="rec-top"><b>🎨 你画我猜</b><span>' + tm + '</span></div>' +
