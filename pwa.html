@@ -354,19 +354,23 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 .mp-btn-sm:active { background: #e6dcc8; }
 .mp-btn-lg { width: 76px; height: 76px; border-radius: 50%; background: #c98a3f; font-size: 28px; }
 .mp-btn-lg:active { filter: brightness(0.94); }
-.action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
-.action-btn { padding: 10px 2px; background: #fff; border: 1px solid #e6dcc8; border-radius: 12px; color: #4a3820; font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: transform 0.1s; min-height: 60px; justify-content: center; }
-.action-btn:active { transform: scale(0.94); background: #f6efe4; }
-.action-btn .emoji { font-size: 20px; }
-.action-btn.pink { background: #c98a3f; color: #fff; border-color: #c98a3f; }
-.action-btn.pink:active { background: #a0702f; }
-.action-btn.light-pink { background: #f3e9d5; border-color: #efe4cf; }
+.ta-hero { background: linear-gradient(155deg,#5c4a34,#3c2f20); border-radius: 22px; padding: 22px 20px 24px; margin-bottom: 20px; position: relative; overflow: hidden; }
+.ta-hero .deco { position: absolute; right: -6px; top: -14px; font-size: 68px; opacity: .14; }
+.ta-hero .tt { font-family: Georgia, 'Times New Roman', serif; color: #f3e9d5; font-size: 19px; font-weight: 700; position: relative; }
+.ta-hero .sub { color: #c9b99a; font-size: 12px; margin-top: 5px; position: relative; }
+.ta-sec-lbl { font-size: 12px; color: #a0895f; font-weight: 600; margin: 2px 2px 10px; letter-spacing: .3px; }
+.action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
+.action-btn { padding: 14px 4px 12px; background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 3px 10px rgba(74,56,32,.07); border-radius: 16px; color: #4a3820; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 7px; transition: transform 0.1s; min-height: 76px; justify-content: center; }
+.action-btn:active { transform: scale(0.94); }
+.action-btn .emoji { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: linear-gradient(155deg,#f3e4c5,#e6c898); box-shadow: 0 2px 6px rgba(201,138,63,.18); }
+.action-btn.pink { background: linear-gradient(165deg,#fffaf2,#fdf2e2); box-shadow: 0 4px 14px rgba(201,138,63,.22); border-color: #eddcb8; }
+.action-btn.pink .emoji { background: linear-gradient(155deg,#dba862,#c98a3f); box-shadow: 0 3px 8px rgba(201,138,63,.35); }
+.action-btn.pink:active { background: #f6efe4; }
 
-.mood-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.mood-btn { padding: 10px 2px; font-size: 11px; background: #fff; border: 1px solid #e6dcc8; border-radius: 12px; color: #a0895f; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 56px; justify-content: center; }
-.mood-btn:active { background: #f6efe4; }
-.mood-btn .emoji { font-size: 18px; }
-.mood-btn.loc-on { background: #c98a3f; color: #fff; border-color: #c98a3f; }
+.mood-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mood-btn { padding: 13px 4px 11px; font-size: 11px; font-weight: 600; background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 3px 10px rgba(74,56,32,.06); border-radius: 16px; color: #4a3820; display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 72px; justify-content: center; transition: transform 0.1s; }
+.mood-btn:active { transform: scale(0.94); }
+.mood-btn .emoji { width: 34px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 16px; background: #f3e9d5; }
 
 /* ===== 日记 / 纪念日 ===== */
 .diary-body, .anniv-body { padding: 16px; }
@@ -821,14 +825,21 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
 
   <!-- 功能 -->
   <div id="view-functions" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('play')">‹</button><span class="vtitle">🎮 功能</span></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('play')">‹</button><span class="vtitle">💗 撩TA</span></div>
     <div class="view-body">
+      <div class="ta-hero">
+        <span class="deco">💌</span>
+        <div class="tt">撩一下 TA</div>
+        <div class="sub">一个小动作,让TA马上知道你在想TA</div>
+      </div>
+      <div class="ta-sec-lbl">表达心意</div>
       <div class="action-grid">
         <button class="action-btn pink" data-send="miss_you"><span class="emoji">💗</span><span>想你</span></button>
-        <button class="action-btn light-pink" data-trigger="hug"><span class="emoji">🤗</span><span>抱抱</span></button>
-        <button class="action-btn light-pink" data-trigger="kiss"><span class="emoji">💋</span><span>亲亲</span></button>
-        <button class="action-btn light-pink" data-trigger="dance"><span class="emoji">💃</span><span>跳舞</span></button>
+        <button class="action-btn" data-trigger="hug"><span class="emoji">🤗</span><span>抱抱</span></button>
+        <button class="action-btn" data-trigger="kiss"><span class="emoji">💋</span><span>亲亲</span></button>
+        <button class="action-btn" data-trigger="dance"><span class="emoji">💃</span><span>跳舞</span></button>
       </div>
+      <div class="ta-sec-lbl">小情绪</div>
       <div class="mood-row">
         <button class="mood-btn" data-mood="angry"><span class="emoji">🫥</span>生气</button>
         <button class="mood-btn" data-mood="forgive"><span class="emoji">🫂</span>原谅</button>
