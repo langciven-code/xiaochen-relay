@@ -3805,7 +3805,7 @@ function renderMoodCalendar() {
     const ds = `${mood_cal_year}-${String(mood_cal_month).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
     const rec = mood_cache[ds] || {};
     const mine = rec[cfg.my_id], peer = rec[cfg.peer_id];
-    const lvl = mine ? MOOD_LEVEL[mine] : (peer ? MOOD_LEVEL[peer] : 0);
+    const lvl = peer ? MOOD_LEVEL[peer] : (mine ? MOOD_LEVEL[mine] : 0);
     html += `<div class="mc-day${lvl ? " mc-lv" + lvl : ""}" onclick="showMoodDayDetail('${ds}')">${d}</div>`;
   }
   $("#mood-cal").innerHTML = html;
@@ -3815,8 +3815,8 @@ function showMoodDayDetail(ds) {
   const mine = rec[cfg.my_id], peer = rec[cfg.peer_id];
   if (!mine && !peer) { toast(ds + " 这天还没人记心情"); return; }
   const parts = [];
-  if (mine) parts.push("你 " + moodEmoji(mine) + MOOD_NAME[mine]);
   if (peer) parts.push(cfg.peer_name + " " + moodEmoji(peer) + MOOD_NAME[peer]);
+  if (mine) parts.push("你 " + moodEmoji(mine) + MOOD_NAME[mine]);
   toast(ds + "：" + parts.join("　"));
 }
 function onMoodSetMsg(msg) {
