@@ -574,24 +574,26 @@ button.danger:active { background: #f6efe4; }
 
 /* ===== 小游戏 ===== */
 .games-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-.game-card { background: #f6efe4; border: 1px solid #e6dcc8; border-radius: 18px; padding: 20px 18px; display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; }
-.game-card:active { transform: scale(.98); background: #f3e9d5; }
-.game-card .gi { font-size: 36px; }
+.game-card { background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 4px 14px rgba(74,56,32,.07); border-radius: 18px; padding: 20px 18px; display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; transition: transform .12s; }
+.game-card:active { transform: scale(.98); background: #f6efe4; }
+.game-card .gi { font-size: 22px; width: 48px; height: 48px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(155deg,#ecd3a3,#c98a3f); box-shadow: 0 3px 8px rgba(201,138,63,.32); flex-shrink: 0; }
 .game-card .gt { font-size: 16px; font-weight: 700; color: #4a3820; }
 .game-card .gd { font-size: 12px; color: #a0895f; margin-top: 3px; }
 .games-note { text-align: center; font-size: 12px; color: #a0895f; line-height: 1.7; }
 #game-invite-modal { align-items: center; justify-content: center; padding: 24px; }
-#game-invite-modal .sheet { width: 100%; max-width: 320px; background: #fffaf2; border-radius: 20px; padding: 24px 20px; text-align: center; }
+#game-invite-modal .sheet { width: 100%; max-width: 320px; background: #fffaf2; border-radius: 22px; padding: 26px 20px; text-align: center; box-shadow: 0 16px 40px rgba(74,56,32,.22); }
 #game-invite-modal h3 { font-size: 16px; color: #4a3820; margin-bottom: 16px; line-height: 1.5; }
 #game-invite-modal .btns { display: flex; gap: 10px; }
-#game-invite-modal .btns button { flex: 1; padding: 12px; border-radius: 14px; font-size: 14px; font-weight: 600; background: #fff; color: #a0895f; border: 1px solid #e6dcc8; }
-#game-invite-modal .btns button.ok { background: #c98a3f; color: #fff; border-color: #c98a3f; }
+#game-invite-modal .btns button { flex: 1; padding: 12px; border-radius: 14px; font-size: 14px; font-weight: 600; background: #fff; color: #a0895f; border: 1px solid #e6dcc8; transition: transform .1s; }
+#game-invite-modal .btns button:active { transform: scale(.96); }
+#game-invite-modal .btns button.ok { background: linear-gradient(135deg,#dba862,#c98a3f); color: #fff; border-color: #c98a3f; box-shadow: 0 4px 12px rgba(201,138,63,.35); }
 .g-body { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.g-status { font-size: 14px; font-weight: 600; color: #4a3820; text-align: center; min-height: 20px; }
+.g-status { font-size: 13px; font-weight: 600; color: #4a3820; text-align: center; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; background: #fffaf2; border-radius: 16px; box-shadow: 0 2px 8px rgba(74,56,32,.08); }
 .g-btns { display: flex; gap: 10px; justify-content: center; }
-.g-btns button { padding: 10px 18px; border-radius: 14px; background: #fff; color: #4a3820; border: 1px solid #e6dcc8; font-size: 13px; font-weight: 600; }
-.g-btns button.pri { background: #c98a3f; color: #fff; border-color: #c98a3f; }
-#go-canvas, #dr-canvas { touch-action: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(74,56,32,.15); }
+.g-btns button { padding: 11px 20px; border-radius: 14px; background: #fffaf2; color: #4a3820; border: 1px solid #e6dcc8; font-size: 13px; font-weight: 600; box-shadow: 0 2px 6px rgba(74,56,32,.06); transition: transform .1s; }
+.g-btns button:active { transform: scale(.96); }
+.g-btns button.pri { background: linear-gradient(135deg,#dba862,#c98a3f); color: #fff; border-color: #c98a3f; box-shadow: 0 4px 12px rgba(201,138,63,.38); }
+#go-canvas, #dr-canvas { touch-action: none; border-radius: 14px; box-shadow: 0 4px 16px rgba(74,56,32,.18); }
 #go-canvas { background: #f3d08a; }
 #dr-canvas { background: #fff; cursor: crosshair; }
 .dr-tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
@@ -607,29 +609,31 @@ button.danger:active { background: #f6efe4; }
 .dr-log .ok { color: #c98a3f; font-weight: 700; }
 #dr-guess { width: 100%; }
 .rec-body { padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
-.rec-sum { background: #fff; border: 1px solid #e6dcc8; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px; color: #4a3820; line-height: 1.8; }
+.rec-sum { background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 3px 10px rgba(74,56,32,.07); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px; color: #4a3820; line-height: 1.8; }
 .rec-sum b { color: #c98a3f; }
-.rec-item { background: #fff; border: 1px solid #efe6d6; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.rec-item { background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 3px 10px rgba(74,56,32,.06); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
 .rec-top { display: flex; justify-content: space-between; font-size: 13px; color: #4a3820; font-weight: 600; }
 .rec-top span { font-weight: 400; font-size: 11px; color: #a0895f; }
 .rec-mid { font-size: 13px; color: #4a3820; margin-top: 6px; }
 .rec-sub { font-size: 11px; color: #a0895f; margin-top: 4px; line-height: 1.6; }
-.rec-btn { margin-top: 8px; padding: 7px 14px; border-radius: 12px; background: #c98a3f; color: #fff; font-size: 12px; font-weight: 600; }
-.game-card2 { background: #f6efe4; border: 1px solid #e6dcc8; border-radius: 18px; padding: 16px 16px 14px; }
-.game-card2 .gc-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; text-align: left; }
-.game-card2 .gi { font-size: 34px; }
+.rec-btn { margin-top: 8px; padding: 7px 14px; border-radius: 12px; background: linear-gradient(135deg,#dba862,#c98a3f); color: #fff; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(201,138,63,.3); }
+.game-card2 { background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 4px 14px rgba(74,56,32,.07); border-radius: 18px; padding: 16px 16px 14px; position: relative; overflow: hidden; }
+.game-card2::before { content: ""; position: absolute; right: -22px; top: -22px; width: 72px; height: 72px; border-radius: 50%; background: #f3e9d5; }
+.game-card2 .gc-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; text-align: left; position: relative; }
+.game-card2 .gi { font-size: 22px; width: 46px; height: 46px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(155deg,#ecd3a3,#c98a3f); box-shadow: 0 3px 8px rgba(201,138,63,.32); flex-shrink: 0; }
 .game-card2 .gt { font-size: 16px; font-weight: 700; color: #4a3820; }
 .game-card2 .gd { font-size: 12px; color: #a0895f; margin-top: 3px; }
-.game-card2 .gc-btns { display: flex; gap: 10px; }
-.game-card2 .gc-btns button { flex: 1; padding: 11px 4px; border-radius: 12px; background: #fff; border: 1px solid #e6dcc8; color: #4a3820; font-size: 13px; font-weight: 600; }
-.game-card2 .gc-btns button:active { background: #f3e9d5; }
+.game-card2 .gc-btns { display: flex; gap: 10px; position: relative; }
+.game-card2 .gc-btns button { flex: 1; padding: 11px 4px; border-radius: 12px; background: #f3e9d5; border: none; color: #a0895f; font-size: 13px; font-weight: 600; transition: transform .1s; }
+.game-card2 .gc-btns button:active { transform: scale(.96); }
+.game-card2 .gc-btns button:last-child { background: linear-gradient(135deg,#dba862,#c98a3f); color: #fff; box-shadow: 0 3px 10px rgba(201,138,63,.32); }
 /* 你问我答 */
 .qa-prog { font-size: 12px; color: #a0895f; text-align: center; }
-.qa-card { width: 100%; background: #f6efe4; border: 1px solid #e6dcc8; border-radius: 18px; padding: 18px 16px; text-align: center; font-size: 17px; font-weight: 700; color: #4a3820; line-height: 1.5; }
+.qa-card { width: 100%; background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 4px 14px rgba(74,56,32,.08); border-radius: 18px; padding: 18px 16px; text-align: center; font-size: 17px; font-weight: 700; color: #4a3820; line-height: 1.5; }
 .qa-hint { font-size: 13px; color: #a0895f; text-align: center; line-height: 1.6; }
 .qa-opts { width: 100%; display: flex; flex-direction: column; gap: 10px; }
-.qa-opt { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 14px; border-radius: 14px; background: #fff; border: 1.5px solid #e6dcc8; color: #4a3820; font-size: 15px; font-weight: 600; text-align: left; }
-button.qa-opt:active { background: #f3e9d5; }
+.qa-opt { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 14px; border-radius: 14px; background: #fff; border: 1.5px solid #e6dcc8; box-shadow: 0 2px 8px rgba(74,56,32,.05); color: #4a3820; font-size: 15px; font-weight: 600; text-align: left; transition: transform .1s; }
+button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
 .qa-opt.me { border-color: #c98a3f; background: #fffaf2; }
 .qa-opt.ta { border-color: #7aa7ff; background: #f3f7ff; }
 .qa-opt.me.ta { border-color: #c98a3f; background: #f3e9d5; }
@@ -641,7 +645,7 @@ button.qa-opt:active { background: #f3e9d5; }
 .qa-verdict .bad { color: #999; }
 .qa-custom { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .qa-custom input { padding: 11px 12px; border: 1.5px solid #e6dcc8; border-radius: 12px; background: #fff; color: #4a3820; font-size: 14px; outline: none; }
-.qa-big { font-size: 46px; font-weight: 800; color: #c98a3f; text-align: center; line-height: 1.2; }
+.qa-big { font-size: 46px; font-weight: 800; color: #c98a3f; text-align: center; line-height: 1.2; text-shadow: 0 2px 10px rgba(201,138,63,.25); }
 .qa-rv { width: 100%; font-size: 12px; color: #4a3820; line-height: 1.7; text-align: left; }
 .qa-rv > div { padding: 7px 0; border-bottom: 1px dashed #e6dcc8; }
 .g-clock { font-size: 13px; color: #4a3820; text-align: center; }
@@ -5582,6 +5586,7 @@ function drClear() { if (!drMine() || DR.phase !== "draw") return; DR.strokes = 
 // ========== 跳一跳(单人): 按住蓄力,松手起跳,落在下一块平台上得分;落中心连击加倍 ==========
 const JP = {W: 320, H: 352, GY: 240, plats: [], cur: 0, px: 0, py: 0, state: "idle", chargeAt: 0, power: 0, t0: 0, dur: 500, from: 0, dist: 0, h: 0, vy: 0,
             cam: 0, camT: 0, score: 0, combo: 0, startedAt: 0, raf: 0, flash: 0};
+const JP_PET_IMG = new Image(); JP_PET_IMG.src = "/static/pet_icon_centered.png";
 function jpBest() { return parseInt(localStorage.getItem("xiaochen_jump_best") || "0") || 0; }
 function jpSize() {
   JP.W = Math.max(260, Math.min(window.innerWidth - 24, 420));
@@ -5655,7 +5660,9 @@ function jpDraw() {
   });
   const dx = JP.px - JP.cam, sq = JP.state === "charge" ? JP.power : 0;
   ctx.save(); ctx.translate(dx, JP.py); ctx.scale(1 + 0.18 * sq, 1 - 0.35 * sq);
-  ctx.font = "34px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText("🐕", 0, 0); ctx.restore();
+  if (JP_PET_IMG.complete && JP_PET_IMG.naturalWidth) { const s = 40; ctx.drawImage(JP_PET_IMG, -s / 2, -s, s, s); }
+  else { ctx.font = "34px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText("🐕", 0, 0); }
+  ctx.restore();
   if (JP.state === "charge") { ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fillRect(dx - 24, JP.py - 58, 48, 6); ctx.fillStyle = "#c98a3f"; ctx.fillRect(dx - 24, JP.py - 58, 48 * JP.power, 6); }
   if (performance.now() - JP.flash < 700) { ctx.fillStyle = "#c98a3f"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center"; ctx.fillText("PERFECT +" + 2 * JP.combo, dx, JP.GY - 70); }
   if (JP.state === "over") { ctx.fillStyle = "rgba(74,56,32,.45)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#fff"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center"; ctx.fillText("得分 " + JP.score, W / 2, H / 2); }
@@ -6224,19 +6231,24 @@ function fxRender() {
   if (FX.phase === "idle") return;
   if (FX.phase === "left") { el("div", "qa-hint", FX.msg || "对局已结束"); const row = el("div", "g-btns"); btn("返回", "pri", () => showView("games"), row); return; }
   if (FX.phase === "play" || FX.over) {
-    const track = el("div", null); track.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:300px;margin:10px auto;";
+    const trackWrap = el("div", null); trackWrap.style.cssText = "background:#fffaf2;border-radius:16px;padding:12px;box-shadow:0 4px 14px rgba(74,56,32,.1);margin:6px auto;max-width:300px;";
+    const track = el("div", null, null, trackWrap); track.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;justify-content:center;";
     for (let c = 0; c < FX_TRACKLEN; c++) {
       const isStart0 = c === FX_STARTCELL[0], isStart1 = c === FX_STARTCELL[1];
       const cell = el("div", null, null, track);
-      cell.style.cssText = "width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;background:" +
+      cell.style.cssText = "width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 1px 3px rgba(74,56,32,.08);background:" +
         (isStart0 || isStart1 ? "#f3e4c5" : "#f4efe3") + ";border:1.5px solid " + (isStart0 ? "#4a8fd6" : (isStart1 ? "#d66a9e" : "#e6dcc8")) + ";";
       const markers = fxCellMarkers(c);
       cell.textContent = markers.length ? markers.map(m => m === myColor ? "🔵" : "🟣").join("") : "";
     }
-    root.appendChild(track);
+    root.appendChild(trackWrap);
     const prog = (color) => FX.pieces[color].map(p => p === FX_TRACKLEN ? "🏁" : p).join(" · ");
-    el("div", "qa-hint", "🔵 你:" + prog(myColor));
-    el("div", "qa-hint", "🟣 " + cfg.peer_name + ":" + prog(peerColor));
+    const stat = el("div", null); stat.style.cssText = "display:flex;gap:8px;width:100%;max-width:300px;margin:0 auto;";
+    const s1 = el("div", null, null, stat); s1.style.cssText = "flex:1;background:#fffaf2;border-radius:12px;padding:8px 10px;box-shadow:0 2px 8px rgba(74,56,32,.06);font-size:12px;color:#4a3820;text-align:center;";
+    s1.innerHTML = "🔵 你<br><b style=\"font-size:13px;\">" + prog(myColor) + "</b>";
+    const s2 = el("div", null, null, stat); s2.style.cssText = "flex:1;background:#fffaf2;border-radius:12px;padding:8px 10px;box-shadow:0 2px 8px rgba(74,56,32,.06);font-size:12px;color:#4a3820;text-align:center;";
+    s2.innerHTML = "🟣 " + cfg.peer_name + "<br><b style=\"font-size:13px;\">" + prog(peerColor) + "</b>";
+    root.appendChild(stat);
   }
   if (FX.over) {
     el("div", "qa-big", FX.winnerColor === myColor ? "你赢啦 🎉" : cfg.peer_name + " 赢啦");
@@ -6339,17 +6351,23 @@ function mfRender() {
   $("#mf-score").textContent = MF.phase === "play" ? ("第 " + Math.min(MF.round + 1, MF.maxRounds) + "/" + MF.maxRounds + " 轮") : "";
   if (MF.phase === "idle") return;
   if (MF.phase === "left") { el("div", "qa-hint", MF.msg || "对局已结束"); const row = el("div", "g-btns"); btn("返回", "pri", () => showView("games"), row); return; }
-  const grid = el("div", null); grid.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:300px;margin:10px auto;";
+  const gridWrap = el("div", null); gridWrap.style.cssText = "background:#fffaf2;border-radius:16px;padding:12px;box-shadow:0 4px 14px rgba(74,56,32,.1);margin:6px auto;max-width:300px;";
+  const grid = el("div", null, null, gridWrap); grid.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;justify-content:center;";
   for (let c = 0; c < MF_N; c++) {
     const cell = el("div", null, null, grid);
     const tile = MF_TILES[c];
-    cell.style.cssText = "width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;position:relative;background:" +
+    cell.style.cssText = "width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;position:relative;box-shadow:0 1px 3px rgba(74,56,32,.08);background:" +
       (tile.t === "start" ? "#f3e4c5" : tile.t === "plus" ? "#e3f1df" : tile.t === "minus" ? "#f6e0de" : tile.t === "chance" ? "#eee3f6" : "#f4efe3") + ";border:1.5px solid #e6dcc8;";
     cell.textContent = c;
     [myColor, peerColor].forEach(col => { if (MF.pos[col] === c) { const mk = el("span", null, col === myColor ? "🔵" : "🟣", cell); mk.style.cssText = "position:absolute;font-size:14px;" + (col === myColor ? "top:-8px;" : "bottom:-8px;"); } });
   }
-  root.appendChild(grid);
-  el("div", "qa-hint", "🔵 你:" + mfCoinsOf(cfg.my_id) + " 金币 · 🟣 " + cfg.peer_name + ":" + mfCoinsOf(cfg.peer_id) + " 金币");
+  root.appendChild(gridWrap);
+  const coinStat = el("div", null); coinStat.style.cssText = "display:flex;gap:8px;width:100%;max-width:300px;margin:0 auto;";
+  const c1 = el("div", null, null, coinStat); c1.style.cssText = "flex:1;background:#fffaf2;border-radius:12px;padding:8px 10px;box-shadow:0 2px 8px rgba(74,56,32,.06);font-size:12px;color:#4a3820;text-align:center;";
+  c1.innerHTML = "🔵 你<br><b style=\"font-size:14px;color:#c98a3f;\">" + mfCoinsOf(cfg.my_id) + "</b> 金币";
+  const c2 = el("div", null, null, coinStat); c2.style.cssText = "flex:1;background:#fffaf2;border-radius:12px;padding:8px 10px;box-shadow:0 2px 8px rgba(74,56,32,.06);font-size:12px;color:#4a3820;text-align:center;";
+  c2.innerHTML = "🟣 " + cfg.peer_name + "<br><b style=\"font-size:14px;color:#c98a3f;\">" + mfCoinsOf(cfg.peer_id) + "</b> 金币";
+  root.appendChild(coinStat);
   if (MF.lastEvent) el("div", "qa-prog", (MF.lastMover === myColor ? "你" : cfg.peer_name) + " → " + MF.lastEvent);
   if (MF.over) {
     el("div", "qa-big", MF.winnerColor == null ? "平局 🤝" : (MF.winnerColor === myColor ? "你赢啦 🎉" : cfg.peer_name + " 赢啦"));
@@ -6502,21 +6520,22 @@ function yangRender() {
     el("div", "qa-hint", "等 " + cfg.peer_name + " 的结果…");
     return;
   }
-  const board = el("div", null); board.style.cssText = "position:relative;width:" + YG_W + "px;height:" + YG_H + "px;margin:6px auto;background:#f4efe3;border-radius:14px;overflow:hidden;";
+  const boardWrap = el("div", null); boardWrap.style.cssText = "background:#fffaf2;border-radius:18px;padding:8px;box-shadow:0 4px 16px rgba(74,56,32,.12);margin:6px auto;width:" + (YG_W + 16) + "px;";
+  const board = el("div", null, null, boardWrap); board.style.cssText = "position:relative;width:" + YG_W + "px;height:" + YG_H + "px;background:#f4efe3;border-radius:12px;overflow:hidden;";
   YG.tiles.filter(t => !t.removed).sort((a, b) => a.layer - b.layer).forEach(t => {
     const covered = yangCovered(t);
     const d = el("div", null, t.sym, board);
-    d.style.cssText = "position:absolute;left:" + t.x + "px;top:" + t.y + "px;width:" + YG_T + "px;height:" + YG_T + "px;border-radius:7px;" +
-      "display:flex;align-items:center;justify-content:center;font-size:18px;background:#fff;box-shadow:0 2px 4px rgba(74,56,32,.25);" +
-      "z-index:" + t.layer + ";" + (covered ? "filter:brightness(.65);" : "cursor:pointer;") + "border:1.5px solid #e6dcc8;";
-    if (!covered) d.onclick = () => yangClick(t.id);
+    d.style.cssText = "position:absolute;left:" + t.x + "px;top:" + t.y + "px;width:" + YG_T + "px;height:" + YG_T + "px;border-radius:8px;" +
+      "display:flex;align-items:center;justify-content:center;font-size:18px;background:#fff;box-shadow:0 3px 6px rgba(74,56,32,.3);transition:transform .12s;" +
+      "z-index:" + t.layer + ";" + (covered ? "filter:brightness(.6);" : "cursor:pointer;") + "border:1.5px solid #e6dcc8;";
+    if (!covered) { d.onclick = () => yangClick(t.id); d.onpointerdown = () => d.style.transform = "scale(.88)"; d.onpointerup = () => d.style.transform = ""; }
   });
-  root.appendChild(board);
+  root.appendChild(boardWrap);
   if (YG.mode === "pvp") el("div", "qa-hint", "你剩 " + remain + " 块 · " + cfg.peer_name + " 剩 " + YG.peerRemain + " 块 · 先清空的赢");
-  const slotBox = el("div", null); slotBox.style.cssText = "display:flex;gap:4px;justify-content:center;margin:8px auto;max-width:300px;";
+  const slotBox = el("div", null); slotBox.style.cssText = "display:flex;gap:4px;justify-content:center;margin:8px auto;max-width:300px;background:#fffaf2;padding:8px;border-radius:12px;box-shadow:0 2px 8px rgba(74,56,32,.08);";
   for (let i = 0; i < 7; i++) {
     const s = el("div", null, YG.slot[i] || "", slotBox);
-    s.style.cssText = "width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px;background:" + (YG.slot[i] ? "#fff" : "#fff8ec") + ";border:1.5px dashed #e6dcc8;";
+    s.style.cssText = "width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;background:" + (YG.slot[i] ? "#fff" : "#faf4e6") + ";box-shadow:" + (YG.slot[i] ? "0 2px 5px rgba(74,56,32,.15)" : "none") + ";border:1.5px dashed #e6dcc8;";
   }
   const row = el("div", "g-btns");
   btn("🔀 洗一洗(剩 " + YG.shufflesLeft + " 次)", null, yangShuffle, row);
