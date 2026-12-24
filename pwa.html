@@ -116,7 +116,7 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 .chat-fab {
   position: fixed; top: 420px; right: 12px; z-index: 45;
   width: 54px; height: 54px; border-radius: 50%;
-  background: #fff; box-shadow: 0 6px 16px rgba(139,42,74,0.28);
+  background: #fff; box-shadow: 0 6px 16px rgba(74,56,32,0.28);
   display: flex; align-items: center; justify-content: center; font-size: 24px;
   touch-action: none; user-select: none; transition: left .25s, right .25s;
 }
@@ -174,7 +174,7 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 #chat .msg.them .quote-ref { border-left-color: #efe4cf; }
 
 /* 长按菜单 */
-#msg-menu { position: fixed; z-index: 150; background: #fff; border-radius: 12px; box-shadow: 0 4px 20px rgba(139,42,74,0.25); overflow: hidden; display: none; }
+#msg-menu { position: fixed; z-index: 150; background: #fff; border-radius: 12px; box-shadow: 0 4px 20px rgba(74,56,32,0.25); overflow: hidden; display: none; }
 #msg-menu.show { display: block; }
 #msg-menu button { display: block; width: 100%; padding: 12px 22px; font-size: 14px; color: #4a3820; text-align: left; }
 #msg-menu button:active { background: #f6efe4; }
@@ -365,7 +365,7 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 .nest-tab.active { background: #c98a3f; color: #fff; font-weight: 600; }
 .nest-body { flex: 1; overflow-y: auto; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
 .nest-empty { text-align: center; color: #a0895f; font-size: 13px; padding: 60px 0; line-height: 1.8; }
-.nest-post { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(139,42,74,0.06); }
+.nest-post { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(74,56,32,0.06); }
 .nest-post .np-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .nest-post .np-who { font-size: 13px; font-weight: 600; color: #4a3820; }
 .nest-post .np-time { font-size: 11px; color: #a0895f; flex: 1; }
@@ -429,7 +429,7 @@ button.danger:active { background: #f6efe4; }
 #view-decor.edit-mode .decor-move-handle { cursor: grab; }
 
 /* 装饰小窝:右侧可隐藏抽屉 */
-#decor-drawer-tab { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 22px; height: 54px; border-radius: 10px 0 0 10px; background: rgba(139,42,74,0.55); color: #fff; font-size: 14px; z-index: 5; }
+#decor-drawer-tab { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 22px; height: 54px; border-radius: 10px 0 0 10px; background: rgba(74,56,32,0.55); color: #fff; font-size: 14px; z-index: 5; }
 #decor-drawer { position: absolute; right: 0; top: 0; height: 100%; width: 0; overflow: hidden; background: rgba(255,255,255,0.95); box-shadow: -2px 0 8px rgba(0,0,0,0.12); transition: width .18s ease; z-index: 4; display: flex; flex-direction: column; }
 #decor-drawer.open { width: 76px; }
 #decor-drawer button { flex-shrink: 0; padding: 14px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-bottom: 1px solid #efe6d6; color: #4a3820; }
@@ -514,7 +514,7 @@ button.danger:active { background: #f6efe4; }
 .g-btns { display: flex; gap: 10px; justify-content: center; }
 .g-btns button { padding: 10px 18px; border-radius: 14px; background: #fff; color: #4a3820; border: 1px solid #e6dcc8; font-size: 13px; font-weight: 600; }
 .g-btns button.pri { background: #c98a3f; color: #fff; border-color: #c98a3f; }
-#go-canvas, #dr-canvas { touch-action: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(139,42,74,.15); }
+#go-canvas, #dr-canvas { touch-action: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(74,56,32,.15); }
 #go-canvas { background: #f3d08a; }
 #dr-canvas { background: #fff; cursor: crosshair; }
 .dr-tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
@@ -991,7 +991,7 @@ button.qa-opt:active { background: #f3e9d5; }
     <div class="view-head"><button class="back-btn" onclick="jpStop();showView('games')">‹</button><span class="vtitle">🦘 跳一跳</span><span class="head-add" id="jp-score">得分 0</span></div>
     <div class="view-body g-body">
       <div class="g-status" id="jp-status">按住蓄力,松手起跳</div>
-      <canvas id="jp-canvas" style="touch-action:none;border-radius:12px;box-shadow:0 2px 10px rgba(139,42,74,.15);user-select:none;-webkit-user-select:none;"></canvas>
+      <canvas id="jp-canvas" style="touch-action:none;border-radius:12px;box-shadow:0 2px 10px rgba(74,56,32,.15);user-select:none;-webkit-user-select:none;"></canvas>
       <div class="g-btns"><button class="pri" id="jp-again" onclick="jpStart()" style="display:none;">🔁 再来一局</button></div>
       <div class="games-note" id="jp-best"></div>
     </div>
@@ -1014,7 +1014,7 @@ button.qa-opt:active { background: #f3e9d5; }
     <div class="view-head"><button class="back-btn" onclick="rpStop();showView('records')">‹</button><span class="vtitle">🔎 棋谱复盘</span></div>
     <div class="view-body g-body">
       <div class="g-status" id="rp-status">-</div>
-      <canvas id="rp-canvas" style="touch-action:none;border-radius:12px;background:#f3d08a;box-shadow:0 2px 10px rgba(139,42,74,.15);"></canvas>
+      <canvas id="rp-canvas" style="touch-action:none;border-radius:12px;background:#f3d08a;box-shadow:0 2px 10px rgba(74,56,32,.15);"></canvas>
       <input type="range" id="rp-range" min="0" max="0" value="0" style="width:90%;">
       <div class="g-btns">
         <button onclick="rpGo(0)">⏮</button><button onclick="rpStep(-1)">◀</button>
@@ -4282,7 +4282,7 @@ function renderDecorScene() {
     const px = pp.x * scale, py = pp.y * scale, pw = pp.w * scale, ph = pp.h * scale;
     html += `<div class="decor-pet-wrap" style="position:absolute; left:${px}px; top:${py}px; width:${pw}px; height:${ph}px;">
       <img src="/static/decor_pet.png" draggable="false" style="width:100%; height:100%; image-rendering:pixelated; touch-action:none; user-select:none;" class="decor-move-handle">
-      <button class="decor-unplace-btn decor-pet-hide-btn" title="收回" style="position:absolute; left:-8px; top:-8px; width:20px; height:20px; padding:0; border-radius:50%; background:rgba(139,42,74,0.75); color:#fff; font-size:11px; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.3);">✕</button>
+      <button class="decor-unplace-btn decor-pet-hide-btn" title="收回" style="position:absolute; left:-8px; top:-8px; width:20px; height:20px; padding:0; border-radius:50%; background:rgba(74,56,32,0.75); color:#fff; font-size:11px; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.3);">✕</button>
     </div>`;
   }
   html += inRoom.map(d => {
@@ -4293,7 +4293,7 @@ function renderDecorScene() {
     const x = d.x * scale, y = d.y * scale;
     return `<div class="decor-item" data-item="${d.item}" style="position:absolute; left:${x}px; top:${y}px; width:${w}px; height:${h}px;">
       <img src="/static/decor_${current_decor_room}_${d.item}.png" draggable="false" style="width:100%; height:100%; image-rendering:pixelated; cursor:grab; touch-action:none; user-select:none;" class="decor-move-handle">
-      <button class="decor-unplace-btn" title="收回背包" style="position:absolute; left:-8px; top:-8px; width:20px; height:20px; padding:0; border-radius:50%; background:rgba(139,42,74,0.75); color:#fff; font-size:11px; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.3);">✕</button>
+      <button class="decor-unplace-btn" title="收回背包" style="position:absolute; left:-8px; top:-8px; width:20px; height:20px; padding:0; border-radius:50%; background:rgba(74,56,32,0.75); color:#fff; font-size:11px; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.3);">✕</button>
       <div class="decor-resize-handle" style="position:absolute; right:-6px; bottom:-6px; width:16px; height:16px; border-radius:50%; background:#c98a3f; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.3); cursor:nwse-resize; touch-action:none;"></div>
     </div>`;
   }).join("");
@@ -4973,7 +4973,7 @@ function jpDraw() {
   ctx.font = "34px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText("🐕", 0, 0); ctx.restore();
   if (JP.state === "charge") { ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fillRect(dx - 24, JP.py - 58, 48, 6); ctx.fillStyle = "#c98a3f"; ctx.fillRect(dx - 24, JP.py - 58, 48 * JP.power, 6); }
   if (performance.now() - JP.flash < 700) { ctx.fillStyle = "#c98a3f"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center"; ctx.fillText("PERFECT +" + 2 * JP.combo, dx, JP.GY - 70); }
-  if (JP.state === "over") { ctx.fillStyle = "rgba(139,42,74,.45)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#fff"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center"; ctx.fillText("得分 " + JP.score, W / 2, H / 2); }
+  if (JP.state === "over") { ctx.fillStyle = "rgba(74,56,32,.45)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#fff"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center"; ctx.fillText("得分 " + JP.score, W / 2, H / 2); }
 }
 (function bindJump() {
   const cv = $("#jp-canvas");
