@@ -1895,7 +1895,6 @@ async function syncPeriodDates() {
 }
 
 function togglePeriodMark(dateStr) {
-  if (cfg.my_id !== "xiaoling") return; // 小皇上时刻只有小玲能标记
   const willMark = !period_dates.has(dateStr);
   if (willMark) period_dates.add(dateStr); else period_dates.delete(dateStr);
   ws_send({type: willMark ? "period_mark" : "period_unmark", to: "*", date: dateStr});
@@ -3905,7 +3904,8 @@ function showMoodDayDetail(ds) {
   const isToday = ds === todayStr();
   let html = `<div class="dd-date">${ds}</div>`;
   html += `<div class="dd-moods">${moodParts.length ? moodParts.join("　") : "这天还没人记心情"}</div>`;
-  if (cfg.my_id === "xiaoling") {
+  const shownId = mood_cal_view === "peer" ? cfg.peer_id : cfg.my_id;
+  if (shownId === "xiaoling") {
     html += `<button class="crown-toggle${isPeriod ? " on" : ""}" onclick="togglePeriodMark('${ds}'); showMoodDayDetail('${ds}')"><svg viewBox="0 0 24 24" fill="#efb52a" style="width:12px;height:12px;vertical-align:-1px;margin-right:3px"><path d="M2 20h20l-2-9-5 4-3-7-3 7-5-4z"/></svg>${isPeriod ? "取消标记" : "标记小皇上时刻"}</button>`;
   } else if (isPeriod) {
     html += `<div class="dd-moods"><svg viewBox="0 0 24 24" fill="#efb52a" style="width:12px;height:12px;vertical-align:-1px;margin-right:3px"><path d="M2 20h20l-2-9-5 4-3-7-3 7-5-4z"/></svg>小玲的小皇上时刻</div>`;

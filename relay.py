@@ -1162,8 +1162,6 @@ async def handler(ws, path=None):
             if t == "game_record":
                 store_game_record(room, client_id, msg)
                 continue
-            if t in ("period_mark", "period_unmark") and client_id != "xiaoling":
-                continue  # 小皇上时刻只有小玲能标记
             if t == "mood_set":
                 mood = msg.get("mood")
                 if mood not in MOOD_VALUES: continue
