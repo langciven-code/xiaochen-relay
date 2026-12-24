@@ -39,9 +39,10 @@ input, select { font-family: inherit; }
 #tabbar .tabitem { display: flex; align-items: center; justify-content: center; height: 64px; }
 #tabbar .tabitem img { width: 24px; height: 24px; image-rendering: pixelated; opacity: 0.5; }
 #tabbar .tabitem.active img { opacity: 1; }
-#tabbar .tabfab { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); width: 58px; height: 58px; border-radius: 50%; background: #fffaf2; border: 2px solid #e6dcc8; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(74,56,32,0.12); }
-#tabbar .tabfab img { width: 28px; height: 28px; image-rendering: pixelated; opacity: 0.55; }
-#tabbar .tabfab.active { background: #c98a3f; border: 4px solid #fffaf2; }
+#tabbar .tabfab { display: flex; align-items: center; justify-content: center; height: 64px; }
+#tabbar .tabfab .fab-circle { width: 38px; height: 38px; border-radius: 50%; background: #efe4cf; display: flex; align-items: center; justify-content: center; }
+#tabbar .tabfab img { width: 22px; height: 22px; image-rendering: pixelated; opacity: 0.55; }
+#tabbar .tabfab.active .fab-circle { background: #c98a3f; }
 #tabbar .tabfab.active img { opacity: 1; }
 #tabbar-recall { display: none; position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom,0px)); width: 40px; height: 40px; border-radius: 50%; background: #c98a3f; color: #fff; align-items: center; justify-content: center; font-size: 16px; z-index: 61; box-shadow: 0 4px 10px rgba(74,56,32,0.25); }
 #tabbar-recall.show { display: flex; }
@@ -638,10 +639,9 @@ button.qa-opt:active { background: #f3e9d5; }
   <div id="tabbar">
     <div class="tabitem" data-tab="decor" onclick="switchTab('decor')"><img src="/static/icon_door.png"></div>
     <div class="tabitem" data-tab="play" onclick="switchTab('play')"><img src="/static/icon_cards.png"></div>
-    <div class="tabspace"></div>
+    <div class="tabfab active" id="tabfab-home" onclick="switchTab('home')"><div class="fab-circle"><img src="/static/icon_heart_white.png"></div></div>
     <div class="tabitem" data-tab="memory" onclick="switchTab('memory')"><img src="/static/icon_calendar.png"></div>
     <div class="tabitem" data-tab="settings" onclick="switchTab('settings')"><img src="/static/icon_gear.png"></div>
-    <div class="tabfab active" id="tabfab-home" onclick="switchTab('home')"><img src="/static/icon_heart_white.png"></div>
   </div>
   <div id="tabbar-recall" onclick="toggleTabbar(false)">⌃</div>
 
