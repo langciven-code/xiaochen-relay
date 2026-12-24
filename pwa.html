@@ -165,6 +165,11 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 .view-head .head-add:active { background: rgba(255,255,255,0.9); }
 .view-head .head-add.checked-in { color: #c98a3f; font-weight: 600; }
 .view-body { flex: 1; overflow-y: auto; min-height: 0; }
+/* 小窝改全屏:场景铺满整页,头部变成悬浮在场景上的胶囊 */
+#view-decor { position: relative; }
+#view-decor .view-head { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px; z-index: 3; background: none; border: none; padding: 0; }
+#view-decor .view-head .vtitle { background: rgba(255,250,242,.78); backdrop-filter: blur(10px); padding: 8px 14px; border-radius: 99px; font-size: 13px; box-shadow: 0 6px 16px -8px rgba(74,56,32,.2); flex: 0 0 auto; }
+#view-decor .view-head .head-add { background: rgba(255,250,242,.78); backdrop-filter: blur(10px); margin-left: auto; }
 
 #love-bar { flex-shrink: 0; padding: 8px 16px; text-align: center; background: linear-gradient(90deg, #f3e9d5, #e6dcc8); color: #4a3820; font-size: 13px; font-weight: 600; letter-spacing: 0.3px; }
 #love-bar b { font-size: 15px; color: #c98a3f; margin: 0 2px; }
@@ -462,11 +467,12 @@ button.danger:active { background: #f6efe4; }
 #view-decor.edit-mode .decor-unplace-btn, #view-decor.edit-mode .decor-resize-handle { display: flex; }
 #view-decor.edit-mode .decor-move-handle { cursor: grab; }
 
-/* 装饰小窝:右侧可隐藏抽屉 */
-#decor-drawer-tab { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 22px; height: 54px; border-radius: 10px 0 0 10px; background: rgba(74,56,32,0.55); color: #fff; font-size: 14px; z-index: 5; }
-#decor-drawer { position: absolute; right: 0; top: 0; height: 100%; width: 0; overflow: hidden; background: rgba(255,255,255,0.95); box-shadow: -2px 0 8px rgba(0,0,0,0.12); transition: width .18s ease; z-index: 4; display: flex; flex-direction: column; }
-#decor-drawer.open { width: 76px; }
-#decor-drawer button { flex-shrink: 0; padding: 14px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-bottom: 1px solid #efe6d6; color: #4a3820; }
+/* 装饰小窝:右下角悬浮唤出按钮 + 底部抽屉(平时收起,点开才出现) */
+#decor-drawer-tab { position: absolute; right: 20px; bottom: 126px; top: auto; transform: none; width: 50px; height: 50px; border-radius: 50%; background: #5c4a34; color: #f3e9d5; font-size: 19px; z-index: 5; box-shadow: 0 12px 24px -10px rgba(74,56,32,.5); }
+#decor-drawer { position: absolute; left: 0; right: 0; bottom: 0; top: auto; height: 0; width: auto; overflow: hidden; background: #faf6ef; border-radius: 26px 26px 0 0; box-shadow: 0 -16px 36px rgba(40,26,14,.25); transition: height .22s ease; z-index: 6; display: flex; flex-direction: row; justify-content: space-around; padding: 0 10px; }
+#decor-drawer.open { height: 112px; padding-top: 14px; }
+#decor-drawer button { flex-shrink: 0; flex: 1; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 7px; border: none; background: none; color: #5c4a34; }
+#decor-drawer .dd-ic { width: 32px; height: 32px; border-radius: 10px; background: #f1e9da; display: flex; align-items: center; justify-content: center; }
 #decor-drawer button:active { background: #f6efe4; }
 #decor-drawer .dd-ic { font-size: 20px; }
 #decor-drawer .dd-tx { font-size: 11px; white-space: nowrap; }
