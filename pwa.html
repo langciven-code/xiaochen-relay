@@ -68,6 +68,10 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 .memmood-row { display: flex; justify-content: space-between; }
 .memmood-row .memmood-btn { width: 40px; height: 40px; border-radius: 50%; background: #efe4cf; display: flex; align-items: center; justify-content: center; font-size: 20px; border: none; }
 .memmood-row .memmood-btn.sel { background: #c98a3f; box-shadow: 0 0 0 2px #c98a3f inset; }
+.mc-head { display: flex; align-items: center; justify-content: space-between; }
+.mc-switch { display: flex; background: #efe4cf; border-radius: 99px; padding: 2px; }
+.mc-switch button { border: none; background: none; font-size: 11px; color: #a0895f; padding: 4px 12px; border-radius: 99px; }
+.mc-switch button.sel { background: #c98a3f; color: #fff; font-weight: 700; }
 .mood-cal { display: grid; grid-template-columns: repeat(7,1fr); gap: 5px; }
 .mood-cal .mc-day { aspect-ratio: 1; border-radius: 7px; background: #efe4cf; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #a0895f; }
 .mood-cal .mc-day.mc-empty { background: transparent; }
@@ -791,7 +795,13 @@ button.qa-opt:active { background: #f3e9d5; }
         <div class="memmood-row" id="mood-row"></div>
       </div>
       <div class="mem-card">
-        <div class="mem-ttl" id="mood-cal-ttl">心情日历</div>
+        <div class="mc-head">
+          <div class="mem-ttl" id="mood-cal-ttl">心情日历</div>
+          <div class="mc-switch">
+            <button id="mc-sw-peer" onclick="setMoodCalView('peer')">TA</button>
+            <button id="mc-sw-me" onclick="setMoodCalView('me')">我</button>
+          </div>
+        </div>
         <div class="mood-cal" id="mood-cal"></div>
       </div>
       <div class="mem-tile" onclick="showView('diary')"><img src="/static/icon_diary.png"><div class="tt">日记</div></div>
@@ -3761,12 +3771,20 @@ function renderScreenTime() {
 // ========== 心情打卡(回忆页):每人每天一条,当天随时可改 ==========
 const MOOD_LIST = [["happy","😄"],["ok","🙂"],["meh","😐"],["sad","😔"],["cry","😭"]];
 let mood_cal_year, mood_cal_month;
+let mood_cal_view = "peer"; // "peer" 看TA的, "me" 看自己的
+function setMoodCalView(who) { mood_cal_view = who; renderMoodCalSwitch(); renderMoodCalendar(); }
+function renderMoodCalSwitch() {
+  $("#mc-sw-peer").classList.toggle("sel", mood_cal_view === "peer");
+  $("#mc-sw-peer").textContent = cfg.peer_name || "TA";
+  $("#mc-sw-me").classList.toggle("sel", mood_cal_view === "me");
+}
 let mood_cache = {}; // {"2026-12-23": {langchen:"happy", xiaoling:"ok"}}
 function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 async function loadMemoryView() {
   const now = new Date();
   mood_cal_year = now.getFullYear(); mood_cal_month = now.getMonth() + 1;
   renderMoodRow();
+  renderMoodCalSwitch();
   await fetchMoodMonth();
   renderMoodRow();
   renderMoodCalendar();
@@ -3805,7 +3823,8 @@ function renderMoodCalendar() {
     const ds = `${mood_cal_year}-${String(mood_cal_month).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
     const rec = mood_cache[ds] || {};
     const mine = rec[cfg.my_id], peer = rec[cfg.peer_id];
-    const lvl = peer ? MOOD_LEVEL[peer] : (mine ? MOOD_LEVEL[mine] : 0);
+    const shown = mood_cal_view === "peer" ? peer : mine;
+    const lvl = shown ? MOOD_LEVEL[shown] : 0;
     html += `<div class="mc-day${lvl ? " mc-lv" + lvl : ""}" onclick="showMoodDayDetail('${ds}')">${d}</div>`;
   }
   $("#mood-cal").innerHTML = html;
