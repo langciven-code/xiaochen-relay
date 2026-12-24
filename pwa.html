@@ -1082,6 +1082,10 @@ button.qa-opt:active { background: #f3e9d5; }
         <div class="gc-btns"><button onclick="inviteGame('guess')">👫 和 TA 玩</button></div>
       </div>
       <div class="game-card2">
+        <div class="gc-top"><span class="gi">🔥</span><span><div class="gt">真心话大冒险</div><div class="gd">轮流选真心话或大冒险 · 想玩多久玩多久</div></span></div>
+        <div class="gc-btns"><button onclick="inviteGame('td')">👫 和 TA 玩</button></div>
+      </div>
+      <div class="game-card2">
         <div class="gc-top"><span class="gi">🧧</span><span><div class="gt">抢红包</div><div class="gd">红包随机时间出现 · 眼疾手快先抢先得</div></span></div>
         <div class="gc-btns"><button onclick="inviteGame('redpacket')">👫 和 TA 抢</button></div>
       </div>
@@ -1148,6 +1152,12 @@ button.qa-opt:active { background: #f3e9d5; }
   <div id="view-redpacket" class="view">
     <div class="view-head"><button class="back-btn" onclick="rbLeave()">‹</button><span class="vtitle">🧧 抢红包</span></div>
     <div class="view-body g-body" id="rb-body"></div>
+  </div>
+
+  <!-- 真心话大冒险 -->
+  <div id="view-td" class="view">
+    <div class="view-head"><button class="back-btn" onclick="leaveGame('td')">‹</button><span class="vtitle">🔥 真心话大冒险</span><span class="head-add" id="td-score">第 1 轮</span></div>
+    <div class="view-body g-body" id="td-body"></div>
   </div>
 
   <!-- 对局记录 -->
@@ -4995,7 +5005,7 @@ function renderPet() {
 setInterval(() => { if ($("#view-pet") && $("#view-pet").classList.contains("active")) renderPet(); renderBat(); }, 30000);
 
 // ========== 小游戏:五子棋 / 你画我猜(type:"game",relay 纯转发,不入历史) ==========
-const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜", qa: "你问我答", guess: "猜数字", redpacket: "抢红包"};
+const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜", qa: "你问我答", guess: "猜数字", redpacket: "抢红包", td: "真心话大冒险"};
 const GM = {inviting: null, invTimer: null, pending: null};
 // 单人模式(人机 / 单人涂鸦)不往对方发任何对局消息,邀请类除外
 function gameSend(game, op, extra) {
@@ -5038,6 +5048,7 @@ function startGame(kind, iAmHost) {
   else if (kind === "qa") { qaBegin(iAmHost); showView("qa"); }
   else if (kind === "guess") { gsBegin(iAmHost); showView("guess"); }
   else if (kind === "redpacket") { rbBegin(iAmHost); showView("redpacket"); }
+  else if (kind === "td") { tdBegin(iAmHost); showView("td"); }
 }
 function startGomokuAI() { sfx("start"); goStart(true, "ai"); showView("gomoku"); }
 function startDrawSolo() { sfx("start"); drStartSolo(); showView("draw"); }
@@ -5048,12 +5059,13 @@ function onGameMsg(m) {
   if (op === "invite") return onGameInvite(g);
   if (op === "accept") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); startGame(g, true); } return; }
   if (op === "decline") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); sfx("no"); toast(cfg.peer_name + " 这会儿不想玩,下次吧"); } return; }
-  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m); else if (g === "qa") qaOnMsg(m); else if (g === "guess") gsOnMsg(m); else if (g === "redpacket") rbOnMsg(m);
+  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m); else if (g === "qa") qaOnMsg(m); else if (g === "guess") gsOnMsg(m); else if (g === "redpacket") rbOnMsg(m); else if (g === "td") tdOnMsg(m);
 }
 function leaveGame(kind) {
   if (kind === "qa") return qaLeave();
   if (kind === "guess") return gsLeave();
   if (kind === "redpacket") return rbLeave();
+  if (kind === "td") return tdLeave();
   const st = kind === "gomoku" ? GO : DR;
   if (st.active && !confirm("对局还没结束,确定退出?")) return;
   if (st.active) { if (kind === "gomoku" && GO.host) goRecord(2, "leave"); gameSend(kind, "leave"); }
@@ -5066,6 +5078,7 @@ function gameAbort(why) {
   if (QA.active) { QA.active = false; QA.phase = "left"; QA.msg = cfg.peer_name + " " + why; qaRender(); }
   if (GS.active) { GS.active = false; GS.phase = "left"; GS.msg = cfg.peer_name + " " + why; gsRender(); }
   if (RB.active) { RB.active = false; RB.phase = "left"; RB.msg = cfg.peer_name + " " + why; rbRender(); }
+  if (TD.active) { TD.active = false; TD.phase = "left"; TD.msg = cfg.peer_name + " " + why; tdRender(); }
   if (GO.active && GO.mode === "pvp") { goRecord(0, "disconnect"); goStopTimer(); GO.active = false; GO.over = true; goStatus(cfg.peer_name + " " + why); goBtns(); }
   if (DR.active && DR.mode === "pvp") { DR.active = false; drStopTimer(); drRender(); $("#dr-status").textContent = cfg.peer_name + " " + why; }
 }
@@ -5966,6 +5979,126 @@ function gsLogBox(el, log, whoName) {
   });
 }
 
+// ----- 真心话大冒险(轮流选真心话/大冒险 · 没有输赢,想玩多久玩多久) -----
+const TRUTHS = [
+  "你第一次见到我的时候,心里在想什么?", "我身上哪个小习惯让你觉得特别好笑?",
+  "你有没有偷偷翻过我的手机?看到了啥?", "我做过什么事让你瞬间就很心动?",
+  "你梦到过我吗?梦到了什么?", "如果可以带我私奔去一个地方,你会选哪?",
+  "你觉得我哪个缺点其实你还挺喜欢的?", "你有没有在我面前说过谎?说的什么谎?",
+  "我身上哪个地方你觉得最好看?", "你有没有偷偷跟朋友炫耀过我?炫耀了啥?",
+  "你最喜欢我用什么语气跟你说话?", "我们吵架的时候,你心里其实在想什么?",
+  "你有没有后悔过某次对我发脾气?是哪次?", "你觉得我们俩谁更黏人一点?",
+  "如果有一天我们分隔两地,你最舍不得我什么?", "你心目中最浪漫的一件小事是什么?",
+  "你有没有为了我放弃过什么?", "我说过的哪句话你一直记到现在?",
+  "你第一次想到要和我一直走下去,是什么时候?", "你觉得自己哪里配不上我,哪里又觉得很合适?",
+  "你有没有吃过我的醋?因为啥?", "如果重新认识一次,你还会选我吗?",
+  "你最想和我一起完成的一件事是什么?", "你有没有在深夜想我想到睡不着?",
+  "我身上的哪个称呼/外号是你最喜欢叫的?", "你觉得我们俩最像的地方是什么?",
+  "有没有什么话你一直想对我说,却没说出口?", "你最近一次因为我而笑出声是为什么?",
+  "你觉得十年后的我们会是什么样子?", "有没有哪一刻,你觉得特别庆幸遇见了我?"
+];
+const DARES = [
+  "现在给对方发一条超肉麻的语音", "学一声你觉得最可爱的小动物叫声",
+  "用土味情话夸对方,夸到对方笑出声为止", "给对方唱一句情歌,不许笑场",
+  "模仿对方说话的语气和口头禅十秒钟", "给对方讲一个只有你们俩懂的内部梗",
+  "说出三个对方的优点,不能和以前说过的重复", "用对方的昵称写一句肉麻情话",
+  "给对方讲一个冷笑话,冷到对方不笑算输", "现在给对方发一张自拍,表情越夸张越好",
+  "回忆一件和对方最搞笑的糗事讲出来", "用对方最喜欢的语气说一句「我爱你」",
+  "给对方比个心,拍照发过去", "模仿对方生气时的样子表演一遍",
+  "说出你和对方第一次约会的三个细节", "给对方写一句情话,藏头是对方的名字",
+  "现在给对方打一个电话,说一句肉麻的话再挂", "用三个词形容对方,越肉麻越好",
+  "表演一个你觉得对方会喜欢的才艺(哪怕很短)", "给对方的头像配一句土味文案",
+  "说出一件你一直没告诉对方、但其实不是秘密的小事", "现在就去夸一下对方的家人或朋友",
+  "模仿偶像剧里的告白台词对对方说一遍", "发一张你现在表情包式的自拍",
+  "给对方起一个新昵称,并解释为什么", "念一首和对方有关的打油诗(现编也行)",
+  "描述一下和对方在一起最幸福的一个瞬间", "说一句方言版的「我喜欢你」",
+  "给对方的宠物/小宸发一句夸奖的话", "现在就去跟对方说一句「今天也要抱抱」"
+];
+const TD = {active: false, host: false, turn: 1, phase: "idle", kind: null, text: "", history: [], startedAt: 0, msg: ""};
+const tdAmActive = () => (TD.turn % 2 === 1) === TD.host;
+function tdBegin(iAmHost) {
+  Object.assign(TD, {active: true, host: iAmHost, turn: 1, kind: null, text: "", history: [], startedAt: Date.now() / 1000, msg: ""});
+  TD.phase = tdAmActive() ? "choose" : "wait";
+  tdRender();
+}
+function tdOnMsg(m) {
+  const op = m.op;
+  if (op === "leave") { TD.active = false; TD.phase = "left"; TD.msg = cfg.peer_name + " 离开了游戏"; tdRender(); return; }
+  if (!TD.active || +m.turn !== TD.turn) return;
+  if (op === "choose") { TD.kind = m.kind; TD.text = String(m.text || ""); TD.phase = "card"; tdRender(); return; }
+  if (op === "done") { tdAdvance(TD.turn); return; }
+}
+function tdChoose(kind) {
+  if (TD.phase !== "choose" || !tdAmActive()) return;
+  const list = kind === "truth" ? TRUTHS : DARES;
+  const text = list[Math.floor(Math.random() * list.length)];
+  TD.kind = kind; TD.text = text; TD.phase = "card";
+  gameSend("td", "choose", {turn: TD.turn, kind, text});
+  tdRender();
+}
+function tdReroll() {
+  if (TD.phase !== "card" || !tdAmActive()) return;
+  const list = TD.kind === "truth" ? TRUTHS : DARES;
+  let text = TD.text;
+  if (list.length > 1) { while (text === TD.text) text = list[Math.floor(Math.random() * list.length)]; }
+  TD.text = text;
+  gameSend("td", "choose", {turn: TD.turn, kind: TD.kind, text});
+  tdRender();
+}
+function tdDone() {
+  if (TD.phase !== "card" || !tdAmActive()) return;
+  gameSend("td", "done", {turn: TD.turn});
+  tdAdvance(TD.turn);
+}
+function tdAdvance(forTurn) {
+  if (!TD.active || forTurn !== TD.turn) return;
+  TD.history.push({turn: TD.turn, who: tdAmActive() ? cfg.my_id : cfg.peer_id, kind: TD.kind, text: TD.text});
+  TD.turn += 1; TD.kind = null; TD.text = "";
+  TD.phase = tdAmActive() ? "choose" : "wait";
+  tdRender();
+}
+function tdLeave() {
+  if (TD.active && TD.history.length && !confirm("要结束这局真心话大冒险吗?")) return;
+  if (TD.active) {
+    gameSend("td", "leave");
+    if (TD.host && TD.history.length) ws_send({type: "game_record", game: "td", started: TD.startedAt, ended: Date.now() / 1000, other: cfg.peer_id, winner: "", reason: "done",
+      data: {n: TD.history.length, truth: TD.history.filter(h => h.kind === "truth").length, dare: TD.history.filter(h => h.kind === "dare").length}});
+  }
+  TD.active = false; TD.phase = "idle";
+  showView("games");
+}
+function tdRender() {
+  const root = $("#td-body"); if (!root) return;
+  root.textContent = "";
+  const el = (tag, cls, txt, par) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; (par || root).appendChild(e); return e; };
+  const btn = (txt, cls, fn, par) => { const b = el("button", cls, txt, par); b.onclick = fn; return b; };
+  $("#td-score").textContent = "第 " + TD.turn + " 轮";
+  const ph = TD.phase;
+  if (ph === "idle") return;
+  if (ph === "left") {
+    el("div", "qa-hint", TD.msg || "游戏已结束");
+    const row = el("div", "g-btns"); btn("返回", "pri", () => showView("games"), row); return;
+  }
+  if (TD.history.length) el("div", "qa-prog", "已经玩了 " + TD.history.length + " 轮 · 真心话 " + TD.history.filter(h => h.kind === "truth").length + " 次 · 大冒险 " + TD.history.filter(h => h.kind === "dare").length + " 次");
+  if (ph === "choose") {
+    el("div", "qa-big", "轮到你啦!");
+    el("div", "qa-hint", "选一个吧");
+    const row = el("div", "g-btns");
+    btn("💬 真心话", "pri", () => tdChoose("truth"), row);
+    btn("🔥 大冒险", null, () => tdChoose("dare"), row);
+    return;
+  }
+  if (ph === "wait") { el("div", "qa-hint", "轮到 " + cfg.peer_name + " 选啦,等一下…"); return; }
+  if (ph === "card") {
+    const mine = tdAmActive();
+    el("div", "qa-hint", (mine ? "你" : cfg.peer_name) + " 选了「" + (TD.kind === "truth" ? "真心话 💬" : "大冒险 🔥") + "」");
+    el("div", "qa-big", TD.text);
+    const row = el("div", "g-btns");
+    if (mine) { btn("🔁 换一个", null, tdReroll, row); btn("✅ 完成啦", "pri", tdDone, row); }
+    else el("div", "qa-hint", "等 " + cfg.peer_name + " 完成…");
+  }
+}
+
 // ----- 抢红包(随机延时出现 · 先点先得,比谁手快) -----
 const RB = {active: false, host: false, phase: "idle", pot: 0, appearAt: 0, myTapAt: null, peerTapAt: null, winner: null, timer: null, msg: ""};
 function rbBegin(iAmHost) {
@@ -6084,6 +6217,9 @@ function renderRecords() {
   if (rbs.length) { const rw = {}; rw[cfg.my_id] = 0; rw[cfg.peer_id] = 0;
     rbs.forEach(r => { if (r.winner && r.winner in rw) rw[r.winner]++; });
     sum += '<div class="rec-sum">🧧 抢红包 · 共 <b>' + rbs.length + '</b> 次 · ' + cfg.me_name + ' 抢到 <b>' + rw[cfg.my_id] + '</b> 次 · ' + cfg.peer_name + ' 抢到 <b>' + rw[cfg.peer_id] + '</b> 次</div>'; }
+  const tds = rec_cache.filter(r => r.game === "td");
+  if (tds.length) { const tN = tds.reduce((s, r) => s + (+(r.data || {}).n || 0), 0);
+    sum += '<div class="rec-sum">🔥 真心话大冒险 · 共 <b>' + tds.length + '</b> 局 · 累计 <b>' + tN + '</b> 轮</div>'; }
   $("#rec-summary").innerHTML = sum;
   if (!rec_cache.length) { $("#rec-list").innerHTML = '<div class="games-note" style="padding:50px 0;">还没有对局记录~<br>去玩一把吧 💗</div>'; return; }
   $("#rec-list").innerHTML = rec_cache.map(r => {
@@ -6117,6 +6253,12 @@ function renderRecords() {
       const d = r.data || {};
       return '<div class="rec-item"><div class="rec-top"><b>🧧 抢红包</b><span>' + tm + '</span></div>' +
         '<div class="rec-mid">' + (+d.pot || 0) + ' 金币的红包 · 🏆 ' + nameOf(r.winner) + ' 手更快</div></div>';
+    }
+    if (r.game === "td") {
+      const d = r.data || {};
+      return '<div class="rec-item"><div class="rec-top"><b>🔥 真心话大冒险</b><span>' + tm + '</span></div>' +
+        '<div class="rec-mid">一共玩了 ' + (+d.n || 0) + ' 轮 · 真心话 ' + (+d.truth || 0) + ' 次 · 大冒险 ' + (+d.dare || 0) + ' 次</div>' +
+        '<div class="rec-sub">用时 ' + dur + '</div></div>';
     }
     const d = r.data || {};
     return '<div class="rec-item"><div class="rec-top"><b>🎨 你画我猜</b><span>' + tm + '</span></div>' +
