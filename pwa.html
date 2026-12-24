@@ -51,7 +51,9 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 .play-body { flex: 1; overflow-y: auto; padding: max(20px, env(safe-area-inset-top)) 20px 130px; background: #faf6ef; }
 .play-eyebrow { font-size: 10.5px; letter-spacing: .16em; color: #b99a73; text-transform: uppercase; font-weight: 600; }
 .play-ttl { font-family: Georgia, 'Times New Roman', serif; font-size: 26px; font-weight: 700; color: #5c4a34; margin-top: 4px; }
-.play-banner { background: #5c4a34; border-radius: 22px; padding: 18px; display: flex; align-items: center; gap: 14px; margin: 16px 0; box-shadow: 0 14px 28px -16px rgba(74,56,32,.4); }
+.play-banner { background: #5c4a34; border-radius: 22px; padding: 18px; display: flex; align-items: center; gap: 14px; margin: 16px 0; box-shadow: 0 14px 28px -16px rgba(74,56,32,.4); position: relative; }
+.play-banner .badge { position: absolute; top: 10px; right: 14px; background: #e23434; color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: none; align-items: center; justify-content: center; padding: 0 4px; }
+.play-banner .badge.show { display: flex; }
 .play-banner img { width: 32px; height: 32px; image-rendering: pixelated; filter: brightness(0) invert(1); }
 .play-banner .tt { font-size: 15px; font-weight: 700; color: #f3e9d5; }
 .play-banner .sub { font-size: 11px; color: #c9b99a; margin-top: 2px; }
@@ -714,7 +716,12 @@ button.qa-opt:active { background: #f3e9d5; }
   <div id="view-play" class="view">
     <div class="play-body">
       <div class="play-eyebrow">Together Time</div>
-      <div class="play-ttl">玩乐</div>
+      <div class="play-ttl">休闲</div>
+      <div class="play-banner" onclick="showView('chat')">
+        <img src="/static/icon_chat.png">
+        <div><div class="tt">聊天</div><div class="sub">和TA的消息记录</div></div>
+        <span class="badge badge-chat-ind"></span>
+      </div>
       <div class="play-banner" onclick="showView('functions')">
         <img src="/static/icon_heart.png">
         <div><div class="tt">撩TA</div><div class="sub">想你 · 抱抱 · 亲亲 · 道歉...</div></div>
