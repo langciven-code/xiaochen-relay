@@ -98,7 +98,7 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 /* ===== 主屏(九宫格入口) ===== */
 #home { display: none; flex-direction: column; height: 100%; overflow-y: auto; background: #faf6ef; padding-bottom: 110px; }
 #home.active { display: flex; }
-.hh-card { margin: max(14px, env(safe-area-inset-top)) 20px 0; border-radius: 26px; background: #f1e4cb; border: 1px solid #e0cea8;
+.hh-card { margin: max(14px, env(safe-area-inset-top)) 20px 0; border-radius: 26px; background: #f7eed9; border: 1px solid #e8dcc0;
   box-shadow: 0 14px 30px -18px rgba(74,56,32,.3); padding: 20px 22px; flex-shrink: 0; }
 .hh-eyebrow { font-size: 10.5px; letter-spacing: .16em; color: #b99a73; text-transform: uppercase; font-weight: 600; }
 .hh-avrow { display: flex; align-items: center; gap: 9px; margin-top: 14px; }
@@ -111,9 +111,9 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 .hh-days .unit { font-size: 13px; font-weight: 600; }
 .hh-top .bat-line { margin-top: 8px; font-size: 12px; color: #a0895f; }
 
-.hh-statline { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e0cea8; display: flex; }
+.hh-statline { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e8dcc0; display: flex; }
 .hh-sitem { flex: 1; padding-right: 8px; cursor: pointer; }
-.hh-sitem + .hh-sitem { border-left: 1px solid #e0cea8; padding-left: 12px; }
+.hh-sitem + .hh-sitem { border-left: 1px solid #e8dcc0; padding-left: 12px; }
 .hh-sitem .ic { font-size: 14px; opacity: .75; }
 .hh-sitem .lb { font-size: 9px; color: #a0895f; margin-top: 6px; }
 .hh-sitem .vl { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; color: #5c4a34; font-weight: 700; margin-top: 1px; }
@@ -688,11 +688,11 @@ button.qa-opt:active { background: #f3e9d5; }
         <div class="hh-sitem" id="step-line"><div class="ic">👟</div><div class="lb">TA步数</div><div class="vl" id="step-peer">--</div></div>
       </div>
     </div>
-    <div class="hh-mapcard">
+    <div class="hh-mapcard" onclick="showView('location')">
       <div id="home-map"></div>
       <div id="home-overlay">
-        <div class="hh-maplabel"><span class="dot" id="peer-dot"></span><span id="peer-status">离线</span><span class="location-pin" id="loc-pin" onclick="showView('location')">📍</span></div>
-        <div id="home-chat-fab" class="chat-fab" onclick="onChatFabClick()">💬<span class="badge badge-chat-ind"></span></div>
+        <div class="hh-maplabel"><span class="dot" id="peer-dot"></span><span id="peer-status">离线</span><span class="location-pin" id="loc-pin">📍</span></div>
+        <div id="home-chat-fab" class="chat-fab" onclick="event.stopPropagation(); onChatFabClick()">💬<span class="badge badge-chat-ind"></span></div>
       </div>
     </div>
   </div>
