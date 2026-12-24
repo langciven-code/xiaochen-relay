@@ -104,7 +104,7 @@ EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_of
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
                    "post_opened", "battery_update", "screen_time_update", "status_text_update", "step_update", "game", "lt_cmd",
                    "call_invite", "call_ring", "call_accept", "call_reject", "call_cancel", "call_busy",
-                   "call_hangup", "call_offer", "call_answer", "call_ice"}  # 这些不进消息历史
+                   "call_hangup", "call_offer", "call_answer", "call_ice", "test_ice"}  # 这些不进消息历史
                    # lt_cmd: 一起听同步指令(play/pause/seek/heartbeat),心跳每5秒一条,
                    # 纯粹是播放进度的实时信号,没有留存价值,不进历史表省得数据库无限堆大
                    # call_*: 音视频通话信令(呼叫/应答/挂断/SDP/ICE),纯实时握手,没有留存价值
