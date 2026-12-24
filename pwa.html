@@ -728,7 +728,6 @@ button.qa-opt:active { background: #f3e9d5; }
       <div id="home-map"></div>
       <div id="home-overlay">
         <div class="hh-maplabel"><span class="dot" id="peer-dot"></span><span id="peer-status">离线</span><span class="location-pin" id="loc-pin">📍</span></div>
-        <div id="home-chat-fab" class="chat-fab" onclick="event.stopPropagation(); onChatFabClick()">💬<span class="badge badge-chat-ind"></span></div>
       </div>
     </div>
   </div>
@@ -2829,6 +2828,7 @@ const CallMgr = {
     const constraints = this.mode === "video" ? {audio: true, video: {facingMode: "user", aspectRatio: {ideal: 0.75}, width: {ideal: 480}, height: {ideal: 640}}} : {audio: true, video: false};
     this.localStream = await navigator.mediaDevices.getUserMedia(constraints);
     this.camTrack = this.localStream.getVideoTracks()[0] || null;
+    this.camSettings = this.camTrack ? this.camTrack.getSettings() : null;
     if (this.mode === "video") {
       const lv = $("#call-local-video"); lv.srcObject = this.localStream; lv.classList.add("show");
       lv.play().catch(() => {});
@@ -2897,15 +2897,15 @@ const CallMgr = {
     this._shareSender = sender;
     if (!this._nativeShareReady) {
       this._shareCanvas = document.createElement("canvas");
-      this._shareCanvas.width = 360; this._shareCanvas.height = 640;
+      // 分辨率必须和摄像头轨道的请求尺寸(480x640)完全一致,全程不再变——
+      // replaceTrack() 换轨道本身不用重新协商,但中途突然换分辨率,
+      // 部分WebRTC实现(尤其是Safari/WKWebView这套)解码器会直接卡死在最后一帧,
+      // 固定分辨率、把每帧图硬拉伸画满,从根上避免这种中途换分辨率的情况
+      this._shareCanvas.width = (this.camSettings && this.camSettings.width) || 480;
+      this._shareCanvas.height = (this.camSettings && this.camSettings.height) || 640;
       this._shareImg = new Image();
       const canvas = this._shareCanvas, ctx = canvas.getContext("2d"), img = this._shareImg;
-      img.onload = () => {
-        if (canvas.width !== img.naturalWidth || canvas.height !== img.naturalHeight) {
-          canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
-        }
-        ctx.drawImage(img, 0, 0);
-      };
+      img.onload = () => { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
       await ScreenShare.addListener("frame", (ev) => {
         if (!ev || !ev.b64) return;
         if (!this._gotFirstFrame) { this._gotFirstFrame = true; toast("收到投屏画面了 ✅"); }
