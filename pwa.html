@@ -33,16 +33,19 @@ input, select { font-family: inherit; }
 
 #main { display: none; height: 100vh; height: 100dvh; flex-direction: column; background: #f6efe4; position: relative; }
 /* ===== 底部五栏导航:小窝·玩乐·[主页]·回忆·我的 ===== */
-#tabbar { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: 64px; height: calc(64px + env(safe-area-inset-bottom,0px)); padding-bottom: env(safe-area-inset-bottom,0px); background: #fffaf2; border-top: 1px solid #e6dcc8; align-items: center; z-index: 60; }
-#tabbar.show { display: flex; }
-#tabbar .tabitem { flex: 1; display: flex; align-items: center; justify-content: center; height: 64px; }
+#tabbar { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: 64px; height: calc(64px + env(safe-area-inset-bottom,0px)); padding-bottom: env(safe-area-inset-bottom,0px); background: #fffaf2; border-top: 1px solid #e6dcc8; z-index: 60; transition: transform .25s; }
+#tabbar.show { display: grid; grid-template-columns: repeat(5, 1fr); }
+#tabbar.collapsed { transform: translateY(100%); }
+#tabbar .tabitem { display: flex; align-items: center; justify-content: center; height: 64px; }
 #tabbar .tabitem img { width: 24px; height: 24px; image-rendering: pixelated; opacity: 0.5; }
 #tabbar .tabitem.active img { opacity: 1; }
-#tabbar .tabspace { flex: 1.3; }
 #tabbar .tabfab { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); width: 58px; height: 58px; border-radius: 50%; background: #fffaf2; border: 2px solid #e6dcc8; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(74,56,32,0.12); }
 #tabbar .tabfab img { width: 28px; height: 28px; image-rendering: pixelated; opacity: 0.55; }
 #tabbar .tabfab.active { background: #c98a3f; border: 4px solid #fffaf2; }
 #tabbar .tabfab.active img { opacity: 1; }
+#tabbar-pull { display: none; position: fixed; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom,0px)); transform: translateX(-50%); width: 48px; height: 18px; border-radius: 9px 9px 0 0; background: #fffaf2; border: 1px solid #e6dcc8; border-bottom: none; align-items: center; justify-content: center; font-size: 11px; color: #a0895f; z-index: 61; transition: bottom .25s; }
+#tabbar-pull.show { display: flex; }
+#tabbar-pull.collapsed { bottom: 0; border-radius: 9px 9px 0 0; }
 body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 /* ===== 玩乐页(bento拼贴) ===== */
 .play-body { flex: 1; overflow-y: auto; padding: 14px 14px 76px; background: #f6efe4; }
@@ -230,13 +233,17 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 
 /* ===== 一起听:底部迷你条(列表页也能看到还在放) ===== */
 .music-mini {
-  position: fixed; left: 12px; right: 12px; bottom: 76px; z-index: 40;
+  position: fixed; left: 12px; right: 12px; z-index: 50;
   background: #c98a3f;
   border-radius: 999px; padding: 10px 10px 10px 18px;
   display: flex; align-items: center; justify-content: space-between;
+  touch-action: none;
 }
-.music-mini .mm-title { color: #fff; font-size: 13px; font-weight: 600; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-mini.dragging { transition: none; }
+.music-mini .mm-title { color: #fff; font-size: 13px; font-weight: 600; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-mini .mm-ctrl { display: flex; align-items: center; gap: 6px; }
 .music-mini .mm-ctrl button { width: 34px; height: 34px; border-radius: 50%; border: none; background: #fff; color: #c98a3f; display: flex; align-items: center; justify-content: center; }
+.music-mini .mm-hide { width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(255,255,255,0.3); color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .music-item .mi-play { color: #c98a3f; display: flex; align-items: center; }
 
 /* ===== 一起听:全屏播放页 ===== */
@@ -625,6 +632,7 @@ button.qa-opt:active { background: #f3e9d5; }
     <div class="tabitem" data-tab="settings" onclick="switchTab('settings')"><img src="/static/icon_gear.png"></div>
     <div class="tabfab active" id="tabfab-home" onclick="switchTab('home')"><img src="/static/icon_heart_white.png"></div>
   </div>
+  <div id="tabbar-pull" onclick="toggleTabbar()">⌄</div>
 
   <!-- 九宫格入口 -->
   <div id="home" class="active">
@@ -762,10 +770,11 @@ button.qa-opt:active { background: #f3e9d5; }
       <button class="mp-btn mp-btn-sm" id="mp-btn-next" onclick="ltPlayAdjacent(1)"></button>
     </div>
   </div>
-  <div id="music-mini" class="music-mini" style="display:none;" onclick="ltExpandPlayer()">
+  <div id="music-mini" class="music-mini" style="display:none;" onclick="if(!(window.musicMiniWasDragged&&window.musicMiniWasDragged()))ltExpandPlayer()">
     <span class="mm-title" id="mm-title">没在放歌</span>
     <span class="mm-ctrl">
       <button onclick="event.stopPropagation();ltTogglePause()" id="mm-btn-toggle"></button>
+      <button class="mm-hide" onclick="event.stopPropagation();hideMusicMini()">✕</button>
     </span>
   </div>
 
@@ -1214,6 +1223,11 @@ function showLogin() { $("#login").style.display = "flex"; $("#main").classList.
 // ===== 视图路由(主屏九宫格 + 二级全屏视图) =====
 const TAB_VIEWS = ["home", "decor", "play", "memory", "settings"];
 function switchTab(name) { showView(name); }
+function toggleTabbar() {
+  const collapsed = $("#tabbar").classList.toggle("collapsed");
+  $("#tabbar-pull").classList.toggle("collapsed", collapsed);
+  $("#tabbar-pull").textContent = collapsed ? "⌃" : "⌄";
+}
 function showView(name) {
   document.querySelectorAll("#main > .view").forEach(v => v.classList.remove("active"));
   $("#home").classList.toggle("active", name === "home");
@@ -1223,6 +1237,7 @@ function showView(name) {
   }
   if (TAB_VIEWS.includes(name)) {
     $("#tabbar").classList.add("show");
+    $("#tabbar-pull").classList.add("show");
     document.querySelectorAll("#tabbar .tabitem").forEach(el => el.classList.toggle("active", el.dataset.tab === name));
     const fab = $("#tabfab-home");
     const onHome = name === "home";
@@ -1230,6 +1245,7 @@ function showView(name) {
     fab.querySelector("img").src = onHome ? "/static/icon_heart_white.png" : "/static/icon_heart.png";
   } else {
     $("#tabbar").classList.remove("show");
+    $("#tabbar-pull").classList.remove("show");
   }
   chat_view_active = (name === "chat");
   if (name === "chat") { setTimeout(scrollBottom, 30); sendReadReceipt(); }
@@ -1270,7 +1286,7 @@ function updateReadStatuses() {
 }
 
 function enterMain() {
-  $("#login").style.display = "none"; $("#main").classList.add("active"); $("#tabbar").classList.add("show");
+  $("#login").style.display = "none"; $("#main").classList.add("active"); $("#tabbar").classList.add("show"); $("#tabbar-pull").classList.add("show");
   cfg.peer_id = (cfg.my_id === "langchen") ? "xiaoling" : "langchen";
   cfg.peer_name = (cfg.peer_id === "xiaoling") ? "小玲" : "郎宸";
   cfg.me_name = (cfg.my_id === "langchen") ? "郎宸" : "小玲";
@@ -2540,6 +2556,52 @@ function clearChatBadge() { document.querySelectorAll(".badge-chat-ind").forEach
 })();
 function onChatFabClick() { if (window.chatFabWasDragged && window.chatFabWasDragged()) return; showView("chat"); }
 
+// ========== 音乐悬浮条:竖直拖拽挪位置(记住位置),默认避开底部导航栏 ==========
+(function initMusicMiniDrag() {
+  const KEY = "xiaochen_music_mini_bottom";
+  let dragging = false, moved = false, startY = 0, startBottom = 0, pointerId = null;
+  function defaultBottom() { return 64 + 18; } // 底部导航栏高度 + 间距,安全区由 CSS env() 另加
+  window.restoreMusicMiniPos = function () {
+    const el = $("#music-mini"); if (!el) return;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    el.style.bottom = (saved && typeof saved.bottom === "number" ? saved.bottom : defaultBottom()) + "px";
+  };
+  function onDown(e) {
+    const el = $("#music-mini"); if (!el || e.target.closest("button")) return;
+    dragging = true; moved = false; pointerId = e.pointerId;
+    el.setPointerCapture(pointerId);
+    startY = e.clientY;
+    startBottom = parseFloat(el.style.bottom) || defaultBottom();
+    el.classList.add("dragging");
+  }
+  function onMove(e) {
+    if (!dragging) return;
+    const dy = e.clientY - startY;
+    if (Math.abs(dy) > 6) moved = true;
+    if (!moved) return;
+    const el = $("#music-mini"); if (!el) return;
+    const maxBottom = window.innerHeight - 60;
+    const newBottom = Math.max(10, Math.min(maxBottom, startBottom - dy));
+    el.style.bottom = newBottom + "px";
+  }
+  function onUp() {
+    if (!dragging) return;
+    dragging = false;
+    const el = $("#music-mini"); if (!el) return;
+    el.classList.remove("dragging");
+    if (moved) localStorage.setItem(KEY, JSON.stringify({ bottom: parseFloat(el.style.bottom) }));
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    const el = $("#music-mini"); if (!el) return;
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+  });
+  window.musicMiniWasDragged = () => moved;
+})();
+
 function sendRaw(msg) {
   if (!ws || ws.readyState !== 1) { toast("没连上,等会儿"); return false; }
   ws.send(JSON.stringify(msg));
@@ -3141,8 +3203,11 @@ function ltShowPlayer() {
 }
 function ltCollapsePlayer() {
   $("#music-player").classList.remove("active");
-  if (lt_current_track) $("#music-mini").style.display = "flex";
+  music_mini_user_hidden = false;
+  if (lt_current_track) { $("#music-mini").style.display = "flex"; restoreMusicMiniPos(); }
 }
+let music_mini_user_hidden = false;
+function hideMusicMini() { music_mini_user_hidden = true; $("#music-mini").style.display = "none"; }
 function ltExpandPlayer() {
   if (!lt_current_track) return;
   $("#music-player").classList.add("active");
