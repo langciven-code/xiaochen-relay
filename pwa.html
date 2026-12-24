@@ -2870,7 +2870,9 @@ const CallMgr = {
     if (!this.pc || this.mode !== "video") return;
     const sender = this.pc.getSenders().find(s => s.track && s.track.kind === "video");
     if (!sender) return;
+    const nativeShare = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScreenShare;
     if (!this.sharing) {
+      if (nativeShare) { await this.startNativeScreenShare(sender); return; }
       if (!navigator.mediaDevices.getDisplayMedia) { toast("这个壳子暂不支持投屏,用网页版试试"); return; }
       try {
         const ds = await navigator.mediaDevices.getDisplayMedia({video: true});
@@ -2880,10 +2882,49 @@ const CallMgr = {
         this.sharing = true; $("#call-btn-share").classList.add("active");
       } catch (e) { toast("投屏失败或取消了"); }
     } else {
+      if (nativeShare) { toast("去手机顶部红色状态栏点一下,停止系统投屏"); return; }
       if (this.screenTrack) this.screenTrack.stop();
       await sender.replaceTrack(this.camTrack || null);
       this.sharing = false; $("#call-btn-share").classList.remove("active");
     }
+  },
+  // iOS 原生投屏:extension 进程把每一帧画面写进 App Group 共享文件,
+  // 原生插件读出来转 base64 扔给网页,网页画进一个离屏 canvas 里,
+  // 再用 canvas.captureStream() 伪装成一路普通的视频流接进通话——
+  // 对 RTCPeerConnection 来说这和真的 getDisplayMedia() 没区别。
+  async startNativeScreenShare(sender) {
+    const ScreenShare = window.Capacitor.Plugins.ScreenShare;
+    this._shareSender = sender;
+    if (!this._nativeShareReady) {
+      this._shareCanvas = document.createElement("canvas");
+      this._shareCanvas.width = 360; this._shareCanvas.height = 640;
+      this._shareImg = new Image();
+      const canvas = this._shareCanvas, ctx = canvas.getContext("2d"), img = this._shareImg;
+      img.onload = () => {
+        if (canvas.width !== img.naturalWidth || canvas.height !== img.naturalHeight) {
+          canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+        }
+        ctx.drawImage(img, 0, 0);
+      };
+      await ScreenShare.addListener("frame", (ev) => { if (ev && ev.b64) img.src = "data:image/jpeg;base64," + ev.b64; });
+      await ScreenShare.addListener("started", async () => {
+        if (!this._shareStream) this._shareStream = this._shareCanvas.captureStream(8);
+        this.screenTrack = this._shareStream.getVideoTracks()[0];
+        if (this._shareSender) await this._shareSender.replaceTrack(this.screenTrack);
+        this.sharing = true; $("#call-btn-share").classList.add("active");
+        toast("投屏开始啦");
+      });
+      await ScreenShare.addListener("stopped", async () => {
+        if (!this.sharing || !this.pc) return;
+        const s = this.pc.getSenders().find(x => x.track && x.track.kind === "video") || this._shareSender;
+        if (s) await s.replaceTrack(this.camTrack || null);
+        this.sharing = false; $("#call-btn-share").classList.remove("active");
+        toast("投屏结束了");
+      });
+      this._nativeShareReady = true;
+    }
+    try { await ScreenShare.showPicker(); }
+    catch (e) { toast("打开投屏选择器失败"); }
   },
   hangup() {
     if (this.state === "calling") ws_send({type: "call_cancel", to: cfg.peer_id, callId: this.callId});
