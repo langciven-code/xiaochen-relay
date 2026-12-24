@@ -33,7 +33,7 @@ input, select { font-family: inherit; }
 
 #main { display: none; height: 100vh; height: 100dvh; flex-direction: column; background: #f6efe4; position: relative; }
 /* ===== 底部五栏导航:小窝·玩乐·[主页]·回忆·我的 ===== */
-#tabbar { display: none; position: fixed; left: 26px; right: 26px; bottom: calc(26px + env(safe-area-inset-bottom,0px)); height: 64px; border-radius: 32px; background: rgba(255,250,242,.78); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid rgba(230,220,200,.9); box-shadow: 0 18px 34px -16px rgba(74,56,32,0.28); z-index: 60; transition: transform .25s, opacity .25s; }
+#tabbar { display: none; position: fixed; left: 26px; right: 26px; bottom: calc(10px + env(safe-area-inset-bottom,0px)); height: 64px; border-radius: 32px; background: rgba(255,250,242,.78); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid rgba(230,220,200,.9); box-shadow: 0 18px 34px -16px rgba(74,56,32,0.28); z-index: 60; transition: transform .25s, opacity .25s; }
 #tabbar.show { display: grid; grid-template-columns: repeat(5, 1fr); }
 #tabbar.collapsed { transform: translateY(calc(100% + 40px)); opacity: 0; }
 #tabbar .tabitem { display: flex; align-items: center; justify-content: center; height: 64px; }
@@ -2906,13 +2906,19 @@ const CallMgr = {
         }
         ctx.drawImage(img, 0, 0);
       };
-      await ScreenShare.addListener("frame", (ev) => { if (ev && ev.b64) img.src = "data:image/jpeg;base64," + ev.b64; });
+      await ScreenShare.addListener("frame", (ev) => {
+        if (!ev || !ev.b64) return;
+        if (!this._gotFirstFrame) { this._gotFirstFrame = true; toast("收到投屏画面了 ✅"); }
+        img.src = "data:image/jpeg;base64," + ev.b64;
+      });
       await ScreenShare.addListener("started", async () => {
         if (!this._shareStream) this._shareStream = this._shareCanvas.captureStream(8);
         this.screenTrack = this._shareStream.getVideoTracks()[0];
         if (this._shareSender) await this._shareSender.replaceTrack(this.screenTrack);
         this.sharing = true; $("#call-btn-share").classList.add("active");
-        toast("投屏开始啦");
+        toast("系统投屏已连接,等画面传过来…");
+        this._gotFirstFrame = false;
+        setTimeout(() => { if (this.sharing && !this._gotFirstFrame) toast("⚠️ 5秒了还没收到画面数据,大概率是App权限(App Group)没授权成功"); }, 5000);
       });
       await ScreenShare.addListener("stopped", async () => {
         if (!this.sharing || !this.pc) return;
