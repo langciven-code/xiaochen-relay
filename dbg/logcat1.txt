@@ -1,0 +1,9 @@
+--------- beginning of main
+12-23 20:38:26.285   788   788 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-23 20:38:27.632   788   788 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-23 20:38:28.965 19717 19717 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-23 20:38:28.965 19717 19717 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-23 20:38:28.984   158   158 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-23 20:38:28.984 19717 19718 I Gralloc4: mapper 4.x is not supported
+--------- beginning of kernel
+12-23 20:38:28.964     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.

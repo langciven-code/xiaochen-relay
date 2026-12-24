@@ -266,6 +266,61 @@ def mood_fetch_month(room, year, month):
         log.warning(f"mood_fetch_month fail: {e}"); return []
 
 
+# ========== 生理期预测(复用已有的 period_mark/period_unmark 小皇上时刻标记) ==========
+def period_marked_dates(room):
+    """从 messages 表里重放 period_mark/period_unmark 事件,算出当前仍标记着的日期集合。"""
+    conn = sqlite3.connect(DB_PATH)
+    rows = conn.execute(
+        "SELECT type, payload, ts FROM messages WHERE room=? AND type IN ('period_mark','period_unmark') ORDER BY ts ASC",
+        (room,)).fetchall()
+    conn.close()
+    state = {}
+    for mtype, payload, ts in rows:
+        try: p = json.loads(payload) if payload else {}
+        except Exception: p = {}
+        d = p.get("date")
+        if d: state[d] = (mtype == "period_mark")
+    return sorted(d for d, on in state.items() if on)
+
+
+def period_predict(room):
+    """根据"小皇上时刻"历史标记算平均周期和平均经期长度,预测下一次开始日期和持续天数。"""
+    import datetime as _dt
+    try:
+        dates = [_dt.date.fromisoformat(d) for d in period_marked_dates(room)]
+        if not dates:
+            return None
+        # 把连续(间隔<=1天)的日期归并成一段段"经期",取每段的起始日和长度
+        cycles = []  # [(start_date, length_days)]
+        seg_start = dates[0]; seg_len = 1
+        for i in range(1, len(dates)):
+            if (dates[i] - dates[i-1]).days <= 1:
+                seg_len += 1
+            else:
+                cycles.append((seg_start, seg_len))
+                seg_start = dates[i]; seg_len = 1
+        cycles.append((seg_start, seg_len))
+        last_start, last_len = cycles[-1]
+        if len(cycles) >= 2:
+            gaps = [(cycles[i][0] - cycles[i-1][0]).days for i in range(1, len(cycles))]
+            avg_cycle = round(sum(gaps) / len(gaps))
+            avg_len = round(sum(c[1] for c in cycles) / len(cycles))
+        else:
+            avg_cycle = 28
+            avg_len = last_len
+        predicted_start = last_start + _dt.timedelta(days=avg_cycle)
+        predicted_end = predicted_start + _dt.timedelta(days=max(avg_len - 1, 0))
+        return {
+            "predicted_start": predicted_start.isoformat(),
+            "predicted_end": predicted_end.isoformat(),
+            "avg_cycle": avg_cycle,
+            "avg_len": avg_len,
+            "last_start": last_start.isoformat(),
+        }
+    except Exception as e:
+        log.warning(f"period_predict fail: {e}"); return None
+
+
 def store_message(room, sender, mtype, payload):
     try:
         conn = sqlite3.connect(DB_PATH)
@@ -548,6 +603,15 @@ async def process_request(path, request_headers):
             year = int((q.get("year") or [""])[0]); month = int((q.get("month") or [""])[0])
             items = mood_fetch_month(room, year, month)
             return http_resp(http.HTTPStatus.OK, json.dumps(items, ensure_ascii=False), "application/json; charset=utf-8")
+        except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
+    if path.startswith("/period_predict/"):
+        try:
+            u = urlparse(path); parts = u.path.split("/")
+            room = parts[2] if len(parts) > 2 else ""
+            q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
+            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            predict = period_predict(room)
+            return http_resp(http.HTTPStatus.OK, json.dumps(predict, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
     if path.startswith("/geocode"):
         try:

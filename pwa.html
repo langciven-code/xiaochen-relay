@@ -68,8 +68,11 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 .memmood-row { display: flex; justify-content: space-between; }
 .memmood-row .memmood-btn { width: 40px; height: 40px; border-radius: 50%; background: #efe4cf; display: flex; align-items: center; justify-content: center; font-size: 20px; border: none; }
 .memmood-row .memmood-btn.sel { background: #c98a3f; box-shadow: 0 0 0 2px #c98a3f inset; }
-.mc-head { display: flex; align-items: center; justify-content: space-between; }
-.mc-switch { display: flex; background: #efe4cf; border-radius: 99px; padding: 2px; }
+.mc-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.mc-head .mem-ttl { flex: 1; text-align: center; }
+.mc-nav { border: none; background: #efe4cf; color: #a0895f; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; line-height: 1; flex-shrink: 0; }
+.mc-predict { margin-top: 10px; font-size: 11px; color: #a0895f; text-align: center; }
+.mc-switch { display: flex; background: #efe4cf; border-radius: 99px; padding: 2px; flex-shrink: 0; }
 .mc-switch button { border: none; background: none; font-size: 11px; color: #a0895f; padding: 4px 12px; border-radius: 99px; }
 .mc-switch button.sel { background: #c98a3f; color: #fff; font-weight: 700; }
 .mood-cal { display: grid; grid-template-columns: repeat(7,1fr); gap: 5px; }
@@ -80,6 +83,10 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 .mood-cal .mc-day.mc-lv3 { background: #e8c79a; color: #5c4425; }
 .mood-cal .mc-day.mc-lv4 { background: #d9a568; color: #fff; }
 .mood-cal .mc-day.mc-lv5 { background: #c98a3f; color: #fff; font-weight: 700; }
+.mood-cal .mc-day { position: relative; }
+.mood-cal .mc-day.mc-diary::after { content: ""; position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .7; }
+.mood-cal .mc-day .mc-crown { position: absolute; top: 1px; right: 2px; font-size: 8px; line-height: 1; }
+.mood-cal .mc-day.mc-predict { box-shadow: inset 0 0 0 1.5px #efb52a; }
 .mem-tile { background: #fff; border: 1px solid #efe6d6; border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .mem-tile img { width: 26px; height: 26px; image-rendering: pixelated; }
 .mem-tile .tt { font-size: 14px; color: #4a3820; font-weight: 700; }
@@ -413,6 +420,11 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 #nest-viewer .nv-prev { left: 14px; } #nest-viewer .nv-next { right: 14px; }
 #nest-viewer .nv-count { position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); color: #fff; font-size: 12px; background: rgba(0,0,0,0.3); padding: 4px 12px; border-radius: 10px; }
 .diary-filter-bar .crown-toggle { flex-shrink: 0; padding: 5px 10px; background: #fff; border: 1px solid #efb52a; border-radius: 10px; color: #a8780a; font-size: 11px; }
+#day-detail-sheet .dd-date { font-size: 15px; font-weight: 700; color: #4a3820; text-align: center; }
+#day-detail-sheet .dd-moods { font-size: 13px; color: #a0895f; text-align: center; margin-top: 6px; }
+#day-detail-sheet .crown-toggle { display: block; margin: 12px auto 0; padding: 7px 14px; background: #fff; border: 1px solid #efb52a; border-radius: 10px; color: #a8780a; font-size: 12px; }
+#day-detail-sheet .crown-toggle.on { background: #fdeec1; }
+#day-detail-sheet .dd-diary-list { margin-top: 14px; max-height: 240px; overflow-y: auto; }
 .diary-filter-bar .crown-toggle.on { background: #fdeec1; }
 
 #about-modal { align-items: center; justify-content: center; padding: 24px; }
@@ -795,15 +807,17 @@ button.qa-opt:active { background: #f3e9d5; }
       </div>
       <div class="mem-card">
         <div class="mc-head">
+          <button class="mc-nav" onclick="moodCalPrev()">‹</button>
           <div class="mem-ttl" id="mood-cal-ttl">心情日历</div>
+          <button class="mc-nav" onclick="moodCalNext()">›</button>
           <div class="mc-switch">
             <button id="mc-sw-peer" onclick="setMoodCalView('peer')">TA</button>
             <button id="mc-sw-me" onclick="setMoodCalView('me')">我</button>
           </div>
         </div>
         <div class="mood-cal" id="mood-cal"></div>
+        <div class="mc-predict" id="mc-predict"></div>
       </div>
-      <div class="mem-tile" onclick="showView('diary')"><img src="/static/icon_diary.png"><div class="tt">日记</div></div>
       <div class="mem-tile" onclick="showView('anniversary')"><img src="/static/icon_calendar.png"><div class="tt">纪念日</div></div>
       <div class="mem-tile" onclick="showView('nest')"><img src="/static/icon_hearts2.png"><div class="tt">爱情角</div></div>
       <div class="mem-card">
@@ -1121,6 +1135,11 @@ button.qa-opt:active { background: #f3e9d5; }
     </div>
     <button class="close" onclick="closeDiaryCalendar()">关闭</button>
   </div>
+</div>
+
+<!-- 心情日历:点某天看详情(心情+日记+生理期标记) -->
+<div id="day-detail-modal" class="modal-mask">
+  <div class="sheet" id="day-detail-sheet"></div>
 </div>
 
 <!-- 关于 -->
@@ -3787,14 +3806,41 @@ function renderMoodCalSwitch() {
 }
 let mood_cache = {}; // {"2026-12-23": {langchen:"happy", xiaoling:"ok"}}
 function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+let period_predict_cache = null;
 async function loadMemoryView() {
   const now = new Date();
   mood_cal_year = now.getFullYear(); mood_cal_month = now.getMonth() + 1;
   renderMoodRow();
   renderMoodCalSwitch();
+  if (!diary_entries_cache) { try { await fetchDiaryEntries(); } catch(e) {} }
+  await syncPeriodDates();
+  fetchPeriodPredict();
   await fetchMoodMonth();
   renderMoodRow();
   renderMoodCalendar();
+}
+async function fetchPeriodPredict() {
+  try {
+    const url = `/period_predict/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}`;
+    const r = await fetch(url);
+    period_predict_cache = await r.json();
+    renderPeriodPredictLine();
+  } catch (e) {}
+}
+function renderPeriodPredictLine() {
+  const p = period_predict_cache;
+  const el = $("#mc-predict");
+  if (!p || !p.predicted_start) { el.textContent = ""; return; }
+  const fmt = s => s.slice(5).replace("-", "/");
+  el.textContent = `👑 预计下次生理期:${fmt(p.predicted_start)} - ${fmt(p.predicted_end)}`;
+}
+function moodCalPrev() {
+  mood_cal_month--; if (mood_cal_month < 1) { mood_cal_month = 12; mood_cal_year--; }
+  fetchMoodMonth().then(renderMoodCalendar);
+}
+function moodCalNext() {
+  mood_cal_month++; if (mood_cal_month > 12) { mood_cal_month = 1; mood_cal_year++; }
+  fetchMoodMonth().then(renderMoodCalendar);
 }
 async function fetchMoodMonth() {
   try {
@@ -3824,6 +3870,9 @@ function renderMoodCalendar() {
   const first = new Date(mood_cal_year, mood_cal_month - 1, 1);
   const daysInMonth = new Date(mood_cal_year, mood_cal_month, 0).getDate();
   const leadBlank = first.getDay();
+  const diaryDates = diaryDatesSet();
+  const predictStart = period_predict_cache && period_predict_cache.predicted_start;
+  const predictEnd = period_predict_cache && period_predict_cache.predicted_end;
   let html = "";
   for (let i = 0; i < leadBlank; i++) html += `<div class="mc-day mc-empty"></div>`;
   for (let d = 1; d <= daysInMonth; d++) {
@@ -3832,18 +3881,37 @@ function renderMoodCalendar() {
     const mine = rec[cfg.my_id], peer = rec[cfg.peer_id];
     const shown = mood_cal_view === "peer" ? peer : mine;
     const lvl = shown ? MOOD_LEVEL[shown] : 0;
-    html += `<div class="mc-day${lvl ? " mc-lv" + lvl : ""}" onclick="showMoodDayDetail('${ds}')">${d}</div>`;
+    const isPeriod = period_dates.has(ds);
+    const isPredict = !isPeriod && predictStart && ds >= predictStart && ds <= predictEnd;
+    const cls = [lvl ? "mc-lv" + lvl : "", diaryDates.has(ds) ? "mc-diary" : "", isPredict ? "mc-predict" : ""].filter(Boolean).join(" ");
+    const crown = isPeriod ? `<span class="mc-crown">👑</span>` : "";
+    html += `<div class="mc-day${cls ? " " + cls : ""}" onclick="showMoodDayDetail('${ds}')">${crown}${d}</div>`;
   }
   $("#mood-cal").innerHTML = html;
 }
 function showMoodDayDetail(ds) {
   const rec = mood_cache[ds] || {};
   const mine = rec[cfg.my_id], peer = rec[cfg.peer_id];
-  if (!mine && !peer) { toast(ds + " 这天还没人记心情"); return; }
-  const parts = [];
-  if (peer) parts.push(cfg.peer_name + " " + moodEmoji(peer) + MOOD_NAME[peer]);
-  if (mine) parts.push("你 " + moodEmoji(mine) + MOOD_NAME[mine]);
-  toast(ds + "：" + parts.join("　"));
+  const moodParts = [];
+  if (peer) moodParts.push(cfg.peer_name + " " + moodEmoji(peer) + MOOD_NAME[peer]);
+  if (mine) moodParts.push("你 " + moodEmoji(mine) + MOOD_NAME[mine]);
+  const entries = (diary_entries_cache || []).filter(m => localDateStr(m.ts) === ds).sort((a,b) => b.ts - a.ts);
+  const isPeriod = period_dates.has(ds);
+  const isToday = ds === todayStr();
+  let html = `<div class="dd-date">${ds}</div>`;
+  html += `<div class="dd-moods">${moodParts.length ? moodParts.join("　") : "这天还没人记心情"}</div>`;
+  html += `<button class="crown-toggle${isPeriod ? " on" : ""}" onclick="togglePeriodMark('${ds}'); showMoodDayDetail('${ds}')">👑 ${isPeriod ? "取消标记" : "标记小皇上时刻"}</button>`;
+  html += `<div class="dd-diary-list">` + (entries.length ? entries.map(diaryEntryHtml).join("") : `<div class="diary-empty">这天没有日记~</div>`) + `</div>`;
+  if (isToday) html += `<button class="close" style="margin-top:10px" onclick="addDiaryEntryForToday()">✍️ 写今天的日记</button>`;
+  html += `<button class="close" onclick="closeDayDetail()">关闭</button>`;
+  $("#day-detail-sheet").innerHTML = html;
+  $("#day-detail-modal").classList.add("active");
+}
+function closeDayDetail() { $("#day-detail-modal").classList.remove("active"); }
+function addDiaryEntryForToday() {
+  const text = prompt("今天想记点什么?");
+  if (!text || !text.trim()) return;
+  if (sendDiaryEntry(text.trim())) showMoodDayDetail(todayStr());
 }
 function onMoodSetMsg(msg) {
   (mood_cache[msg.date] = mood_cache[msg.date] || {})[msg.from] = msg.mood;
