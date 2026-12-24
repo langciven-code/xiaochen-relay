@@ -1077,6 +1077,10 @@ button.qa-opt:active { background: #f3e9d5; }
         <div class="gc-top"><span class="gi">💞</span><span><div class="gt">你问我答</div><div class="gd">10 道题 · 先选自己的答案,再猜 TA 会选啥 · 测测默契</div></span></div>
         <div class="gc-btns"><button onclick="inviteGame('qa')">👫 和 TA 玩</button></div>
       </div>
+      <div class="game-card2">
+        <div class="gc-top"><span class="gi">🔢</span><span><div class="gt">猜数字</div><div class="gd">1~100,轮流出题轮流猜 · 大了小了提示 · 比谁猜得次数少</div></span></div>
+        <div class="gc-btns"><button onclick="inviteGame('guess')">👫 和 TA 玩</button></div>
+      </div>
       <button class="game-card" onclick="showView('records')"><span class="gi">📜</span><span><div class="gt">对局记录</div><div class="gd">时间 · 输赢 · 棋谱复盘</div></span></button>
       <div class="games-note">和 TA 一起玩需要 TA 同时在线<br>发出邀请后,TA 点"接受"就开始 · 单人模式随时能玩</div>
     </div>
@@ -1128,6 +1132,12 @@ button.qa-opt:active { background: #f3e9d5; }
   <div id="view-qa" class="view">
     <div class="view-head"><button class="back-btn" onclick="qaLeave()">‹</button><span class="vtitle">💞 你问我答</span><span class="head-add" id="qa-score">默契 0</span></div>
     <div class="view-body g-body" id="qa-body"></div>
+  </div>
+
+  <!-- 猜数字 -->
+  <div id="view-guess" class="view">
+    <div class="view-head"><button class="back-btn" onclick="gsLeave()">‹</button><span class="vtitle">🔢 猜数字</span><span class="head-add" id="gs-score">第 1/2 轮</span></div>
+    <div class="view-body g-body" id="gs-body"></div>
   </div>
 
   <!-- 对局记录 -->
@@ -4903,7 +4913,7 @@ function renderPet() {
 setInterval(() => { if ($("#view-pet") && $("#view-pet").classList.contains("active")) renderPet(); renderBat(); }, 30000);
 
 // ========== 小游戏:五子棋 / 你画我猜(type:"game",relay 纯转发,不入历史) ==========
-const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜", qa: "你问我答"};
+const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜", qa: "你问我答", guess: "猜数字"};
 const GM = {inviting: null, invTimer: null, pending: null};
 // 单人模式(人机 / 单人涂鸦)不往对方发任何对局消息,邀请类除外
 function gameSend(game, op, extra) {
@@ -4944,6 +4954,7 @@ function startGame(kind, iAmHost) {
   if (kind === "gomoku") { goStart(iAmHost, "pvp"); showView("gomoku"); }
   else if (kind === "draw") { drStart(iAmHost, "pvp"); showView("draw"); }
   else if (kind === "qa") { qaBegin(iAmHost); showView("qa"); }
+  else if (kind === "guess") { gsBegin(iAmHost); showView("guess"); }
 }
 function startGomokuAI() { sfx("start"); goStart(true, "ai"); showView("gomoku"); }
 function startDrawSolo() { sfx("start"); drStartSolo(); showView("draw"); }
@@ -4954,10 +4965,11 @@ function onGameMsg(m) {
   if (op === "invite") return onGameInvite(g);
   if (op === "accept") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); startGame(g, true); } return; }
   if (op === "decline") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); sfx("no"); toast(cfg.peer_name + " 这会儿不想玩,下次吧"); } return; }
-  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m); else if (g === "qa") qaOnMsg(m);
+  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m); else if (g === "qa") qaOnMsg(m); else if (g === "guess") gsOnMsg(m);
 }
 function leaveGame(kind) {
   if (kind === "qa") return qaLeave();
+  if (kind === "guess") return gsLeave();
   const st = kind === "gomoku" ? GO : DR;
   if (st.active && !confirm("对局还没结束,确定退出?")) return;
   if (st.active) { if (kind === "gomoku" && GO.host) goRecord(2, "leave"); gameSend(kind, "leave"); }
@@ -4968,6 +4980,7 @@ function leaveGame(kind) {
 }
 function gameAbort(why) {
   if (QA.active) { QA.active = false; QA.phase = "left"; QA.msg = cfg.peer_name + " " + why; qaRender(); }
+  if (GS.active) { GS.active = false; GS.phase = "left"; GS.msg = cfg.peer_name + " " + why; gsRender(); }
   if (GO.active && GO.mode === "pvp") { goRecord(0, "disconnect"); goStopTimer(); GO.active = false; GO.over = true; goStatus(cfg.peer_name + " " + why); goBtns(); }
   if (DR.active && DR.mode === "pvp") { DR.active = false; drStopTimer(); drRender(); $("#dr-status").textContent = cfg.peer_name + " " + why; }
 }
@@ -5728,6 +5741,146 @@ function qaRender() {
   btn(last ? "看结果 🎉" : "下一题 ➡", "pri", qaNext, row);
 }
 
+// ----- 猜数字(1~100 · 两轮轮流出题 · 大了小了提示 · 比谁猜得次数少) -----
+const GS_MAX = 100;
+const GS = {active: false, host: false, round: 1, mySecret: null, phase: "idle",
+            myGuessLog: [], peerGuessLog: [], results: {}, rdyMe: {}, rdyPeer: {}, msg: "", startedAt: 0};
+const gsAmSetter = r => (r % 2 === 1) === GS.host;
+function gsBegin(iAmHost) {
+  Object.assign(GS, {active: true, host: iAmHost, round: 1, mySecret: null,
+                     phase: gsAmSetter(1) ? "i_pick" : "wait_pick",
+                     myGuessLog: [], peerGuessLog: [], results: {}, rdyMe: {}, rdyPeer: {}, msg: "", startedAt: Date.now() / 1000});
+  gsRender();
+}
+function gsOnMsg(m) {
+  const op = m.op, round = +m.round;
+  if (op === "leave") { GS.active = false; GS.phase = "left"; GS.msg = cfg.peer_name + " 离开了游戏"; gsRender(); return; }
+  if (!GS.active || round !== GS.round) return;
+  if (op === "ready") { if (GS.phase === "wait_pick") { GS.phase = "i_guess"; gsRender(); } return; }
+  if (op === "guess") {
+    if (gsAmSetter(round) !== true || GS.mySecret == null) return;
+    const n = +m.n; if (!Number.isInteger(n) || n < 1 || n > GS_MAX) return;
+    const hint = n === GS.mySecret ? "right" : (n < GS.mySecret ? "up" : "down");
+    const count = GS.peerGuessLog.length + 1;
+    GS.peerGuessLog.push({n, hint});
+    gameSend("guess", "hint", {round, n, hint, count});
+    if (hint === "right") { GS.results[round] = {guesser: cfg.peer_id, count}; GS.phase = "reveal"; sfx("ding"); }
+    gsRender(); return;
+  }
+  if (op === "hint") {
+    if (gsAmSetter(round)) return;
+    const n = +m.n, hint = m.hint, count = +m.count;
+    GS.myGuessLog.push({n, hint});
+    if (hint === "right") { GS.results[round] = {guesser: cfg.my_id, count}; GS.phase = "reveal"; sfx("ding"); }
+    gsRender(); return;
+  }
+  if (op === "ready2") { GS.rdyPeer[round] = true; gsTryAdvance(); return; }
+}
+function gsSubmitSecret(n) {
+  if (GS.phase !== "i_pick" || !Number.isInteger(n) || n < 1 || n > GS_MAX) return;
+  GS.mySecret = n; GS.peerGuessLog = []; GS.phase = "wait_guess";
+  gameSend("guess", "ready", {round: GS.round});
+  gsRender();
+}
+function gsGuess(n) {
+  if (GS.phase !== "i_guess" || !Number.isInteger(n) || n < 1 || n > GS_MAX) return;
+  gameSend("guess", "guess", {round: GS.round, n});
+}
+function gsNext() {
+  if (GS.phase !== "reveal" || GS.rdyMe[GS.round]) return;
+  GS.rdyMe[GS.round] = true; gameSend("guess", "ready2", {round: GS.round}); gsTryAdvance();
+}
+function gsTryAdvance() {
+  const r = GS.round;
+  if (GS.phase !== "reveal" || !GS.rdyMe[r] || !GS.rdyPeer[r]) { gsRender(); return; }
+  if (r >= 2) { gsFinish(); return; }
+  GS.round = 2; GS.mySecret = null; GS.myGuessLog = []; GS.peerGuessLog = [];
+  GS.phase = gsAmSetter(2) ? "i_pick" : "wait_pick";
+  gsRender();
+}
+function gsFinish() {
+  GS.phase = "end"; GS.active = false;
+  const r1 = GS.results[1], r2 = GS.results[2];
+  const countOf = id => (r1.guesser === id ? r1.count : (r2.guesser === id ? r2.count : null));
+  const myCount = countOf(cfg.my_id), theirCount = countOf(cfg.peer_id);
+  GS.myCount = myCount; GS.theirCount = theirCount;
+  if (GS.host) ws_send({type: "game_record", game: "guess", started: GS.startedAt, ended: Date.now() / 1000, other: cfg.peer_id,
+                        winner: myCount < theirCount ? cfg.my_id : (theirCount < myCount ? cfg.peer_id : ""), reason: "done",
+                        data: {counts: {[cfg.my_id]: myCount, [cfg.peer_id]: theirCount}}});
+  rewardPlay(); sfx("levelup"); gsRender();
+}
+function gsLeave() {
+  if (GS.active && !confirm("游戏还没结束,确定退出?")) return;
+  if (GS.active) gameSend("guess", "leave");
+  GS.active = false; GS.phase = "idle";
+  showView("games");
+}
+function gsRender() {
+  const root = $("#gs-body"); if (!root) return;
+  root.textContent = "";
+  const el = (tag, cls, txt, par) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; (par || root).appendChild(e); return e; };
+  const btn = (txt, cls, fn, par) => { const b = el("button", cls, txt, par); b.onclick = fn; return b; };
+  $("#gs-score").textContent = GS.phase === "end" ? "结束" : "第 " + Math.min(GS.round, 2) + "/2 轮";
+  const ph = GS.phase;
+  if (ph === "idle") return;
+  if (ph === "left") {
+    el("div", "qa-hint", GS.msg || "对局已结束");
+    const row = el("div", "g-btns"); btn("返回", "pri", () => showView("games"), row); return;
+  }
+  if (ph === "end") {
+    const win = GS.myCount < GS.theirCount ? "我" : (GS.theirCount < GS.myCount ? cfg.peer_name : "平局");
+    el("div", "qa-hint", "两轮都猜完啦");
+    el("div", "qa-big", win === "平局" ? "平局 🤝" : win + " 赢啦 🎉");
+    el("div", "qa-hint", "我猜了 " + GS.myCount + " 次 · " + cfg.peer_name + " 猜了 " + GS.theirCount + " 次");
+    const row = el("div", "g-btns");
+    btn("🔁 再来一局", "pri", () => inviteGame("guess"), row); btn("返回", null, () => showView("games"), row);
+    return;
+  }
+  el("div", "qa-prog", "第 " + GS.round + "/2 轮 · 出题人:" + (gsAmSetter(GS.round) ? "我" : cfg.peer_name));
+  if (ph === "i_pick") {
+    el("div", "qa-hint", "想一个 1~100 的数字,让 " + cfg.peer_name + " 来猜");
+    const f = el("div", "qa-custom");
+    const ii = el("input", null, null, f); ii.id = "gs-secret-in"; ii.type = "number"; ii.min = 1; ii.max = GS_MAX; ii.placeholder = "输入 1~100";
+    ii.style.cssText = "width:100%;text-align:center;font-size:20px;padding:12px;border-radius:14px;border:1.5px solid #e6dcc8;background:#fff;color:#4a3820;";
+    const row = el("div", "g-btns");
+    btn("确定", "pri", () => { const n = parseInt($("#gs-secret-in").value, 10); if (!n || n < 1 || n > GS_MAX) { toast("填 1~100 之间的数字"); return; } gsSubmitSecret(n); }, row);
+    return;
+  }
+  if (ph === "wait_pick") { el("div", "qa-hint", "等 " + cfg.peer_name + " 想好数字…"); return; }
+  if (ph === "wait_guess") {
+    el("div", "qa-hint", "你已经想好啦,等 " + cfg.peer_name + " 来猜 👀");
+    if (GS.peerGuessLog.length) gsLogBox(el, GS.peerGuessLog, cfg.peer_name);
+    return;
+  }
+  if (ph === "i_guess") {
+    el("div", "qa-hint", "猜一个 1~100 的数字");
+    if (GS.myGuessLog.length) gsLogBox(el, GS.myGuessLog, "我");
+    const f = el("div", "qa-custom");
+    const ii = el("input", null, null, f); ii.id = "gs-guess-in"; ii.type = "number"; ii.min = 1; ii.max = GS_MAX; ii.placeholder = "输入 1~100";
+    ii.style.cssText = "width:100%;text-align:center;font-size:20px;padding:12px;border-radius:14px;border:1.5px solid #e6dcc8;background:#fff;color:#4a3820;";
+    const row = el("div", "g-btns");
+    btn("猜!", "pri", () => { const n = parseInt($("#gs-guess-in").value, 10); if (!n || n < 1 || n > GS_MAX) { toast("填 1~100 之间的数字"); return; } gsGuess(n); $("#gs-guess-in").value = ""; }, row);
+    return;
+  }
+  if (ph === "reveal") {
+    const r = GS.round, res = GS.results[r], iWasGuesser = res.guesser === cfg.my_id;
+    el("div", "qa-big", iWasGuesser ? "我猜中啦 🎉" : cfg.peer_name + " 猜中啦");
+    el("div", "qa-hint", "一共猜了 " + res.count + " 次");
+    if (iWasGuesser) gsLogBox(el, GS.myGuessLog, "我"); else gsLogBox(el, GS.peerGuessLog, cfg.peer_name);
+    if (GS.rdyMe[r]) { el("div", "qa-hint", "等 " + cfg.peer_name + " 点继续…"); return; }
+    const row = el("div", "g-btns");
+    btn(r >= 2 ? "看结果 🎉" : "下一轮 ➡", "pri", gsNext, row);
+  }
+}
+function gsLogBox(el, log, whoName) {
+  const box = el("div", "qa-verdict");
+  log.forEach(g => {
+    const d = el("div", null, null, box);
+    const tag = g.hint === "right" ? "猜中了 ✔" : (g.hint === "up" ? "小了点" : "大了点");
+    d.textContent = whoName + " 猜 " + g.n + " → " + tag;
+  });
+}
+
 // ========== 对局记录 + 棋谱复盘 ==========
 let rec_cache = [];
 const nameOf = id => id === "ai" ? "小宸AI" : (id === cfg.my_id ? cfg.me_name : cfg.peer_name);
@@ -5755,6 +5908,10 @@ function renderRecords() {
     sum += '<div class="rec-sum">🦘 跳一跳最高分 · ' + Object.keys(bst).map(id => nameOf(id) + ' <b>' + bst[id] + '</b>').join(' · ') + '</div>'; }
   const qas = rec_cache.filter(r => r.game === "qa");
   if (qas.length) sum += '<div class="rec-sum">💞 你问我答 · 共 <b>' + qas.length + '</b> 局 · 最高默契 <b>' + Math.max(...qas.map(r => (r.data || {}).pct || 0)) + '%</b></div>';
+  const gss = rec_cache.filter(r => r.game === "guess");
+  if (gss.length) { const gw = {}; gw[cfg.my_id] = 0; gw[cfg.peer_id] = 0; let gtie = 0;
+    gss.forEach(r => { if (r.winner && r.winner in gw) gw[r.winner]++; else gtie++; });
+    sum += '<div class="rec-sum">🔢 猜数字 · 共 <b>' + gss.length + '</b> 局 · ' + cfg.me_name + ' 胜 <b>' + gw[cfg.my_id] + '</b> · ' + cfg.peer_name + ' 胜 <b>' + gw[cfg.peer_id] + '</b> · 平局 ' + gtie + '</div>'; }
   $("#rec-summary").innerHTML = sum;
   if (!rec_cache.length) { $("#rec-list").innerHTML = '<div class="games-note" style="padding:50px 0;">还没有对局记录~<br>去玩一把吧 💗</div>'; return; }
   $("#rec-list").innerHTML = rec_cache.map(r => {
@@ -5776,6 +5933,13 @@ function renderRecords() {
       return '<div class="rec-item"><div class="rec-top"><b>💞 你问我答</b><span>' + tm + '</span></div>' +
         '<div class="rec-mid">默契指数 <b style="color:#c98a3f">' + (+d.pct || 0) + '%</b> · ' + (+d.n || 0) + ' 题</div>' +
         '<div class="rec-sub">' + nameOf(r.host) + ' 猜中 ' + (+h[r.host] || 0) + ' · ' + nameOf(r.other) + ' 猜中 ' + (+h[r.other] || 0) + ' · 用时 ' + dur + '</div></div>';
+    }
+    if (r.game === "guess") {
+      const d = r.data || {}, c = d.counts || {};
+      const res = r.winner ? "🏆 " + nameOf(r.winner) + " 胜" : "🤝 平局";
+      return '<div class="rec-item"><div class="rec-top"><b>🔢 猜数字</b><span>' + tm + '</span></div>' +
+        '<div class="rec-mid">' + nameOf(r.host) + ' 猜 ' + (+c[r.host] || 0) + ' 次 · ' + nameOf(r.other) + ' 猜 ' + (+c[r.other] || 0) + ' 次 · ' + res + '</div>' +
+        '<div class="rec-sub">用时 ' + dur + '</div></div>';
     }
     const d = r.data || {};
     return '<div class="rec-item"><div class="rec-top"><b>🎨 你画我猜</b><span>' + tm + '</span></div>' +
