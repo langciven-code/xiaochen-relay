@@ -2297,21 +2297,34 @@ async function geocodeAddr(lat, lng) {
 // ========== 到了/离开了某个地方(停留点识别,给聊天里发系统提示用) ==========
 // 思路很简单:新位置跟"停留锚点"差距在150米内就算没挪窝;挪出150米算离开了上一个停留点;
 // 在一个锚点连续待满8分钟且还没播报过,就算"到了"。没有复杂的地理围栏,够用就行。
-const STAY_RADIUS_KM = 0.15, STAY_MIN_MS = 8 * 60 * 1000;
+const STAY_RADIUS_KM = 0.15, STAY_MIN_MS = 3 * 60 * 1000;
+const STAY_STATE_KEY = "xiaochen_stay_state";
+function loadStayState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STAY_STATE_KEY) || "null");
+    if (s) { stay_center = s.stay_center; stay_since = s.stay_since; stay_announced = s.stay_announced; stay_place_name = s.stay_place_name; }
+  } catch (e) {}
+}
+function saveStayState() {
+  localStorage.setItem(STAY_STATE_KEY, JSON.stringify({stay_center, stay_since, stay_announced, stay_place_name}));
+}
 let stay_center = null, stay_since = 0, stay_announced = false, stay_place_name = null;
+loadStayState();
 async function checkStayPoint(lat, lng, tsMs) {
   tsMs = tsMs || Date.now();
-  if (!stay_center) { stay_center = {lat, lng}; stay_since = tsMs; stay_announced = false; return; }
+  if (!stay_center) { stay_center = {lat, lng}; stay_since = tsMs; stay_announced = false; saveStayState(); return; }
   const distKm = haversine(stay_center.lat, stay_center.lng, lat, lng);
   if (distKm <= STAY_RADIUS_KM) {
     if (!stay_announced && (tsMs - stay_since) >= STAY_MIN_MS) {
       const addr = await geocodeAddr(stay_center.lat, stay_center.lng);
       stay_announced = true; stay_place_name = addr || null;
       if (addr) sendRaw({type: "place_arrived", to: cfg.peer_id, place: addr});
+      saveStayState();
     }
   } else {
     if (stay_announced && stay_place_name) sendRaw({type: "place_left", to: cfg.peer_id, place: stay_place_name});
     stay_center = {lat, lng}; stay_since = tsMs; stay_announced = false; stay_place_name = null;
+    saveStayState();
   }
 }
 
