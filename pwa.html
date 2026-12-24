@@ -4141,6 +4141,7 @@ async function initBattery() {
     };
     await upd();
     clearInterval(bat_timer); bat_timer = setInterval(upd, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) upd(); });
     return;
   }
   if (!navigator.getBattery) return;
