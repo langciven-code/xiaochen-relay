@@ -5651,6 +5651,11 @@ function jpDraw() {
   const cv = $("#jp-canvas"), ctx = cv.getContext("2d"), W = JP.W, H = JP.H, GY = JP.GY;
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#f3e9d5"); g.addColorStop(1, "#fffaf2");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (JP.state !== "over") {
+    ctx.font = "bold 30px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillStyle = "rgba(74,56,32,.18)"; ctx.fillText(String(JP.score), W / 2 + 1, 15);
+    ctx.fillStyle = "#c98a3f"; ctx.fillText(String(JP.score), W / 2, 14);
+  }
   JP.plats.forEach((p, i) => {
     const sx = p.x - JP.cam - p.w / 2; if (sx > W || sx + p.w < 0) return;
     ctx.fillStyle = i === JP.cur ? "#c98a3f" : "#d9a568"; ctx.fillRect(sx, GY, p.w, H - GY);
