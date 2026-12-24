@@ -3184,6 +3184,7 @@ const SYSTEM_EVENT_LABELS = {
   place_left: p => "🚶 离开了" + (p.place || "刚才那个地方"),
   screen_milestone: p => "📱 今天连续用手机 " + (p.hours || 1) + " 小时了",
   charge_started: () => "🔌 手机开始充电了",
+  charge_stopped: () => "🔋 拔掉充电器了",
   screen_on: () => "🔓 解锁了手机屏幕",
   screen_off: () => "🔒 锁上了手机屏幕",
 };
@@ -4116,7 +4117,7 @@ document.addEventListener("pointerdown", () => sfxCtx());
 document.addEventListener("click", e => { if (e.target.closest("button, .tile, .nest-tab, .cal-day, .set-row .clickable")) sfx("tap"); });
 const INCOMING_SFX = {peer_online: "online", peer_offline: "offline", location_sharing_status: "ding", diary_entry: "msg_in", post: "msg_in",
                       comment_post: "msg_in", like_post: "ding", anniv_add: "ding", period_mark: "ding", avatar_update: "ding",
-                      place_arrived: "ding", place_left: "ding", charge_started: "ding"};
+                      place_arrived: "ding", place_left: "ding", charge_started: "ding", charge_stopped: "ding"};
 
 // ========== 电量共享(Battery Status API: Android Chrome 可用,iOS Safari 不支持) ==========
 const BAT_LOW = 20;
@@ -4158,6 +4159,7 @@ let my_was_charging = false;
 function sendBattery() {
   if (!my_bat) return;
   if (my_bat.charging && !my_was_charging && batShareOn()) sendRaw({type: "charge_started", to: cfg.peer_id});
+  else if (!my_bat.charging && my_was_charging && batShareOn()) sendRaw({type: "charge_stopped", to: cfg.peer_id});
   my_was_charging = my_bat.charging;
   if (batShareOn()) ws_send({type: "battery_update", level: my_bat.level, charging: my_bat.charging});
 }
