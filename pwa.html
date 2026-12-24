@@ -2906,7 +2906,17 @@ const CallMgr = {
       this._shareCanvas.height = (this.camSettings && this.camSettings.height) || 640;
       this._shareImg = new Image();
       const canvas = this._shareCanvas, ctx = canvas.getContext("2d"), img = this._shareImg;
-      img.onload = () => { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
+      img.onload = () => {
+        // 画布尺寸必须固定(见上面注释),但手机屏幕和摄像头的画面比例不一样,
+        // 硬拉伸会把投屏内容压变形——改成等比例缩放、居中画,多出来的边留黑
+        const iw = img.naturalWidth, ih = img.naturalHeight;
+        if (!iw || !ih) return;
+        const s = Math.min(canvas.width / iw, canvas.height / ih);
+        const dw = iw * s, dh = ih * s;
+        const dx = (canvas.width - dw) / 2, dy = (canvas.height - dh) / 2;
+        ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh);
+      };
       this._frameCount = 0;
       await ScreenShare.addListener("frame", (ev) => {
         if (!ev || !ev.b64) return;
