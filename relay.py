@@ -741,7 +741,7 @@ def store_game_record(room, sender, msg):
     """一局结束,由发起人那端上报: 开始/结束时间、谁赢、棋谱。UNIQUE 防重复上报。"""
     try:
         game = msg.get("game")
-        if game not in ("gomoku", "draw", "jump", "qa"): return
+        if game not in ("gomoku", "draw", "jump", "qa", "guess", "redpacket", "td", "fx", "mf", "yang"): return
         started, ended = float(msg["started"]), float(msg["ended"])
         d = msg.get("data") or {}
         if game == "gomoku":
@@ -753,6 +753,22 @@ def store_game_record(room, sender, msg):
             hits = d.get("hits") or {}
             data = {"n": max(1, min(30, int(d.get("n", 0)))), "pct": max(0, min(100, int(d.get("pct", 0)))),
                     "hits": {str(k)[:32]: max(0, min(30, int(v))) for k, v in list(hits.items())[:2]}}
+        elif game == "guess":
+            counts = d.get("counts") or {}
+            data = {"counts": {str(k)[:32]: max(0, min(500, int(v))) for k, v in list(counts.items())[:2]}}
+        elif game == "redpacket":
+            data = {"pot": max(0, min(1000000, int(d.get("pot", 0))))}
+        elif game == "td":
+            data = {"n": max(0, min(2000, int(d.get("n", 0)))), "truth": max(0, min(2000, int(d.get("truth", 0)))),
+                    "dare": max(0, min(2000, int(d.get("dare", 0))))}
+        elif game == "fx":
+            data = {}
+        elif game == "mf":
+            coins = d.get("coins") or {}
+            data = {"coins": {str(k)[:32]: max(-1000000, min(1000000, int(v))) for k, v in list(coins.items())[:2]}}
+        elif game == "yang":
+            data = {"win": bool(d.get("win")), "remain": max(0, min(1000, int(d.get("remain", 0)))),
+                    "elapsed": max(0, min(100000, int(d.get("elapsed", 0))))}
         else:
             data = {"word": str(d.get("word", ""))[:20], "secs": int(d.get("secs", 0))}
         conn = sqlite3.connect(DB_PATH)

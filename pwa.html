@@ -1086,6 +1086,18 @@ button.qa-opt:active { background: #f3e9d5; }
         <div class="gc-btns"><button onclick="inviteGame('td')">👫 和 TA 玩</button></div>
       </div>
       <div class="game-card2">
+        <div class="gc-top"><span class="gi">🚗</span><span><div class="gt">飞行棋</div><div class="gd">每人 2 颗棋子 · 轮流掷骰子 · 踩中对方送TA回起点</div></span></div>
+        <div class="gc-btns"><button onclick="inviteGame('fx')">👫 和 TA 玩</button></div>
+      </div>
+      <div class="game-card2">
+        <div class="gc-top"><span class="gi">💰</span><span><div class="gt">大富翁</div><div class="gd">轮流掷骰子绕圈 · 踩格子赚钱/破财 · 比谁金币多</div></span></div>
+        <div class="gc-btns"><button onclick="inviteGame('mf')">👫 和 TA 玩</button></div>
+      </div>
+      <div class="game-card2">
+        <div class="gc-top"><span class="gi">🐑</span><span><div class="gt">羊了个羊</div><div class="gd">三个一样就消除 · 挑战清空全场 · 卡住了能洗牌</div></span></div>
+        <div class="gc-btns"><button onclick="startYang()">🎮 开始(单人)</button></div>
+      </div>
+      <div class="game-card2">
         <div class="gc-top"><span class="gi">🧧</span><span><div class="gt">抢红包</div><div class="gd">红包随机时间出现 · 眼疾手快先抢先得</div></span></div>
         <div class="gc-btns"><button onclick="inviteGame('redpacket')">👫 和 TA 抢</button></div>
       </div>
@@ -1158,6 +1170,24 @@ button.qa-opt:active { background: #f3e9d5; }
   <div id="view-td" class="view">
     <div class="view-head"><button class="back-btn" onclick="leaveGame('td')">‹</button><span class="vtitle">🔥 真心话大冒险</span><span class="head-add" id="td-score">第 1 轮</span></div>
     <div class="view-body g-body" id="td-body"></div>
+  </div>
+
+  <!-- 飞行棋 -->
+  <div id="view-fx" class="view">
+    <div class="view-head"><button class="back-btn" onclick="leaveGame('fx')">‹</button><span class="vtitle">🚗 飞行棋</span><span class="head-add" id="fx-score"></span></div>
+    <div class="view-body g-body" id="fx-body"></div>
+  </div>
+
+  <!-- 大富翁 -->
+  <div id="view-mf" class="view">
+    <div class="view-head"><button class="back-btn" onclick="leaveGame('mf')">‹</button><span class="vtitle">💰 大富翁</span><span class="head-add" id="mf-score"></span></div>
+    <div class="view-body g-body" id="mf-body"></div>
+  </div>
+
+  <!-- 羊了个羊 -->
+  <div id="view-yang" class="view">
+    <div class="view-head"><button class="back-btn" onclick="yangQuit()">‹</button><span class="vtitle">🐑 羊了个羊</span><span class="head-add" id="yg-score"></span></div>
+    <div class="view-body g-body" id="yg-body"></div>
   </div>
 
   <!-- 对局记录 -->
@@ -5005,7 +5035,7 @@ function renderPet() {
 setInterval(() => { if ($("#view-pet") && $("#view-pet").classList.contains("active")) renderPet(); renderBat(); }, 30000);
 
 // ========== 小游戏:五子棋 / 你画我猜(type:"game",relay 纯转发,不入历史) ==========
-const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜", qa: "你问我答", guess: "猜数字", redpacket: "抢红包", td: "真心话大冒险"};
+const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜", qa: "你问我答", guess: "猜数字", redpacket: "抢红包", td: "真心话大冒险", fx: "飞行棋", mf: "大富翁"};
 const GM = {inviting: null, invTimer: null, pending: null};
 // 单人模式(人机 / 单人涂鸦)不往对方发任何对局消息,邀请类除外
 function gameSend(game, op, extra) {
@@ -5049,23 +5079,29 @@ function startGame(kind, iAmHost) {
   else if (kind === "guess") { gsBegin(iAmHost); showView("guess"); }
   else if (kind === "redpacket") { rbBegin(iAmHost); showView("redpacket"); }
   else if (kind === "td") { tdBegin(iAmHost); showView("td"); }
+  else if (kind === "fx") { fxBegin(iAmHost); showView("fx"); }
+  else if (kind === "mf") { mfBegin(iAmHost); showView("mf"); }
 }
 function startGomokuAI() { sfx("start"); goStart(true, "ai"); showView("gomoku"); }
 function startDrawSolo() { sfx("start"); drStartSolo(); showView("draw"); }
 function startJump() { sfx("start"); showView("jump"); jpStart(); }
+function startYang() { sfx("start"); showView("yang"); yangStart(); }
 function onGameMsg(m) {
   if (m.from !== cfg.peer_id) return;
   const g = m.game, op = m.op;
   if (op === "invite") return onGameInvite(g);
   if (op === "accept") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); startGame(g, true); } return; }
   if (op === "decline") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); sfx("no"); toast(cfg.peer_name + " 这会儿不想玩,下次吧"); } return; }
-  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m); else if (g === "qa") qaOnMsg(m); else if (g === "guess") gsOnMsg(m); else if (g === "redpacket") rbOnMsg(m); else if (g === "td") tdOnMsg(m);
+  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m); else if (g === "qa") qaOnMsg(m); else if (g === "guess") gsOnMsg(m); else if (g === "redpacket") rbOnMsg(m); else if (g === "td") tdOnMsg(m); else if (g === "fx") fxOnMsg(m); else if (g === "mf") mfOnMsg(m);
 }
 function leaveGame(kind) {
   if (kind === "qa") return qaLeave();
   if (kind === "guess") return gsLeave();
   if (kind === "redpacket") return rbLeave();
   if (kind === "td") return tdLeave();
+  if (kind === "fx") return fxLeave();
+  if (kind === "mf") return mfLeave();
+  if (kind === "yang") return yangQuit();
   const st = kind === "gomoku" ? GO : DR;
   if (st.active && !confirm("对局还没结束,确定退出?")) return;
   if (st.active) { if (kind === "gomoku" && GO.host) goRecord(2, "leave"); gameSend(kind, "leave"); }
@@ -5079,6 +5115,8 @@ function gameAbort(why) {
   if (GS.active) { GS.active = false; GS.phase = "left"; GS.msg = cfg.peer_name + " " + why; gsRender(); }
   if (RB.active) { RB.active = false; RB.phase = "left"; RB.msg = cfg.peer_name + " " + why; rbRender(); }
   if (TD.active) { TD.active = false; TD.phase = "left"; TD.msg = cfg.peer_name + " " + why; tdRender(); }
+  if (FX.active && !FX.over) { FX.active = false; FX.phase = "left"; FX.msg = cfg.peer_name + " " + why; fxRender(); }
+  if (MF.active && !MF.over) { MF.active = false; MF.phase = "left"; MF.msg = cfg.peer_name + " " + why; mfRender(); }
   if (GO.active && GO.mode === "pvp") { goRecord(0, "disconnect"); goStopTimer(); GO.active = false; GO.over = true; goStatus(cfg.peer_name + " " + why); goBtns(); }
   if (DR.active && DR.mode === "pvp") { DR.active = false; drStopTimer(); drRender(); $("#dr-status").textContent = cfg.peer_name + " " + why; }
 }
@@ -6099,6 +6137,314 @@ function tdRender() {
   }
 }
 
+// ----- 飞行棋(简化版:每人 2 颗棋子 · 共用 24 格环形跑道 · 走到头先到者胜) -----
+const FX_TRACKLEN = 24;
+const FX_STARTCELL = [0, 12];
+const FX = {active: false, host: false, turn: 0, pieces: [[0, 0], [0, 0]], dice: null, pending: null,
+            phase: "idle", msg: "", startedAt: 0, over: false, winnerColor: null};
+function fxMyColor() { return FX.host ? 0 : 1; }
+function fxBegin(iAmHost) {
+  Object.assign(FX, {active: true, host: iAmHost, turn: 0, pieces: [[0, 0], [0, 0]], dice: null, pending: null,
+                     phase: "play", msg: "", startedAt: Date.now() / 1000, over: false, winnerColor: null});
+  fxRender();
+}
+function fxOnMsg(m) {
+  if (m.op === "leave") { FX.active = false; FX.phase = "left"; FX.msg = cfg.peer_name + " 离开了游戏"; fxRender(); return; }
+  if (!FX.active || FX.over) return;
+  if (m.op === "turn") fxApplyState(m.pieces, m.turn, m.dice);
+}
+function fxApplyState(pieces, turn, dice) {
+  FX.pieces = pieces; FX.turn = turn; FX.dice = dice; FX.pending = null;
+  const over0 = FX.pieces[0].every(p => p === FX_TRACKLEN), over1 = FX.pieces[1].every(p => p === FX_TRACKLEN);
+  if (over0 || over1) { FX.over = true; FX.winnerColor = over0 ? 0 : 1; fxFinish(); }
+  fxRender();
+}
+function fxRoll() {
+  if (!FX.active || FX.over || FX.turn !== fxMyColor() || FX.pending) return;
+  const color = fxMyColor(), d = 1 + Math.floor(Math.random() * 6);
+  const movable = [0, 1].filter(i => FX.pieces[color][i] + d <= FX_TRACKLEN);
+  sfx("tap");
+  if (!movable.length) { fxCommitTurn(color, d, null); return; }
+  if (movable.length === 1) { fxCommitTurn(color, d, movable[0]); return; }
+  FX.pending = {dice: d, movable}; fxRender();
+}
+function fxPick(idx) {
+  if (!FX.pending || !FX.pending.movable.includes(idx)) return;
+  fxCommitTurn(fxMyColor(), FX.pending.dice, idx);
+}
+function fxCommitTurn(color, dice, pieceIdx) {
+  const pieces = [FX.pieces[0].slice(), FX.pieces[1].slice()];
+  let captured = false;
+  if (pieceIdx != null) {
+    const newPos = pieces[color][pieceIdx] + dice;
+    pieces[color][pieceIdx] = newPos;
+    if (newPos < FX_TRACKLEN) {
+      const abs = (FX_STARTCELL[color] + newPos) % FX_TRACKLEN;
+      const safe = abs === FX_STARTCELL[0] || abs === FX_STARTCELL[1];
+      if (!safe) {
+        const opp = 1 - color;
+        pieces[opp] = pieces[opp].map((p, i) => (p < FX_TRACKLEN && (FX_STARTCELL[opp] + p) % FX_TRACKLEN === abs) ? (captured = true, 0) : p);
+      }
+    }
+  }
+  const nextTurn = 1 - color;
+  gameSend("fx", "turn", {pieces, turn: nextTurn, dice});
+  if (captured) sfx("place_opp");
+  fxApplyState(pieces, nextTurn, dice);
+}
+function fxFinish() {
+  if (FX.host) {
+    const winnerId = FX.winnerColor === 0 ? (FX.host ? cfg.my_id : cfg.peer_id) : (FX.host ? cfg.peer_id : cfg.my_id);
+    ws_send({type: "game_record", game: "fx", started: FX.startedAt, ended: Date.now() / 1000, other: cfg.peer_id, winner: winnerId, reason: "done", data: {}});
+  }
+  rewardPlay(); sfx(FX.winnerColor === fxMyColor() ? "win" : "lose");
+}
+function fxLeave() {
+  if (FX.active && !FX.over && !confirm("棋局还没结束,确定退出?")) return;
+  if (FX.active && !FX.over) gameSend("fx", "leave");
+  FX.active = false; FX.phase = "idle";
+  showView("games");
+}
+function fxCellMarkers(c) {
+  const out = [];
+  [0, 1].forEach(color => {
+    FX.pieces[color].forEach(p => { if (p < FX_TRACKLEN && (FX_STARTCELL[color] + p) % FX_TRACKLEN === c) out.push(color); });
+  });
+  return out;
+}
+function fxRender() {
+  const root = $("#fx-body"); if (!root) return;
+  root.textContent = "";
+  const el = (tag, cls, txt, par) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; (par || root).appendChild(e); return e; };
+  const btn = (txt, cls, fn, par) => { const b = el("button", cls, txt, par); b.onclick = fn; return b; };
+  const myColor = fxMyColor(), peerColor = 1 - myColor;
+  $("#fx-score").textContent = (FX.phase === "play" && !FX.over) ? (FX.turn === myColor ? "你的回合" : cfg.peer_name + " 的回合") : "";
+  if (FX.phase === "idle") return;
+  if (FX.phase === "left") { el("div", "qa-hint", FX.msg || "对局已结束"); const row = el("div", "g-btns"); btn("返回", "pri", () => showView("games"), row); return; }
+  if (FX.phase === "play" || FX.over) {
+    const track = el("div", null); track.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:300px;margin:10px auto;";
+    for (let c = 0; c < FX_TRACKLEN; c++) {
+      const isStart0 = c === FX_STARTCELL[0], isStart1 = c === FX_STARTCELL[1];
+      const cell = el("div", null, null, track);
+      cell.style.cssText = "width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;background:" +
+        (isStart0 || isStart1 ? "#f3e4c5" : "#f4efe3") + ";border:1.5px solid " + (isStart0 ? "#4a8fd6" : (isStart1 ? "#d66a9e" : "#e6dcc8")) + ";";
+      const markers = fxCellMarkers(c);
+      cell.textContent = markers.length ? markers.map(m => m === myColor ? "🔵" : "🟣").join("") : "";
+    }
+    root.appendChild(track);
+    const prog = (color) => FX.pieces[color].map(p => p === FX_TRACKLEN ? "🏁" : p).join(" · ");
+    el("div", "qa-hint", "🔵 你:" + prog(myColor));
+    el("div", "qa-hint", "🟣 " + cfg.peer_name + ":" + prog(peerColor));
+  }
+  if (FX.over) {
+    el("div", "qa-big", FX.winnerColor === myColor ? "你赢啦 🎉" : cfg.peer_name + " 赢啦");
+    const row = el("div", "g-btns");
+    btn("🔁 再来一局", "pri", () => inviteGame("fx"), row); btn("返回", null, () => showView("games"), row);
+    return;
+  }
+  if (FX.turn !== myColor) { el("div", "qa-hint", "等 " + cfg.peer_name + " 掷骰子…"); return; }
+  if (FX.pending) {
+    el("div", "qa-hint", "掷到了 " + FX.pending.dice + " 点,选一颗棋子走");
+    const row = el("div", "g-btns");
+    FX.pending.movable.forEach(i => btn("棋子" + (i + 1) + "(" + FX.pieces[myColor][i] + " → " + (FX.pieces[myColor][i] + FX.pending.dice) + ")", "pri", () => fxPick(i), row));
+    return;
+  }
+  const row = el("div", "g-btns");
+  btn("🎲 掷骰子", "pri", fxRoll, row);
+}
+
+// ----- 大富翁(简化版:16 格环形棋盘 · 轮流掷骰子绕圈 · 踩格子赚钱/破财 · 固定轮数后比金币) -----
+const MF_TILES = [
+  {t: "start", label: "起点 🏠"}, {t: "plus", label: "捡到钱 +80", amt: 80}, {t: "blank", label: "平淡无奇"},
+  {t: "chance", label: "命运卡 🎴"}, {t: "minus", label: "请客吃饭 -60", amt: -60}, {t: "blank", label: "平淡无奇"},
+  {t: "plus", label: "中了个小奖 +120", amt: 120}, {t: "minus", label: "手滑剁手 -100", amt: -100},
+  {t: "chance", label: "命运卡 🎴"}, {t: "blank", label: "平淡无奇"}, {t: "plus", label: "发工资啦 +150", amt: 150},
+  {t: "minus", label: "交房租 -80", amt: -80}, {t: "blank", label: "平淡无奇"}, {t: "chance", label: "命运卡 🎴"},
+  {t: "plus", label: "捡到红包 +100", amt: 100}, {t: "minus", label: "破财消灾 -50", amt: -50}
+];
+const MF_CHANCE = [
+  {amt: 200, text: "路上捡到 200 金币!"}, {amt: -150, text: "手机进水,维修花了 150"},
+  {amt: 100, text: "对方请你吃饭,省了 100"}, {amt: -100, text: "被对方薅走 100 金币"},
+  {amt: 300, text: "抽奖中了 300!"}, {amt: -200, text: "打车忘拿东西,倒霉花了 200"},
+  {amt: 50, text: "路边捡到 50"}, {amt: 0, text: "什么都没发生,虚惊一场"}
+];
+const MF_N = MF_TILES.length;
+const MF = {active: false, host: false, turn: 0, pos: [0, 0], coins: [1000, 1000], round: 0, maxRounds: 16,
+            dice: null, lastEvent: "", lastMover: null, phase: "idle", msg: "", startedAt: 0, over: false, winnerColor: null};
+function mfMyColor() { return MF.host ? 0 : 1; }
+function mfBegin(iAmHost) {
+  Object.assign(MF, {active: true, host: iAmHost, turn: 0, pos: [0, 0], coins: [1000, 1000], round: 0, maxRounds: 16,
+                     dice: null, lastEvent: "", lastMover: null, phase: "play", msg: "", startedAt: Date.now() / 1000, over: false, winnerColor: null});
+  mfRender();
+}
+function mfOnMsg(m) {
+  if (m.op === "leave") { MF.active = false; MF.phase = "left"; MF.msg = cfg.peer_name + " 离开了游戏"; mfRender(); return; }
+  if (!MF.active || MF.over) return;
+  if (m.op === "turn") mfApplyState(m.pos, m.coins, m.round, m.turn, m.dice, m.event, m.mover, m.over);
+}
+function mfApplyState(pos, coins, round, turn, dice, event, mover, over) {
+  Object.assign(MF, {pos, coins, round, turn, dice, lastEvent: event, lastMover: mover});
+  if (over) {
+    MF.over = true; MF.phase = "end";
+    MF.winnerColor = coins[0] === coins[1] ? null : (coins[0] > coins[1] ? 0 : 1);
+    mfFinish();
+  }
+  mfRender();
+}
+function mfRoll() {
+  if (!MF.active || MF.over || MF.turn !== mfMyColor()) return;
+  const me = mfMyColor(), d = 1 + Math.floor(Math.random() * 6);
+  const pos = MF.pos.slice(), coins = MF.coins.slice();
+  let np = pos[me] + d, passedStart = false;
+  if (np >= MF_N) { np -= MF_N; passedStart = true; }
+  pos[me] = np;
+  if (passedStart) coins[me] += 100;
+  const tile = MF_TILES[np];
+  let ev = tile.label;
+  if (tile.t === "plus" || tile.t === "minus") coins[me] += tile.amt;
+  else if (tile.t === "chance") { const c = MF_CHANCE[Math.floor(Math.random() * MF_CHANCE.length)]; coins[me] += c.amt; ev = c.text; }
+  if (passedStart) ev = "经过起点 +100 · " + ev;
+  const round = MF.round + 1, over = round >= MF.maxRounds;
+  const nextTurn = over ? me : 1 - me;
+  sfx(tile.t === "plus" ? "ding" : (tile.t === "minus" ? "warn" : "tap"));
+  gameSend("mf", "turn", {pos, coins, round, turn: nextTurn, dice: d, event: ev, mover: me, over});
+  mfApplyState(pos, coins, round, nextTurn, d, ev, me, over);
+}
+function mfCoinsOf(id) {
+  const myColor = mfMyColor();
+  return id === cfg.my_id ? MF.coins[myColor] : MF.coins[1 - myColor];
+}
+function mfFinish() {
+  if (MF.host) {
+    const winnerId = MF.winnerColor == null ? "" : (MF.winnerColor === 0 ? (MF.host ? cfg.my_id : cfg.peer_id) : (MF.host ? cfg.peer_id : cfg.my_id));
+    ws_send({type: "game_record", game: "mf", started: MF.startedAt, ended: Date.now() / 1000, other: cfg.peer_id, winner: winnerId, reason: "done",
+             data: {coins: {[cfg.my_id]: mfCoinsOf(cfg.my_id), [cfg.peer_id]: mfCoinsOf(cfg.peer_id)}}});
+  }
+  rewardPlay(); sfx(MF.winnerColor == null ? "ding" : (MF.winnerColor === mfMyColor() ? "win" : "lose"));
+}
+function mfLeave() {
+  if (MF.active && !MF.over && !confirm("棋局还没结束,确定退出?")) return;
+  if (MF.active && !MF.over) gameSend("mf", "leave");
+  MF.active = false; MF.phase = "idle";
+  showView("games");
+}
+function mfRender() {
+  const root = $("#mf-body"); if (!root) return;
+  root.textContent = "";
+  const el = (tag, cls, txt, par) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; (par || root).appendChild(e); return e; };
+  const btn = (txt, cls, fn, par) => { const b = el("button", cls, txt, par); b.onclick = fn; return b; };
+  const myColor = mfMyColor(), peerColor = 1 - myColor;
+  $("#mf-score").textContent = MF.phase === "play" ? ("第 " + Math.min(MF.round + 1, MF.maxRounds) + "/" + MF.maxRounds + " 轮") : "";
+  if (MF.phase === "idle") return;
+  if (MF.phase === "left") { el("div", "qa-hint", MF.msg || "对局已结束"); const row = el("div", "g-btns"); btn("返回", "pri", () => showView("games"), row); return; }
+  const grid = el("div", null); grid.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:300px;margin:10px auto;";
+  for (let c = 0; c < MF_N; c++) {
+    const cell = el("div", null, null, grid);
+    const tile = MF_TILES[c];
+    cell.style.cssText = "width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;position:relative;background:" +
+      (tile.t === "start" ? "#f3e4c5" : tile.t === "plus" ? "#e3f1df" : tile.t === "minus" ? "#f6e0de" : tile.t === "chance" ? "#eee3f6" : "#f4efe3") + ";border:1.5px solid #e6dcc8;";
+    cell.textContent = c;
+    [myColor, peerColor].forEach(col => { if (MF.pos[col] === c) { const mk = el("span", null, col === myColor ? "🔵" : "🟣", cell); mk.style.cssText = "position:absolute;font-size:14px;" + (col === myColor ? "top:-8px;" : "bottom:-8px;"); } });
+  }
+  root.appendChild(grid);
+  el("div", "qa-hint", "🔵 你:" + mfCoinsOf(cfg.my_id) + " 金币 · 🟣 " + cfg.peer_name + ":" + mfCoinsOf(cfg.peer_id) + " 金币");
+  if (MF.lastEvent) el("div", "qa-prog", (MF.lastMover === myColor ? "你" : cfg.peer_name) + " → " + MF.lastEvent);
+  if (MF.over) {
+    el("div", "qa-big", MF.winnerColor == null ? "平局 🤝" : (MF.winnerColor === myColor ? "你赢啦 🎉" : cfg.peer_name + " 赢啦"));
+    const row = el("div", "g-btns");
+    btn("🔁 再来一局", "pri", () => inviteGame("mf"), row); btn("返回", null, () => showView("games"), row);
+    return;
+  }
+  if (MF.turn !== myColor) { el("div", "qa-hint", "等 " + cfg.peer_name + " 掷骰子…"); return; }
+  const row = el("div", "g-btns");
+  btn("🎲 掷骰子", "pri", mfRoll, row);
+}
+
+// ----- 羊了个羊(单人 · 三层叠放消除 · 点同类凑三消除 · 槽位满 7 判负 · 全部消完判胜) -----
+const YG_SYMS = ["🍎", "🍋", "🍇", "🍉", "🍓", "🍑", "🥝", "🍒", "🍌", "🍍"];
+const YG_T = 34, YG_W = 300, YG_H = 320;
+const YG = {active: false, tiles: [], slot: [], shufflesLeft: 3, startedAt: 0, over: false, won: false};
+function yangStart() {
+  let syms = [];
+  YG_SYMS.forEach(s => { for (let i = 0; i < 9; i++) syms.push(s); });
+  for (let i = syms.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = syms[i]; syms[i] = syms[j]; syms[j] = t; }
+  const layerCounts = [40, 30, 20];
+  let tiles = [], idx = 0;
+  layerCounts.forEach((cnt, layer) => {
+    for (let k = 0; k < cnt; k++) {
+      tiles.push({id: idx, sym: syms[idx], layer, x: Math.random() * (YG_W - YG_T), y: Math.random() * (YG_H - YG_T), removed: false});
+      idx++;
+    }
+  });
+  Object.assign(YG, {active: true, tiles, slot: [], shufflesLeft: 3, startedAt: Date.now() / 1000, over: false, won: false});
+  yangRender();
+}
+function yangOverlap(a, b) { return a.x < b.x + YG_T && a.x + YG_T > b.x && a.y < b.y + YG_T && a.y + YG_T > b.y; }
+function yangCovered(t) { return YG.tiles.some(o => !o.removed && o.layer > t.layer && yangOverlap(t, o)); }
+function yangClick(id) {
+  if (!YG.active || YG.over) return;
+  const t = YG.tiles.find(x => x.id === id); if (!t || t.removed) return;
+  if (yangCovered(t)) { toast("这个被盖住了,点不了~"); return; }
+  t.removed = true; YG.slot.push(t.sym);
+  sfx("tap");
+  const counts = {}; YG.slot.forEach(s => counts[s] = (counts[s] || 0) + 1);
+  const matched = Object.keys(counts).find(s => counts[s] >= 3);
+  if (matched) { let n = 0; YG.slot = YG.slot.filter(s => { if (s === matched && n < 3) { n++; return false; } return true; }); sfx("ding"); }
+  if (YG.tiles.every(x => x.removed)) { YG.over = true; YG.won = true; yangFinish(); yangRender(); return; }
+  if (YG.slot.length >= 7) { YG.over = true; YG.won = false; yangFinish(); yangRender(); return; }
+  yangRender();
+}
+function yangShuffle() {
+  if (!YG.active || YG.over || YG.shufflesLeft <= 0) return;
+  YG.shufflesLeft--;
+  YG.tiles.filter(t => !t.removed).forEach(t => { t.x = Math.random() * (YG_W - YG_T); t.y = Math.random() * (YG_H - YG_T); });
+  sfx("tap"); yangRender();
+}
+function yangFinish() {
+  const elapsed = Math.round(Date.now() / 1000 - YG.startedAt);
+  ws_send({type: "game_record", game: "yang", started: YG.startedAt, ended: Date.now() / 1000, other: "", winner: "", reason: YG.won ? "win" : "lose",
+           data: {win: YG.won, remain: YG.tiles.filter(t => !t.removed).length, elapsed}});
+  sfx(YG.won ? "win" : "lose");
+}
+function yangQuit() {
+  if (YG.active && !YG.over && !confirm("要放弃这局吗?")) return;
+  YG.active = false; showView("games");
+}
+function yangRender() {
+  const root = $("#yg-body"); if (!root) return;
+  root.textContent = "";
+  const el = (tag, cls, txt, par) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; (par || root).appendChild(e); return e; };
+  const btn = (txt, cls, fn, par) => { const b = el("button", cls, txt, par); b.onclick = fn; return b; };
+  const remain = YG.active ? YG.tiles.filter(t => !t.removed).length : 0;
+  $("#yg-score").textContent = YG.active && !YG.over ? ("剩 " + remain + " 块") : "";
+  if (!YG.active) return;
+  if (YG.over) {
+    el("div", "qa-big", YG.won ? "清空啦!太棒了 🎉" : "槽位满了,游戏结束 😣");
+    el("div", "qa-hint", YG.won ? "" : "还剩 " + remain + " 块没消掉");
+    const row = el("div", "g-btns");
+    btn("🔁 再来一局", "pri", startYang, row); btn("返回", null, () => showView("games"), row);
+    return;
+  }
+  const board = el("div", null); board.style.cssText = "position:relative;width:" + YG_W + "px;height:" + YG_H + "px;margin:6px auto;background:#f4efe3;border-radius:14px;overflow:hidden;";
+  YG.tiles.filter(t => !t.removed).sort((a, b) => a.layer - b.layer).forEach(t => {
+    const covered = yangCovered(t);
+    const d = el("div", null, t.sym, board);
+    d.style.cssText = "position:absolute;left:" + t.x + "px;top:" + t.y + "px;width:" + YG_T + "px;height:" + YG_T + "px;border-radius:7px;" +
+      "display:flex;align-items:center;justify-content:center;font-size:18px;background:#fff;box-shadow:0 2px 4px rgba(74,56,32,.25);" +
+      "z-index:" + t.layer + ";" + (covered ? "filter:brightness(.65);" : "cursor:pointer;") + "border:1.5px solid #e6dcc8;";
+    if (!covered) d.onclick = () => yangClick(t.id);
+  });
+  root.appendChild(board);
+  const slotBox = el("div", null); slotBox.style.cssText = "display:flex;gap:4px;justify-content:center;margin:8px auto;max-width:300px;";
+  for (let i = 0; i < 7; i++) {
+    const s = el("div", null, YG.slot[i] || "", slotBox);
+    s.style.cssText = "width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px;background:" + (YG.slot[i] ? "#fff" : "#fff8ec") + ";border:1.5px dashed #e6dcc8;";
+  }
+  const row = el("div", "g-btns");
+  btn("🔀 洗一洗(剩 " + YG.shufflesLeft + " 次)", null, yangShuffle, row);
+  btn("放弃", null, yangQuit, row);
+}
+
 // ----- 抢红包(随机延时出现 · 先点先得,比谁手快) -----
 const RB = {active: false, host: false, phase: "idle", pot: 0, appearAt: 0, myTapAt: null, peerTapAt: null, winner: null, timer: null, msg: ""};
 function rbBegin(iAmHost) {
@@ -6220,6 +6566,17 @@ function renderRecords() {
   const tds = rec_cache.filter(r => r.game === "td");
   if (tds.length) { const tN = tds.reduce((s, r) => s + (+(r.data || {}).n || 0), 0);
     sum += '<div class="rec-sum">🔥 真心话大冒险 · 共 <b>' + tds.length + '</b> 局 · 累计 <b>' + tN + '</b> 轮</div>'; }
+  const fxs = rec_cache.filter(r => r.game === "fx");
+  if (fxs.length) { const fw = {}; fw[cfg.my_id] = 0; fw[cfg.peer_id] = 0;
+    fxs.forEach(r => { if (r.winner && r.winner in fw) fw[r.winner]++; });
+    sum += '<div class="rec-sum">🚗 飞行棋 · 共 <b>' + fxs.length + '</b> 局 · ' + cfg.me_name + ' 胜 <b>' + fw[cfg.my_id] + '</b> · ' + cfg.peer_name + ' 胜 <b>' + fw[cfg.peer_id] + '</b></div>'; }
+  const mfs = rec_cache.filter(r => r.game === "mf");
+  if (mfs.length) { const mw = {}; mw[cfg.my_id] = 0; mw[cfg.peer_id] = 0; let mtie = 0;
+    mfs.forEach(r => { if (r.winner && r.winner in mw) mw[r.winner]++; else mtie++; });
+    sum += '<div class="rec-sum">💰 大富翁 · 共 <b>' + mfs.length + '</b> 局 · ' + cfg.me_name + ' 胜 <b>' + mw[cfg.my_id] + '</b> · ' + cfg.peer_name + ' 胜 <b>' + mw[cfg.peer_id] + '</b> · 平局 ' + mtie + '</div>'; }
+  const ygs = rec_cache.filter(r => r.game === "yang");
+  if (ygs.length) { const wins = ygs.filter(r => (r.data || {}).win).length;
+    sum += '<div class="rec-sum">🐑 羊了个羊 · 共玩 <b>' + ygs.length + '</b> 次 · 清空 <b>' + wins + '</b> 次</div>'; }
   $("#rec-summary").innerHTML = sum;
   if (!rec_cache.length) { $("#rec-list").innerHTML = '<div class="games-note" style="padding:50px 0;">还没有对局记录~<br>去玩一把吧 💗</div>'; return; }
   $("#rec-list").innerHTML = rec_cache.map(r => {
@@ -6259,6 +6616,24 @@ function renderRecords() {
       return '<div class="rec-item"><div class="rec-top"><b>🔥 真心话大冒险</b><span>' + tm + '</span></div>' +
         '<div class="rec-mid">一共玩了 ' + (+d.n || 0) + ' 轮 · 真心话 ' + (+d.truth || 0) + ' 次 · 大冒险 ' + (+d.dare || 0) + ' 次</div>' +
         '<div class="rec-sub">用时 ' + dur + '</div></div>';
+    }
+    if (r.game === "fx") {
+      const res = r.winner ? "🏆 " + nameOf(r.winner) + " 胜" : "🤝 中断";
+      return '<div class="rec-item"><div class="rec-top"><b>🚗 飞行棋</b><span>' + tm + '</span></div>' +
+        '<div class="rec-mid">' + res + '</div><div class="rec-sub">用时 ' + dur + '</div></div>';
+    }
+    if (r.game === "mf") {
+      const d = r.data || {}, c = d.coins || {};
+      const res = r.winner ? "🏆 " + nameOf(r.winner) + " 胜" : "🤝 平局";
+      return '<div class="rec-item"><div class="rec-top"><b>💰 大富翁</b><span>' + tm + '</span></div>' +
+        '<div class="rec-mid">' + nameOf(r.host) + ' ' + (+c[r.host] || 0) + ' 金币 · ' + nameOf(r.other) + ' ' + (+c[r.other] || 0) + ' 金币 · ' + res + '</div>' +
+        '<div class="rec-sub">用时 ' + dur + '</div></div>';
+    }
+    if (r.game === "yang") {
+      const d = r.data || {};
+      return '<div class="rec-item"><div class="rec-top"><b>🐑 羊了个羊</b><span>' + tm + '</span></div>' +
+        '<div class="rec-mid">' + nameOf(r.host) + ' · ' + (d.win ? "清空啦 🎉" : "卡住了,还剩 " + (+d.remain || 0) + " 块") + '</div>' +
+        '<div class="rec-sub">用时 ' + fmtDur(+d.elapsed || 0) + '</div></div>';
     }
     const d = r.data || {};
     return '<div class="rec-item"><div class="rec-top"><b>🎨 你画我猜</b><span>' + tm + '</span></div>' +
