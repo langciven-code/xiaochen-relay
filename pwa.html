@@ -347,16 +347,10 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 /* ===== 日记 / 纪念日 ===== */
 .diary-body, .anniv-body { padding: 16px; }
 .diary-empty, .anniv-note { text-align: center; color: #a0895f; font-size: 13px; padding: 40px 20px; line-height: 1.7; }
-.anniv-card { background: #fff; border: 1px solid #efe6d6; border-radius: 16px; padding: 18px; text-align: center; margin-bottom: 14px; }
+.anniv-card { background: #fff; border: 1px solid #efe6d6; border-radius: 16px; padding: 18px; text-align: center; margin-bottom: 14px; position: relative; }
 .anniv-card .big { font-size: 30px; font-weight: 700; color: #c98a3f; }
 .anniv-card .cap { font-size: 12px; color: #a0895f; margin-top: 4px; }
-.milestone-list { display: flex; flex-direction: column; gap: 8px; }
-.milestone-item { background: #fff; border: 1px solid #efe6d6; border-radius: 12px; padding: 10px 14px; font-size: 13px; color: #4a3820; display: flex; justify-content: space-between; }
-.custom-anniv-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-.custom-anniv-item { background: #fff; border: 1px solid #efe6d6; border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; }
-.custom-anniv-item .ca-name { font-size: 13px; color: #4a3820; font-weight: 600; }
-.custom-anniv-item .ca-sub { font-size: 11px; color: #a0895f; margin-top: 2px; }
-.custom-anniv-item .ca-del { font-size: 12px; color: #a0895f; padding: 4px 8px; flex-shrink: 0; }
+.anniv-card .ca-del { position: absolute; top: 10px; right: 10px; font-size: 12px; color: #a0895f; padding: 4px 8px; }
 .diary-entry { background: #fff; border: 1px solid #efe6d6; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
 .diary-entry .de-head { display: flex; justify-content: space-between; font-size: 11px; color: #a0895f; margin-bottom: 6px; }
 .diary-entry .de-who { font-weight: 600; color: #c98a3f; }
@@ -1482,8 +1476,8 @@ function renderAnniversaryView() {
       <div class="big">${nm.left}</div>
       <div class="cap">天后就是 ${nm.label} 啦</div>
     </div>
-    ${reached.length ? `<div class="milestone-list">${reached.map(r => `<div class="milestone-item"><span>${r}</span><span>✓ 已达成</span></div>`).join("")}</div>` : `<div class="anniv-note">还没到第一个 100 天,再等等~</div>`}
     ${renderCustomAnnivList()}
+    ${reached.length ? reached.map(r => `<div class="anniv-card"><div class="big">${r}</div><div class="cap">✓ 已达成</div></div>`).join("") : `<div class="anniv-note">还没到第一个 100 天,再等等~</div>`}
   `;
 }
 
@@ -1518,12 +1512,14 @@ function daysUntilAnniv(dateStr) {
 
 function renderCustomAnnivList() {
   const list = loadCustomAnnivs().slice().sort((a, b) => (daysUntilAnniv(a.date) ?? 9999) - (daysUntilAnniv(b.date) ?? 9999));
-  if (!list.length) return `<div class="anniv-note">还没有自定义纪念日,点右上角"加"添加~</div>`;
-  return `<div class="custom-anniv-list">${list.map(a => {
+  if (!list.length) return "";
+  return list.map(a => {
     const left = daysUntilAnniv(a.date);
-    const sub = left === 0 ? "就是今天!🎉" : (left === null ? a.date : `还有 ${left} 天`);
-    return `<div class="custom-anniv-item"><div><div class="ca-name">${(a.name||"").replace(/</g,"&lt;")}</div><div class="ca-sub">${sub} · ${a.date}</div></div><button class="ca-del" onclick="delCustomAnniv('${a.id}')">🗑</button></div>`;
-  }).join("")}</div>`;
+    const big = left === 0 ? "🎉" : (left === null ? "?" : left);
+    const sub = left === 0 ? "就是今天!" : (left === null ? a.date : "天后就是");
+    const name = (a.name||"").replace(/</g,"&lt;");
+    return `<div class="anniv-card custom"><button class="ca-del" onclick="delCustomAnniv('${a.id}')">🗑</button><div class="big">${big}</div><div class="cap">${sub} ${name} · ${a.date}</div></div>`;
+  }).join("");
 }
 
 function addCustomAnniv() {
