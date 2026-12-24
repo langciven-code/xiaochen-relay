@@ -2727,9 +2727,13 @@ const CallMgr = {
     }, 1000);
   },
   stopDurTimer() { if (this.durTimer) { clearInterval(this.durTimer); this.durTimer = null; } },
+  supported() {
+    return !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  },
 
   async start(mode) {
     if (this.state !== "idle") { toast("正在通话中"); return; }
+    if (!this.supported()) { toast("这个壳子暂时不支持通话功能,用网页版试试"); return; }
     if (!peer_online) { toast(cfg.peer_name + " 不在线,先发消息喊TA吧"); return; }
     this.mode = mode; this.callId = "c" + Date.now() + Math.random().toString(36).slice(2,6);
     this.state = "calling"; this.ui("呼叫中...");
@@ -2738,6 +2742,7 @@ const CallMgr = {
     ws_send({type: "call_invite", to: cfg.peer_id, callId: this.callId, mode});
   },
   async accept() {
+    if (!this.supported()) { toast("这个壳子暂时不支持通话功能,用网页版试试"); this.decline(); return; }
     this.stopRing(); clearTimeout(this.ringTimer);
     try { await this.setupLocalMedia(); } catch (e) { toast("无法打开摄像头/麦克风"); this.hangup(); return; }
     this.state = "active"; this.ui();
@@ -2749,6 +2754,10 @@ const CallMgr = {
     this.resetState();
   },
   async onSignal(msg) {
+    try { await this._onSignal(msg); }
+    catch (e) { toast("通话出错了,已挂断"); this.resetState(); }
+  },
+  async _onSignal(msg) {
     const t = msg.type;
     if (t === "call_invite") {
       if (this.state !== "idle") { ws_send({type: "call_busy", to: msg.from, callId: msg.callId}); return; }
