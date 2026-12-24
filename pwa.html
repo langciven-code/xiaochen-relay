@@ -43,9 +43,8 @@ input, select { font-family: inherit; }
 #tabbar .tabfab img { width: 28px; height: 28px; image-rendering: pixelated; opacity: 0.55; }
 #tabbar .tabfab.active { background: #c98a3f; border: 4px solid #fffaf2; }
 #tabbar .tabfab.active img { opacity: 1; }
-#tabbar-pull { display: none; position: fixed; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom,0px)); transform: translateX(-50%); width: 48px; height: 18px; border-radius: 9px 9px 0 0; background: #fffaf2; border: 1px solid #e6dcc8; border-bottom: none; align-items: center; justify-content: center; font-size: 11px; color: #a0895f; z-index: 61; transition: bottom .25s; }
-#tabbar-pull.show { display: flex; }
-#tabbar-pull.collapsed { bottom: 0; border-radius: 9px 9px 0 0; }
+#tabbar-recall { display: none; position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom,0px)); width: 40px; height: 40px; border-radius: 50%; background: #c98a3f; color: #fff; align-items: center; justify-content: center; font-size: 16px; z-index: 61; box-shadow: 0 4px 10px rgba(74,56,32,0.25); }
+#tabbar-recall.show { display: flex; }
 body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 /* ===== 玩乐页(bento拼贴) ===== */
 .play-body { flex: 1; overflow-y: auto; padding: 14px 14px 76px; background: #f6efe4; }
@@ -644,7 +643,7 @@ button.qa-opt:active { background: #f3e9d5; }
     <div class="tabitem" data-tab="settings" onclick="switchTab('settings')"><img src="/static/icon_gear.png"></div>
     <div class="tabfab active" id="tabfab-home" onclick="switchTab('home')"><img src="/static/icon_heart_white.png"></div>
   </div>
-  <div id="tabbar-pull" onclick="toggleTabbar()">⌄</div>
+  <div id="tabbar-recall" onclick="toggleTabbar(false)">⌃</div>
 
   <!-- 九宫格入口 -->
   <div id="home" class="active">
@@ -1237,11 +1236,23 @@ function showLogin() { $("#login").style.display = "flex"; $("#main").classList.
 // ===== 视图路由(主屏九宫格 + 二级全屏视图) =====
 const TAB_VIEWS = ["home", "decor", "play", "memory", "settings"];
 function switchTab(name) { showView(name); }
-function toggleTabbar() {
-  const collapsed = $("#tabbar").classList.toggle("collapsed");
-  $("#tabbar-pull").classList.toggle("collapsed", collapsed);
-  $("#tabbar-pull").textContent = collapsed ? "⌃" : "⌄";
+function toggleTabbar(collapsed) {
+  const tb = $("#tabbar");
+  if (collapsed === undefined) collapsed = !tb.classList.contains("collapsed");
+  tb.classList.toggle("collapsed", collapsed);
+  $("#tabbar-recall").classList.toggle("show", collapsed && tb.classList.contains("show"));
 }
+// 在导航栏上往下滑可以收起(不用额外按钮占位置)
+(function initTabbarSwipe() {
+  let startY = 0, dragging = false;
+  document.addEventListener("DOMContentLoaded", () => {
+    const tb = $("#tabbar"); if (!tb) return;
+    tb.addEventListener("pointerdown", e => { if (e.target.closest(".tabitem,.tabfab")) return; dragging = true; startY = e.clientY; });
+    tb.addEventListener("pointermove", e => { if (dragging && e.clientY - startY > 24) { toggleTabbar(true); dragging = false; } });
+    tb.addEventListener("pointerup", () => dragging = false);
+    tb.addEventListener("pointercancel", () => dragging = false);
+  });
+})();
 function showView(name) {
   document.querySelectorAll("#main > .view").forEach(v => v.classList.remove("active"));
   $("#home").classList.toggle("active", name === "home");
@@ -1251,7 +1262,7 @@ function showView(name) {
   }
   if (TAB_VIEWS.includes(name)) {
     $("#tabbar").classList.add("show");
-    $("#tabbar-pull").classList.add("show");
+    if ($("#tabbar").classList.contains("collapsed")) $("#tabbar-recall").classList.add("show");
     document.querySelectorAll("#tabbar .tabitem").forEach(el => el.classList.toggle("active", el.dataset.tab === name));
     const fab = $("#tabfab-home");
     const onHome = name === "home";
@@ -1259,7 +1270,7 @@ function showView(name) {
     fab.querySelector("img").src = onHome ? "/static/icon_heart_white.png" : "/static/icon_heart.png";
   } else {
     $("#tabbar").classList.remove("show");
-    $("#tabbar-pull").classList.remove("show");
+    $("#tabbar-recall").classList.remove("show");
   }
   chat_view_active = (name === "chat");
   if (name === "chat") { setTimeout(scrollBottom, 30); sendReadReceipt(); }
@@ -1301,7 +1312,7 @@ function updateReadStatuses() {
 }
 
 function enterMain() {
-  $("#login").style.display = "none"; $("#main").classList.add("active"); $("#tabbar").classList.add("show"); $("#tabbar-pull").classList.add("show");
+  $("#login").style.display = "none"; $("#main").classList.add("active"); $("#tabbar").classList.add("show");
   cfg.peer_id = (cfg.my_id === "langchen") ? "xiaoling" : "langchen";
   cfg.peer_name = (cfg.peer_id === "xiaoling") ? "小玲" : "郎宸";
   cfg.me_name = (cfg.my_id === "langchen") ? "郎宸" : "小玲";
