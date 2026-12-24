@@ -69,6 +69,7 @@ def get_pet_ai_on(room):
 
 def _pet_ai_blocking(context_lines):
     import urllib.request
+    import urllib.error
     body = json.dumps({
         "model": PET_AI_MODEL, "max_tokens": 120,
         "messages": [
@@ -80,8 +81,12 @@ def _pet_ai_blocking(context_lines):
         "https://openrouter.ai/api/v1/chat/completions", data=body, method="POST",
         headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}", "content-type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "ignore")[:500]
+        raise RuntimeError(f"HTTP {e.code}: {detail}") from None
     choices = data.get("choices") or []
     text = (choices[0].get("message", {}).get("content") or "").strip() if choices else ""
     return text[:200]

@@ -3347,8 +3347,8 @@ function renderMsg(m, prepend) {
     case "whisper": label = p.text || ""; break;
     case "voice_cmd": emoji = "🎤"; label = "发了语音:" + (VOICE_MAP[p.voice_id] || "一段"); break;
     case "location_sharing_status": emoji = "📍"; label = p.sharing ? "开了位置共享" : "关了位置共享"; break;
-    default:
-      if (!CHAT_SILENT_TYPES.has(t)) label = t;
+    // 没有列在上面的消息类型一律不显示:宁可悄悄丢掉一条没见过的消息,也不要把裸类型名当文字显示出来
+    // (之前 test_ice/test_answer 这类调试期混进历史表的杂消息,就是栽在这个默认分支上)
   }
   if (!label && !emoji) return null;
   const div = document.createElement("div"); div.className = "msg " + (isMe ? "me" : "them");
