@@ -1,2 +1,0 @@
---------- beginning of main
-12-23 20:38:29.753  5713  5765 D EGL_emulation: app_time_stats: avg=526.17ms min=11.44ms max=8165.96ms count=16
