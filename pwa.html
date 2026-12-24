@@ -1477,7 +1477,7 @@ function renderAnniversaryView() {
       <div class="cap">天后就是 ${nm.label} 啦</div>
     </div>
     ${renderCustomAnnivList()}
-    ${reached.length ? reached.map(r => `<div class="anniv-card"><div class="big">${r}</div><div class="cap">✓ 已达成</div></div>`).join("") : `<div class="anniv-note">还没到第一个 100 天,再等等~</div>`}
+    ${reached.length ? reached.map(r => `<div class="anniv-card"><div class="big">✓ 已达成</div><div class="cap">${r}</div></div>`).join("") : `<div class="anniv-note">还没到第一个 100 天,再等等~</div>`}
   `;
 }
 
