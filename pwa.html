@@ -82,8 +82,8 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 64px; }
 #home { display: none; flex-direction: column; height: 100%; }
 #home.active { display: flex; }
 #home { position: relative; flex: 1; overflow: hidden; }
-#home-map { position: absolute; inset: 0; }
-#home-overlay { position: absolute; inset: 0; pointer-events: none; }
+#home-map { position: absolute; inset: 0; z-index: 1; }
+#home-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 #home-overlay > * { pointer-events: auto; }
 .hh-topcard {
   position: absolute; top: max(16px, env(safe-area-inset-top)); left: 16px; right: 16px;
