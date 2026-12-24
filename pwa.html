@@ -107,7 +107,20 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 .mood-cal .mc-day.mc-predict { box-shadow: inset 0 0 0 1.5px #efb52a; }
 .mem-tile { background: #fff; border: 1px solid #efe6d6; border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .mem-tile img { width: 26px; height: 26px; image-rendering: pixelated; }
+.mem-tile .emoji-ic { width: 26px; font-size: 21px; text-align: center; flex-shrink: 0; }
 .mem-tile .tt { font-size: 14px; color: #4a3820; font-weight: 700; }
+.capsule-body { padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+.capsule-empty { text-align: center; font-size: 13px; color: #a0895f; line-height: 1.8; margin-top: 60px; }
+.capsule-card { background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 4px 14px rgba(74,56,32,.08); border-radius: 16px; padding: 16px; }
+.capsule-card.locked { background: linear-gradient(155deg,#5c4a34,#3c2f20); border: none; }
+.capsule-card .cs-head { display: flex; align-items: center; gap: 10px; }
+.capsule-card .cs-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 19px; background: linear-gradient(155deg,#ecd3a3,#c98a3f); box-shadow: 0 3px 8px rgba(201,138,63,.3); flex-shrink: 0; }
+.capsule-card.locked .cs-icon { background: rgba(255,255,255,.08); box-shadow: none; }
+.capsule-card .cs-who { font-size: 12.5px; font-weight: 600; color: #4a3820; }
+.capsule-card.locked .cs-who { color: #f3e9d5; }
+.capsule-card .cs-sub { font-size: 11px; color: #a0895f; margin-top: 2px; }
+.capsule-card.locked .cs-sub { color: #c9b99a; }
+.capsule-card .cs-text { font-size: 14px; color: #4a3820; line-height: 1.7; margin-top: 12px; white-space: pre-wrap; }
 .mem-export-row { display: flex; gap: 8px; }
 .mem-export-row button { flex: 1; border: 1px solid #e6dcc8; background: #fffaf2; color: #8a6a3f; border-radius: 10px; padding: 8px; font-size: 12px; }
 #main.active { display: flex; }
@@ -925,6 +938,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
       <div class="mem-list">
         <div class="mem-tile" onclick="showView('anniversary')"><img src="/static/icon_calendar.png"><div class="tt">纪念日</div><div class="arrow">›</div></div>
         <div class="mem-tile" onclick="showView('nest')"><img src="/static/icon_hearts2.png"><div class="tt">爱情角</div><div class="arrow">›</div></div>
+        <div class="mem-tile" onclick="showView('capsule')"><span class="emoji-ic">💌</span><div class="tt">时光胶囊</div><div class="arrow">›</div></div>
       </div>
       <div class="mem-card">
         <div class="mem-ttl">导出</div>
@@ -965,6 +979,14 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
     <img id="nv-img" src="">
     <div class="nv-next" onclick="nestViewerStep(1)">›</div>
     <div class="nv-count" id="nv-count"></div>
+  </div>
+
+  <!-- 时光胶囊 -->
+  <div id="view-capsule" class="view">
+    <div class="view-head"><button class="back-btn" onclick="showView('memory')">‹</button><span class="vtitle">💌 时光胶囊</span><button class="head-add" onclick="addCapsule()">➕ 写一封</button></div>
+    <div class="view-body capsule-body" id="capsule-body">
+      <div class="capsule-empty">还没有胶囊~<br>写一封信给未来的你们 💌</div>
+    </div>
   </div>
 
   <!-- 定位 -->
@@ -1395,7 +1417,7 @@ const CHAT_SILENT_TYPES = new Set([
   "like_post", "unlike_post", "comment_post", "comment_del", "post_del",
   "shopping_add", "shopping_toggle", "shopping_delete", "avatar_update", "pet_state", "lt_record",
   "call_invite", "call_ring", "call_accept", "call_reject", "call_cancel", "call_busy",
-  "call_hangup", "call_offer", "call_answer", "call_ice", "test_ice",
+  "call_hangup", "call_offer", "call_answer", "call_ice", "test_ice", "capsule_add",
 ]);
 let lt_audio = new Audio();
 let lt_tracks = [];
@@ -1470,6 +1492,7 @@ function showView(name) {
   if (name === "music") ltFetchTracks();
   if (name === "shopping") loadShoppingList();
   if (name === "memory") loadMemoryView();
+  if (name === "capsule") loadCapsuleView();
   if (name === "lt-records") ltLoadRecords();
   if (name === "gomoku") setTimeout(goLayout, 30);
   if (name === "records") loadRecords();
@@ -1740,6 +1763,53 @@ function sendDiaryEntry(text) {
   }
   sfx("send"); toast("记下啦 💗");
   return true;
+}
+
+// ===== 时光胶囊(写一段话给未来,设定解锁日期;到期前双方都看到"封着的信"倒计时,到期后双方都能打开看) =====
+let capsule_entries_cache = null;
+async function fetchCapsuleEntries() {
+  const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=500`;
+  const r = await fetch(url); const arr = await r.json();
+  capsule_entries_cache = arr.filter(m => m.type === "capsule_add");
+  return capsule_entries_cache;
+}
+function capsuleCardHtml(m) {
+  const p = m.payload || {};
+  const unlockTs = +p.unlock_ts || 0;
+  const locked = unlockTs > Date.now() / 1000;
+  const who = m.sender === cfg.my_id ? "我" : cfg.peer_name;
+  const ud = new Date(unlockTs * 1000);
+  const unlockStr = `${ud.getFullYear()}-${String(ud.getMonth()+1).padStart(2,"0")}-${String(ud.getDate()).padStart(2,"0")}`;
+  if (locked) {
+    const daysLeft = Math.max(1, Math.ceil((unlockTs - Date.now()/1000) / 86400));
+    return `<div class="capsule-card locked"><div class="cs-head"><div class="cs-icon">🔒</div><div><div class="cs-who">${who} 写的一封信</div><div class="cs-sub">还要 ${daysLeft} 天解锁 · ${unlockStr}</div></div></div></div>`;
+  }
+  const text = String(p.text || "").replace(/</g, "&lt;");
+  return `<div class="capsule-card"><div class="cs-head"><div class="cs-icon">💌</div><div><div class="cs-who">${who} 写的一封信</div><div class="cs-sub">${unlockStr} 解锁</div></div></div><div class="cs-text">${text}</div></div>`;
+}
+function renderCapsuleView() {
+  const el = $("#capsule-body"); if (!el) return;
+  const list = (capsule_entries_cache || []).slice().sort((a, b) => (+(a.payload||{}).unlock_ts || 0) - (+(b.payload||{}).unlock_ts || 0));
+  if (!list.length) { el.innerHTML = '<div class="capsule-empty">还没有胶囊~<br>写一封信给未来的你们 💌</div>'; return; }
+  el.innerHTML = list.map(capsuleCardHtml).join("");
+}
+async function loadCapsuleView() {
+  $("#capsule-body").innerHTML = '<div class="capsule-empty">加载中...</div>';
+  await fetchCapsuleEntries();
+  renderCapsuleView();
+}
+function addCapsule() {
+  const text = prompt("想对未来的你们说点什么?");
+  if (!text || !text.trim()) return;
+  const date = prompt("哪天解锁?格式 YYYY-MM-DD,比如 2027-03-15");
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date.trim())) { toast("日期格式不对,要像 2027-03-15 这样"); return; }
+  const unlockDate = new Date(date.trim() + "T00:00:00");
+  if (isNaN(unlockDate.getTime()) || unlockDate.getTime() <= Date.now()) { toast("解锁日期要晚于今天"); return; }
+  const msg = {type: "capsule_add", to: "*", text: text.trim(), unlock_ts: Math.round(unlockDate.getTime() / 1000)};
+  if (!ws_send(msg)) { toast("没连上,等会儿再写"); return; }
+  const entry = {sender: cfg.my_id, ts: Date.now() / 1000, payload: msg};
+  if (capsule_entries_cache) { capsule_entries_cache.push(entry); renderCapsuleView(); }
+  sfx("send"); toast("封好啦,到时间就能打开 💌");
 }
 
 // ===== 打卡 =====
@@ -2668,6 +2738,11 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id && msg.vmid) { played_voice_ids.add(msg.vmid); updateReadStatuses(); }
   } else if (t === "image_opened") {
     if (msg.from === cfg.peer_id && msg.imid) { opened_image_ids.add(msg.imid); updateReadStatuses(); }
+  } else if (t === "capsule_add") {
+    if (msg.from === cfg.peer_id) {
+      if (capsule_entries_cache) { capsule_entries_cache.push({sender: msg.from, ts: msg.ts, payload: msg}); if ($("#view-capsule").classList.contains("active")) renderCapsuleView(); }
+      toast(cfg.peer_name + " 写了一封时光胶囊 💌");
+    }
   } else if (t === "anniv_add") {
     if (msg.id) {
       const list = loadCustomAnnivs();
@@ -4126,7 +4201,7 @@ function toggleSfx() {
 // 第一次触摸时解锁音频;所有按钮/入口统一一个轻点音,各功能再叠自己的音效
 document.addEventListener("pointerdown", () => sfxCtx());
 document.addEventListener("click", e => { if (e.target.closest("button, .tile, .nest-tab, .cal-day, .set-row .clickable")) sfx("tap"); });
-const INCOMING_SFX = {peer_online: "online", peer_offline: "offline", location_sharing_status: "ding", diary_entry: "msg_in", post: "msg_in",
+const INCOMING_SFX = {peer_online: "online", peer_offline: "offline", location_sharing_status: "ding", diary_entry: "msg_in", capsule_add: "msg_in", post: "msg_in",
                       comment_post: "msg_in", like_post: "ding", anniv_add: "ding", period_mark: "ding", avatar_update: "ding",
                       place_arrived: "ding", place_left: "ding", charge_started: "ding", charge_stopped: "ding"};
 
