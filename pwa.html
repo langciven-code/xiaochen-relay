@@ -4140,7 +4140,7 @@ async function initBattery() {
       } catch (e) { /* 读不到电量就算了,不影响其它功能 */ }
     };
     await upd();
-    clearInterval(bat_timer); bat_timer = setInterval(upd, 60000);
+    clearInterval(bat_timer); bat_timer = setInterval(() => { if (!document.hidden) upd(); }, 3000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) upd(); });
     return;
   }
