@@ -196,7 +196,7 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 .call-status { font-size: 14px; color: rgba(255,255,255,.65); margin-top: 8px; }
 #call-remote-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; display: none; }
 #call-remote-video.show { display: block; }
-#call-local-video { position: absolute; width: 92px; height: 132px; border-radius: 16px; object-fit: cover; background: #111; right: 16px; top: max(16px, env(safe-area-inset-top)); box-shadow: 0 8px 20px rgba(0,0,0,.4); display: none; z-index: 2; }
+#call-local-video { position: absolute; width: 108px; height: 144px; border-radius: 16px; object-fit: contain; background: #111; right: 16px; top: max(16px, env(safe-area-inset-top)); box-shadow: 0 8px 20px rgba(0,0,0,.4); display: none; z-index: 2; }
 #call-local-video.show { display: block; }
 .call-bottom { padding: 0 24px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 22px; z-index: 2; }
 .call-ctrl-row { display: flex; gap: 20px; }
@@ -2826,7 +2826,7 @@ const CallMgr = {
     }
   },
   async setupLocalMedia() {
-    const constraints = this.mode === "video" ? {audio: true, video: {facingMode: "user"}} : {audio: true, video: false};
+    const constraints = this.mode === "video" ? {audio: true, video: {facingMode: "user", aspectRatio: {ideal: 0.75}, width: {ideal: 480}, height: {ideal: 640}}} : {audio: true, video: false};
     this.localStream = await navigator.mediaDevices.getUserMedia(constraints);
     this.camTrack = this.localStream.getVideoTracks()[0] || null;
     if (this.mode === "video") {
