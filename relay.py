@@ -102,13 +102,17 @@ FAR_TRIP_KM = 20
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
-                   "post_opened", "battery_update", "screen_time_update", "status_text_update", "step_update", "game", "lt_cmd"}  # 这些不进消息历史
+                   "post_opened", "battery_update", "screen_time_update", "status_text_update", "step_update", "game", "lt_cmd",
+                   "call_invite", "call_ring", "call_accept", "call_reject", "call_cancel", "call_busy",
+                   "call_hangup", "call_offer", "call_answer", "call_ice"}  # 这些不进消息历史
                    # lt_cmd: 一起听同步指令(play/pause/seek/heartbeat),心跳每5秒一条,
                    # 纯粹是播放进度的实时信号,没有留存价值,不进历史表省得数据库无限堆大
+                   # call_*: 音视频通话信令(呼叫/应答/挂断/SDP/ICE),纯实时握手,没有留存价值
 
 PUSH_NOTIFY_TYPES = {
     # 对方当前没连着 WS(app 在后台/被杀)时,这些消息类型值得推一条通知提醒点开看
     "whisper": "发来一条消息", "voice_msg": "发来一条语音", "image_msg": "发来一张图片",
+    "call_invite": "来电话啦",
 }
 PUSH_BROADCAST_TYPES = {
     # 这几种走的是 to:"*" 广播,不是定向 send_to,所以推送逻辑要单独判断谁在线

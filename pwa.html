@@ -183,6 +183,29 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 .view-head .head-add { font-size: 12px; color: #a0895f; background: rgba(255,255,255,0.6); border-radius: 14px; padding: 6px 8px; flex-shrink: 0; white-space: nowrap; }
 .view-head .head-add:active { background: rgba(255,255,255,0.9); }
 .view-head .head-add.checked-in { color: #c98a3f; font-weight: 600; }
+.chat-call-btns { display: flex; gap: 8px; flex-shrink: 0; }
+.chat-call-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.6); font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.chat-call-btn:active { background: rgba(255,255,255,0.9); }
+
+/* ===== 通话 ===== */
+#call-overlay { position: fixed; inset: 0; z-index: 999; background: linear-gradient(165deg,#3c2f20,#241b11); display: none; flex-direction: column; color: #fff; }
+#call-overlay.show { display: flex; }
+.call-top { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; padding-top: env(safe-area-inset-top); }
+.call-avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 4px rgba(255,255,255,.15); }
+.call-peer-name { font-size: 20px; font-weight: 600; margin-top: 16px; }
+.call-status { font-size: 14px; color: rgba(255,255,255,.65); margin-top: 8px; }
+#call-remote-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; display: none; }
+#call-remote-video.show { display: block; }
+#call-local-video { position: absolute; width: 92px; height: 132px; border-radius: 16px; object-fit: cover; background: #111; right: 16px; top: max(16px, env(safe-area-inset-top)); box-shadow: 0 8px 20px rgba(0,0,0,.4); display: none; z-index: 2; }
+#call-local-video.show { display: block; }
+.call-bottom { padding: 0 24px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 22px; z-index: 2; }
+.call-ctrl-row { display: flex; gap: 20px; }
+.call-ctrl { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.call-ctrl.active { background: rgba(255,255,255,.9); color: #4a3820; }
+.call-ctrl.hangup { background: #e23434; }
+.call-answer-row { display: flex; gap: 60px; }
+.call-answer-row .call-ctrl { width: 64px; height: 64px; font-size: 26px; }
+.call-answer-row .accept { background: #3cb85c; }
 .view-body { flex: 1; overflow-y: auto; min-height: 0; }
 /* 小窝改全屏:场景铺满整页,头部变成悬浮在场景上的胶囊 */
 #view-decor { position: relative; }
@@ -741,7 +764,12 @@ button.qa-opt:active { background: #f3e9d5; }
   </div>
 
   <div id="view-chat" class="view">
-    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💬 聊天</span></div>
+    <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💬 聊天</span>
+      <span class="chat-call-btns">
+        <button class="chat-call-btn" onclick="CallMgr.start('voice')">🎤</button>
+        <button class="chat-call-btn" onclick="CallMgr.start('video')">📹</button>
+      </span>
+    </div>
     <div class="view-body" id="chat"></div>
     <div id="quote-bar"><span class="q-text" id="quote-text"></span><span class="q-x" onclick="clearQuote()">✕</span></div>
     <div class="chat-input-wrap">
@@ -759,6 +787,32 @@ button.qa-opt:active { background: #f3e9d5; }
   <div id="img-viewer" class="modal-mask">
     <div class="iv-x" onclick="closeImgViewer()">✕</div>
     <img id="iv-img" src="">
+  </div>
+
+  <!-- 通话 -->
+  <div id="call-overlay">
+    <video id="call-remote-video" autoplay playsinline></video>
+    <video id="call-local-video" autoplay playsinline muted></video>
+    <div class="call-top">
+      <img class="call-avatar" id="call-peer-avatar" src="">
+      <div class="call-peer-name" id="call-peer-name"></div>
+      <div class="call-status" id="call-status-text"></div>
+    </div>
+    <div class="call-bottom">
+      <div class="call-answer-row" id="call-answer-row" style="display:none;">
+        <button class="call-ctrl hangup" onclick="CallMgr.decline()">✕</button>
+        <button class="call-ctrl accept" onclick="CallMgr.accept()">📞</button>
+      </div>
+      <div class="call-ctrl-row" id="call-active-row" style="display:none;">
+        <button class="call-ctrl" id="call-btn-mute" onclick="CallMgr.toggleMute()">🎤</button>
+        <button class="call-ctrl" id="call-btn-cam" onclick="CallMgr.toggleCam()">📷</button>
+        <button class="call-ctrl" id="call-btn-share" onclick="CallMgr.toggleShare()">🖥️</button>
+        <button class="call-ctrl hangup" onclick="CallMgr.hangup()">📵</button>
+      </div>
+      <div class="call-ctrl-row" id="call-calling-row" style="display:none;">
+        <button class="call-ctrl hangup" onclick="CallMgr.hangup()">📵</button>
+      </div>
+    </div>
   </div>
 
   <!-- 功能 -->
@@ -2611,6 +2665,8 @@ function handleIncoming(msg) {
     // 只存服务器,"行动报告"打开时按需去拉,这里不用处理
   } else if (t === "lt_cmd") {
     if (msg.from === cfg.peer_id) onLtCmd(msg);
+  } else if (t && t.indexOf("call_") === 0) {
+    if (msg.from === cfg.peer_id) CallMgr.onSignal(msg);
   } else if (t === "pong") {
   } else if (msg.from && msg.from !== cfg.my_id) {
     renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
@@ -2619,6 +2675,202 @@ function handleIncoming(msg) {
     if (chat_view_active) sendReadReceipt(); else bumpChatBadge();
   }
 }
+
+// ========== 语音/视频通话(WebRTC) ==========
+const ICE_SERVERS = [
+  {urls: "stun:stun.l.google.com:19302"},
+  {urls: "stun:stun1.l.google.com:19302"},
+  {urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject"},
+  {urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject"},
+  {urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject"},
+];
+const CallMgr = {
+  state: "idle", // idle | calling | ringing | active
+  mode: null,    // voice | video
+  callId: null,
+  pc: null,
+  localStream: null,
+  camTrack: null,
+  screenTrack: null,
+  muted: false,
+  camOff: false,
+  sharing: false,
+  ringTimer: null, ringSfxTimer: null, durTimer: null, startedAt: 0,
+
+  ui(status) {
+    $("#call-overlay").classList.add("show");
+    $("#call-peer-name").textContent = cfg.peer_name;
+    const av = getAvatar("peer"); $("#call-peer-avatar").src = av || "icon_heart.png";
+    $("#call-status-text").textContent = status || "";
+    $("#call-answer-row").style.display = this.state === "ringing" ? "flex" : "none";
+    $("#call-calling-row").style.display = this.state === "calling" ? "flex" : "none";
+    $("#call-active-row").style.display = this.state === "active" ? "flex" : "none";
+    $("#call-btn-cam").style.display = this.mode === "video" ? "flex" : "none";
+    $("#call-btn-share").style.display = this.mode === "video" ? "flex" : "none";
+  },
+  hide() {
+    $("#call-overlay").classList.remove("show");
+    $("#call-remote-video").classList.remove("show");
+    $("#call-local-video").classList.remove("show");
+    $("#call-remote-video").srcObject = null;
+    $("#call-local-video").srcObject = null;
+  },
+  startRing() {
+    this.ringSfxTimer = setInterval(() => { sfx("ding"); if (navigator.vibrate) navigator.vibrate([300,200,300]); }, 1400);
+  },
+  stopRing() { if (this.ringSfxTimer) { clearInterval(this.ringSfxTimer); this.ringSfxTimer = null; } },
+  startDurTimer() {
+    this.startedAt = Date.now();
+    this.durTimer = setInterval(() => {
+      const s = Math.floor((Date.now() - this.startedAt) / 1000);
+      $("#call-status-text").textContent = String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
+    }, 1000);
+  },
+  stopDurTimer() { if (this.durTimer) { clearInterval(this.durTimer); this.durTimer = null; } },
+
+  async start(mode) {
+    if (this.state !== "idle") { toast("正在通话中"); return; }
+    if (!peer_online) { toast(cfg.peer_name + " 不在线,先发消息喊TA吧"); return; }
+    this.mode = mode; this.callId = "c" + Date.now() + Math.random().toString(36).slice(2,6);
+    this.state = "calling"; this.ui("呼叫中...");
+    this.startRing();
+    this.ringTimer = setTimeout(() => { if (this.state === "calling") { toast("对方无应答"); this.endLocal(); } }, 30000);
+    ws_send({type: "call_invite", to: cfg.peer_id, callId: this.callId, mode});
+  },
+  async accept() {
+    this.stopRing(); clearTimeout(this.ringTimer);
+    try { await this.setupLocalMedia(); } catch (e) { toast("无法打开摄像头/麦克风"); this.hangup(); return; }
+    this.state = "active"; this.ui();
+    ws_send({type: "call_accept", to: cfg.peer_id, callId: this.callId});
+  },
+  decline() {
+    this.stopRing(); clearTimeout(this.ringTimer);
+    ws_send({type: "call_reject", to: cfg.peer_id, callId: this.callId});
+    this.resetState();
+  },
+  async onSignal(msg) {
+    const t = msg.type;
+    if (t === "call_invite") {
+      if (this.state !== "idle") { ws_send({type: "call_busy", to: msg.from, callId: msg.callId}); return; }
+      this.mode = msg.mode; this.callId = msg.callId; this.state = "ringing";
+      this.ui(msg.mode === "video" ? "视频通话邀请" : "语音通话邀请");
+      this.startRing();
+      this.ringTimer = setTimeout(() => { if (this.state === "ringing") this.decline(); }, 30000);
+    } else if (msg.callId !== this.callId) {
+      return; // 不是当前这通
+    } else if (t === "call_accept") {
+      if (this.state !== "calling") return;
+      this.stopRing(); clearTimeout(this.ringTimer);
+      try { await this.setupLocalMedia(); } catch (e) { toast("无法打开摄像头/麦克风"); this.hangup(); return; }
+      this.state = "active"; this.ui();
+      await this.createPc();
+      const offer = await this.pc.createOffer();
+      await this.pc.setLocalDescription(offer);
+      ws_send({type: "call_offer", to: cfg.peer_id, callId: this.callId, sdp: offer});
+    } else if (t === "call_offer") {
+      if (!this.pc) await this.createPc();
+      await this.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+      (this._pendingIce || []).forEach(c => this.pc.addIceCandidate(c).catch(()=>{}));
+      this._pendingIce = [];
+      const answer = await this.pc.createAnswer();
+      await this.pc.setLocalDescription(answer);
+      ws_send({type: "call_answer", to: cfg.peer_id, callId: this.callId, sdp: answer});
+      this.startDurTimer();
+    } else if (t === "call_answer") {
+      await this.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+      (this._pendingIce || []).forEach(c => this.pc.addIceCandidate(c).catch(()=>{}));
+      this._pendingIce = [];
+      this.startDurTimer();
+    } else if (t === "call_ice") {
+      if (!msg.candidate) return;
+      const c = new RTCIceCandidate(msg.candidate);
+      if (this.pc && this.pc.remoteDescription) this.pc.addIceCandidate(c).catch(()=>{});
+      else (this._pendingIce = this._pendingIce || []).push(c);
+    } else if (t === "call_reject") {
+      toast(cfg.peer_name + " 拒绝了通话"); this.resetState();
+    } else if (t === "call_busy") {
+      toast(cfg.peer_name + " 正在通话中"); this.resetState();
+    } else if (t === "call_cancel") {
+      toast("对方取消了呼叫"); this.resetState();
+    } else if (t === "call_hangup") {
+      toast("通话结束"); this.resetState();
+    }
+  },
+  async setupLocalMedia() {
+    const constraints = this.mode === "video" ? {audio: true, video: {facingMode: "user"}} : {audio: true, video: false};
+    this.localStream = await navigator.mediaDevices.getUserMedia(constraints);
+    this.camTrack = this.localStream.getVideoTracks()[0] || null;
+    if (this.mode === "video") {
+      const lv = $("#call-local-video"); lv.srcObject = this.localStream; lv.classList.add("show");
+    }
+  },
+  async createPc() {
+    this.pc = new RTCPeerConnection({iceServers: ICE_SERVERS});
+    (this.localStream.getTracks() || []).forEach(tr => this.pc.addTrack(tr, this.localStream));
+    this.pc.onicecandidate = e => { if (e.candidate) ws_send({type: "call_ice", to: cfg.peer_id, callId: this.callId, candidate: e.candidate}); };
+    this.pc.ontrack = e => {
+      const rv = $("#call-remote-video");
+      if (e.streams[0]) rv.srcObject = e.streams[0];
+      if (this.mode === "video") rv.classList.add("show");
+    };
+    this.pc.onconnectionstatechange = () => {
+      if (this.pc && (this.pc.connectionState === "failed" || this.pc.connectionState === "disconnected")) {
+        toast("通话连接断开"); this.resetState();
+      }
+    };
+  },
+  toggleMute() {
+    if (!this.localStream) return;
+    this.muted = !this.muted;
+    this.localStream.getAudioTracks().forEach(t => t.enabled = !this.muted);
+    $("#call-btn-mute").classList.toggle("active", this.muted);
+    $("#call-btn-mute").textContent = this.muted ? "🔇" : "🎤";
+  },
+  toggleCam() {
+    if (!this.camTrack) return;
+    this.camOff = !this.camOff;
+    this.camTrack.enabled = !this.camOff;
+    $("#call-btn-cam").classList.toggle("active", this.camOff);
+  },
+  async toggleShare() {
+    if (!this.pc || this.mode !== "video") return;
+    const sender = this.pc.getSenders().find(s => s.track && s.track.kind === "video");
+    if (!sender) return;
+    if (!this.sharing) {
+      try {
+        const ds = await navigator.mediaDevices.getDisplayMedia({video: true});
+        this.screenTrack = ds.getVideoTracks()[0];
+        this.screenTrack.onended = () => this.toggleShare();
+        await sender.replaceTrack(this.screenTrack);
+        this.sharing = true; $("#call-btn-share").classList.add("active");
+      } catch (e) {}
+    } else {
+      if (this.screenTrack) this.screenTrack.stop();
+      await sender.replaceTrack(this.camTrack || null);
+      this.sharing = false; $("#call-btn-share").classList.remove("active");
+    }
+  },
+  hangup() {
+    if (this.state === "calling") ws_send({type: "call_cancel", to: cfg.peer_id, callId: this.callId});
+    else if (this.state === "active") ws_send({type: "call_hangup", to: cfg.peer_id, callId: this.callId});
+    this.resetState();
+  },
+  endLocal() {
+    ws_send({type: "call_cancel", to: cfg.peer_id, callId: this.callId});
+    this.resetState();
+  },
+  resetState() {
+    this.stopRing(); this.stopDurTimer(); clearTimeout(this.ringTimer);
+    if (this.pc) { try { this.pc.close(); } catch(e){} this.pc = null; }
+    if (this.localStream) { this.localStream.getTracks().forEach(t => t.stop()); this.localStream = null; }
+    if (this.screenTrack) { try { this.screenTrack.stop(); } catch(e){} this.screenTrack = null; }
+    this.camTrack = null; this.muted = false; this.camOff = false; this.sharing = false;
+    this.state = "idle"; this.mode = null; this.callId = null; this._pendingIce = [];
+    $("#call-btn-mute").classList.remove("active"); $("#call-btn-mute").textContent = "🎤";
+    $("#call-btn-cam").classList.remove("active"); $("#call-btn-share").classList.remove("active");
+    this.hide();
+  },
+};
 
 function setPeerOnline(on) { peer_online = on; $("#peer-dot").classList.toggle("online", on); $("#peer-status").textContent = on ? "在线" : "离线"; }
 function updateConn(s) { const el = $("#s-conn"); if (el) el.textContent = s; }
