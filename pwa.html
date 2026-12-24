@@ -51,23 +51,27 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 .play-body { flex: 1; overflow-y: auto; padding: max(20px, env(safe-area-inset-top)) 20px 130px; background: #faf6ef; }
 .play-eyebrow { font-size: 10.5px; letter-spacing: .16em; color: #b99a73; text-transform: uppercase; font-weight: 600; }
 .play-ttl { font-family: Georgia, 'Times New Roman', serif; font-size: 26px; font-weight: 700; color: #5c4a34; margin-top: 4px; }
-.play-banner { background: #5c4a34; border-radius: 22px; padding: 18px; display: flex; align-items: center; gap: 14px; margin: 16px 0; box-shadow: 0 14px 28px -16px rgba(74,56,32,.4); position: relative; }
-.play-banner .badge { position: absolute; top: 10px; right: 14px; background: #e23434; color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: none; align-items: center; justify-content: center; padding: 0 4px; }
-.play-banner .badge.show { display: flex; }
-.play-banner img { width: 32px; height: 32px; image-rendering: pixelated; filter: brightness(0) invert(1); }
-.play-banner .tt { font-size: 15px; font-weight: 700; color: #f3e9d5; }
-.play-banner .sub { font-size: 11px; color: #c9b99a; margin-top: 2px; }
-.play-row { display: flex; gap: 12px; height: 300px; }
-.play-tile { background: #fff; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; box-shadow: 0 10px 22px -16px rgba(74,56,32,.22); }
-.play-tile img { width: 26px; height: 26px; image-rendering: pixelated; margin-bottom: auto; }
-.play-tile .tt { font-size: 13px; color: #4a4038; font-weight: 700; }
-.play-tile .sub { font-size: 10.5px; color: #a0895f; }
-.play-tile-big { flex: 1.1; background: #5c4a34; }
-.play-tile-big img { filter: brightness(0) invert(1); }
-.play-tile-big .tt { color: #f3e9d5; font-family: Georgia, 'Times New Roman', serif; font-size: 18px; }
-.play-tile-big .sub { color: #c9b99a; }
-.play-col { flex: 1; display: flex; flex-direction: column; gap: 12px; }
-.play-col .play-tile { flex: 1; }
+.play-toprow { display: flex; gap: 12px; margin-top: 18px; }
+.play-topcard { flex: 1; background: #5c4a34; border-radius: 20px; padding: 16px; position: relative; overflow: hidden; height: 108px; display: flex; flex-direction: column; justify-content: space-between; }
+.play-topcard .ic { width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; }
+.play-topcard .ic img { width: 16px; height: 16px; image-rendering: pixelated; filter: brightness(0) invert(1); }
+.play-topcard .tt { font-size: 13px; font-weight: 700; color: #f3e9d5; }
+.play-topcard .sub { font-size: 9.5px; color: #c9b99a; margin-top: 1px; }
+.play-topcard .badge { position: absolute; top: 12px; right: 12px; background: #e23434; color: #fff; font-size: 9px; min-width: 15px; height: 15px; border-radius: 8px; display: none; align-items: center; justify-content: center; padding: 0 4px; z-index: 2; }
+.play-topcard .badge.show { display: flex; }
+
+.play-hero { margin-top: 14px; background: linear-gradient(155deg,#5c4a34,#3c2f20); border-radius: 24px; padding: 22px; position: relative; overflow: hidden; height: 150px;
+  box-shadow: 0 18px 34px -18px rgba(74,56,32,.45); display: flex; flex-direction: column; justify-content: flex-end; }
+.play-hero img { width: 26px; height: 26px; image-rendering: pixelated; filter: brightness(0) invert(1); }
+.play-hero .tt { font-family: Georgia, 'Times New Roman', serif; font-size: 20px; font-weight: 700; color: #f3e9d5; margin-top: 10px; }
+.play-hero .sub { font-size: 11px; color: #c9b99a; margin-top: 2px; }
+
+.play-sec-lbl { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #b0a183; font-weight: 700; margin: 22px 0 12px; }
+.play-icongrid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.play-icard { background: #fff; border-radius: 20px; padding: 18px 8px; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 10px 22px -16px rgba(74,56,32,.22); }
+.play-icard .circ { width: 42px; height: 42px; border-radius: 50%; background: #f1e9da; display: flex; align-items: center; justify-content: center; }
+.play-icard .circ img { width: 20px; height: 20px; image-rendering: pixelated; }
+.play-icard .tt { font-size: 11.5px; color: #4a4038; font-weight: 600; }
 /* ===== 回忆页 ===== */
 .memory-body { flex: 1; overflow-y: auto; padding: max(20px, env(safe-area-inset-top)) 20px 130px; background: #faf6ef; }
 .mem-card { background: #fff; border-radius: 20px; padding: 18px; margin: 16px 0; box-shadow: 0 10px 22px -16px rgba(74,56,32,.22); }
@@ -717,25 +721,27 @@ button.qa-opt:active { background: #f3e9d5; }
     <div class="play-body">
       <div class="play-eyebrow">Together Time</div>
       <div class="play-ttl">休闲</div>
-      <div class="play-banner" onclick="showView('chat')">
-        <img src="/static/icon_chat.png">
-        <div><div class="tt">聊天</div><div class="sub">和TA的消息记录</div></div>
-        <span class="badge badge-chat-ind"></span>
-      </div>
-      <div class="play-banner" onclick="showView('functions')">
-        <img src="/static/icon_heart.png">
-        <div><div class="tt">撩TA</div><div class="sub">想你 · 抱抱 · 亲亲 · 道歉...</div></div>
-      </div>
-      <div class="play-row">
-        <div class="play-tile play-tile-big" onclick="showView('music')">
-          <img src="/static/icon_headphones.png">
-          <div class="tt">一起听</div><div class="sub">两人同步听歌,还能看歌词</div>
+      <div class="play-toprow">
+        <div class="play-topcard" onclick="showView('chat')">
+          <span class="badge badge-chat-ind"></span>
+          <div class="ic"><img src="/static/icon_chat.png"></div>
+          <div><div class="tt">聊天</div><div class="sub">和TA的消息记录</div></div>
         </div>
-        <div class="play-col">
-          <div class="play-tile" onclick="showView('games')"><img src="/static/icon_cards.png"><div class="tt">玩一把</div></div>
-          <div class="play-tile" onclick="showView('shopping')"><img src="/static/icon_cart.png"><div class="tt">购物清单</div></div>
-          <div class="play-tile" onclick="showView('pet')"><img src="/static/icon_bone.png"><div class="tt">养小宸</div></div>
+        <div class="play-topcard" onclick="showView('functions')">
+          <div class="ic"><img src="/static/icon_heart.png"></div>
+          <div><div class="tt">撩TA</div><div class="sub">想你 · 抱抱 · 亲亲</div></div>
         </div>
+      </div>
+      <div class="play-hero" onclick="showView('music')">
+        <img src="/static/icon_headphones.png">
+        <div class="tt">一起听</div>
+        <div class="sub">两人同步听歌,还能看歌词</div>
+      </div>
+      <div class="play-sec-lbl">More</div>
+      <div class="play-icongrid">
+        <div class="play-icard" onclick="showView('games')"><div class="circ"><img src="/static/icon_cards.png"></div><div class="tt">玩一把</div></div>
+        <div class="play-icard" onclick="showView('shopping')"><div class="circ"><img src="/static/icon_cart.png"></div><div class="tt">购物清单</div></div>
+        <div class="play-icard" onclick="showView('pet')"><div class="circ"><img src="/static/icon_bone.png"></div><div class="tt">养小宸</div></div>
       </div>
     </div>
   </div>
