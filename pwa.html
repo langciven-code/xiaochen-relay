@@ -2831,6 +2831,7 @@ const CallMgr = {
     this.camTrack = this.localStream.getVideoTracks()[0] || null;
     if (this.mode === "video") {
       const lv = $("#call-local-video"); lv.srcObject = this.localStream; lv.classList.add("show");
+      lv.play().catch(() => {});
     }
   },
   async createPc() {
@@ -2841,6 +2842,10 @@ const CallMgr = {
       const rv = $("#call-remote-video");
       if (e.streams[0]) rv.srcObject = e.streams[0];
       if (this.mode === "video") rv.classList.add("show");
+      // WKWebView 有时候单靠 autoplay 属性不会真的开始播放 srcObject 流,
+      // 不主动调用 play() 画面和声音都会卡死在黑屏/静音——这里主动播一次,
+      // 失败了(比如还没准备好)就延迟重试一次兜底
+      rv.play().catch(() => { setTimeout(() => rv.play().catch(() => {}), 300); });
     };
     this.pc.onconnectionstatechange = () => {
       if (this.pc && (this.pc.connectionState === "failed" || this.pc.connectionState === "disconnected")) {
