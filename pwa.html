@@ -1242,17 +1242,13 @@ function toggleTabbar(collapsed) {
   tb.classList.toggle("collapsed", collapsed);
   $("#tabbar-recall").classList.toggle("show", collapsed && tb.classList.contains("show"));
 }
-// 在导航栏上往下滑可以收起(不用额外按钮占位置)
-(function initTabbarSwipe() {
-  let startY = 0, dragging = false;
-  document.addEventListener("DOMContentLoaded", () => {
-    const tb = $("#tabbar"); if (!tb) return;
-    tb.addEventListener("pointerdown", e => { if (e.target.closest(".tabitem,.tabfab")) return; dragging = true; startY = e.clientY; });
-    tb.addEventListener("pointermove", e => { if (dragging && e.clientY - startY > 24) { toggleTabbar(true); dragging = false; } });
-    tb.addEventListener("pointerup", () => dragging = false);
-    tb.addEventListener("pointercancel", () => dragging = false);
-  });
-})();
+// 点一下底栏以外的任何地方就收起导航栏(避免误触的滑动手势)
+document.addEventListener("click", e => {
+  const tb = $("#tabbar");
+  if (!tb || !tb.classList.contains("show") || tb.classList.contains("collapsed")) return;
+  if (e.target.closest("#tabbar, #tabbar-recall")) return;
+  toggleTabbar(true);
+}, true);
 function showView(name) {
   document.querySelectorAll("#main > .view").forEach(v => v.classList.remove("active"));
   $("#home").classList.toggle("active", name === "home");
