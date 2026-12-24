@@ -470,8 +470,8 @@ button.danger:active { background: #f6efe4; }
 
 /* 装饰小窝:右侧可隐藏抽屉(贴边小把手,拉出来是竖排按钮) */
 #decor-drawer-tab { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 22px; height: 54px; border-radius: 10px 0 0 10px; background: rgba(74,56,32,0.55); color: #fff; font-size: 14px; z-index: 5; }
-#decor-drawer { position: absolute; right: 0; top: 0; bottom: auto; left: auto; height: 100%; width: 0; overflow: hidden; background: rgba(255,250,242,0.95); box-shadow: -4px 0 16px rgba(74,56,32,0.18); transition: width .18s ease; z-index: 4; display: flex; flex-direction: column; padding: 0; }
-#decor-drawer.open { width: 76px; height: 100%; padding-top: 0; }
+#decor-drawer { position: absolute; right: 0; top: 0; bottom: auto; left: auto; height: 100%; width: 0; overflow: hidden; background: rgba(255,250,242,0.95); box-shadow: -4px 0 16px rgba(74,56,32,0.18); transition: width .18s ease; z-index: 4; display: flex; flex-direction: column; justify-content: center; padding: max(70px, calc(env(safe-area-inset-top) + 56px)) 0 70px; }
+#decor-drawer.open { width: 76px; height: 100%; }
 #decor-drawer button { flex-shrink: 0; flex: none; padding: 14px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; border: none; border-bottom: 1px solid #efe6d6; background: none; color: #4a3820; }
 #decor-drawer .dd-ic { font-size: 20px; width: auto; height: auto; border-radius: 0; background: none; }
 #decor-drawer button:active { background: #f6efe4; }
@@ -3729,12 +3729,10 @@ function onBatteryMsg(msg) {
 function batText(b) { return b.level + "%" + (b.charging ? " ⚡" : ""); }
 function renderBat() {
   const pe = $("#bat-peer"); if (!pe) return;
-  const nm = cfg && cfg.peer_name ? cfg.peer_name : "TA";
   if (peer_bat) {
-    const age = Math.max(0, Date.now() / 1000 - peer_bat.ts);
-    pe.textContent = "🔋 " + nm + " " + batText(peer_bat) + (age > 180 ? " · " + Math.round(age / 60) + "分钟前" : "");
+    pe.textContent = peer_bat.level + "%";
     pe.className = (peer_bat.level <= BAT_LOW && !peer_bat.charging) ? "low" : "";
-  } else { pe.textContent = "🔋 " + nm + " --"; pe.className = ""; }
+  } else { pe.textContent = "--"; pe.className = ""; }
 }
 function onBatLineTap() {
   if (peer_bat && peer_bat.level <= BAT_LOW && !peer_bat.charging) {
