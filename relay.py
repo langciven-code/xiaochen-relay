@@ -704,22 +704,6 @@ async def process_request(path, request_headers):
             avs = fetch_avatars(room)
             return http_resp(http.HTTPStatus.OK, json.dumps(avs, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
-    if path.startswith("/admin/delete_msgs"):
-        # 一次性工具:清掉安卓QA测试时登录真实账号产生的几条测试消息(撩TA/一起听记录等),
-        # 用完这段代码就删掉,不是长期接口
-        try:
-            u = urlparse(path); q = parse_qs(u.query)
-            secret = (q.get("secret") or [""])[0]
-            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
-            ids = [int(x) for x in (q.get("ids") or [""])[0].split(",") if x.strip()]
-            if not ids: return http_resp(http.HTTPStatus.BAD_REQUEST, "missing ids\n")
-            conn = sqlite3.connect(DB_PATH)
-            qmarks = ",".join("?" * len(ids))
-            rows = conn.execute(f"SELECT id, sender, type, payload FROM messages WHERE id IN ({qmarks})", ids).fetchall()
-            conn.execute(f"DELETE FROM messages WHERE id IN ({qmarks})", ids)
-            conn.commit(); conn.close()
-            return http_resp(http.HTTPStatus.OK, json.dumps([{"id":r[0],"sender":r[1],"type":r[2]} for r in rows], ensure_ascii=False), "application/json; charset=utf-8")
-        except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
     if path.startswith("/location_ping"):
         try:
             u = urlparse(path); q = parse_qs(u.query)
