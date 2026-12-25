@@ -21,6 +21,23 @@ html.xc-dark { filter: invert(0.92) hue-rotate(180deg); background: #0c0c0c; }
 html.xc-dark img, html.xc-dark svg.pixel-dog, html.xc-dark canvas, html.xc-dark video {
   filter: invert(1) hue-rotate(180deg);
 }
+/* 装饰小窝的房间背景是靠CSS的background-image画的,不是<img>标签,上面那条规则够不着它,
+   暗黑模式下这块背景就只被最外层那层反相滤镜扫到一次,颜色全是错的。这里单独给它反相抵消掉,
+   但这样一来房间背景底下那些摆件<img>就会被“反相两次”(外层一次+这层一次),颜色又会被改回去,
+   所以把摆件图片从通用img规则里摘出来,让它们只跟着房间背景这一层走。 */
+html.xc-dark #decor-scene-wrap { filter: invert(1) hue-rotate(180deg); }
+html.xc-dark #decor-scene-wrap img { filter: none; }
+/* 天黑了不是整个房间都变暗——墙面家具照样亮着,只有窗户玻璃那块"看出去的室外"
+   在晚上该是暗的。#decor-window-overlay 的具体位置由switchDecorRoom()按当前房间
+   设(每个房间窗户在底图里的像素坐标是量好的),这里只管颜色和开关。
+   它跟房间背景一样是#decor-scene-wrap的子元素,会被同一层“反相+转色相”滤镜扫到,
+   所以也套一次同样的filter抵消掉,按“浅色模式本来该是什么颜色”来写背景色。 */
+#decor-window-overlay { position: absolute; pointer-events: none; opacity: 0; }
+html.xc-dark #decor-window-overlay {
+  opacity: 1;
+  background: rgba(236, 236, 255, .78);
+  filter: invert(1) hue-rotate(180deg);
+}
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f6efe4; color: #4a3820; overflow: hidden; }
 button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
@@ -227,7 +244,7 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 #call-local-video.show { display: block; }
 .call-bottom { padding: 0 24px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 22px; z-index: 2; }
 .call-ctrl-row { display: flex; gap: 20px; }
-.call-ctrl { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.call-ctrl { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; font-size: 22px; color: #fff; }
 .call-ctrl.active { background: rgba(255,255,255,.9); color: #4a3820; }
 .call-ctrl.hangup { background: #e23434; }
 .call-answer-row { display: flex; gap: 60px; }
@@ -838,17 +855,17 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
     </div>
     <div class="call-bottom">
       <div class="call-answer-row" id="call-answer-row" style="display:none;">
-        <button class="call-ctrl hangup" onclick="CallMgr.decline()">✕</button>
-        <button class="call-ctrl accept" onclick="CallMgr.accept()">📞</button>
+        <button class="call-ctrl hangup" id="call-btn-decline" onclick="CallMgr.decline()"></button>
+        <button class="call-ctrl accept" id="call-btn-accept" onclick="CallMgr.accept()"></button>
       </div>
       <div class="call-ctrl-row" id="call-active-row" style="display:none;">
-        <button class="call-ctrl" id="call-btn-mute" onclick="CallMgr.toggleMute()">🎤</button>
-        <button class="call-ctrl" id="call-btn-cam" onclick="CallMgr.toggleCam()">📷</button>
-        <button class="call-ctrl" id="call-btn-share" onclick="CallMgr.toggleShare()">🖥️</button>
-        <button class="call-ctrl hangup" onclick="CallMgr.hangup()">📵</button>
+        <button class="call-ctrl" id="call-btn-mute" onclick="CallMgr.toggleMute()"></button>
+        <button class="call-ctrl" id="call-btn-cam" onclick="CallMgr.toggleCam()"></button>
+        <button class="call-ctrl" id="call-btn-share" onclick="CallMgr.toggleShare()"></button>
+        <button class="call-ctrl hangup" id="call-btn-hangup1" onclick="CallMgr.hangup()"></button>
       </div>
       <div class="call-ctrl-row" id="call-calling-row" style="display:none;">
-        <button class="call-ctrl hangup" onclick="CallMgr.hangup()">📵</button>
+        <button class="call-ctrl hangup" id="call-btn-hangup2" onclick="CallMgr.hangup()"></button>
       </div>
       <div id="share-debug" style="display:none; color:#fff; font-size:12px; background:rgba(0,0,0,.5); border-radius:10px; padding:6px 10px; max-width:88vw; text-align:center;"></div>
     </div>
@@ -1074,6 +1091,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
       <div style="flex:1; min-height:0; display:flex; align-items:center; justify-content:center; background:#f3e9d5;">
         <div id="decor-scene-wrap" style="position:relative; height:100%; max-width:100%; aspect-ratio:380/560; background-repeat:no-repeat; background-size:100% 100%; background-position:center; overflow:hidden;">
           <div id="decor-scene" style="position:absolute; inset:0; touch-action:none;"></div>
+          <div id="decor-window-overlay"></div>
         </div>
       </div>
       <button id="decor-drawer-tab" onclick="toggleDecorDrawer()">☰</button>
@@ -3146,7 +3164,7 @@ const CallMgr = {
     this.muted = !this.muted;
     this.localStream.getAudioTracks().forEach(t => t.enabled = !this.muted);
     $("#call-btn-mute").classList.toggle("active", this.muted);
-    $("#call-btn-mute").textContent = this.muted ? "🔇" : "🎤";
+    $("#call-btn-mute").innerHTML = this.muted ? CALL_ICON.micOff : CALL_ICON.mic;
   },
   toggleCam() {
     if (!this.camTrack) return;
@@ -3251,7 +3269,7 @@ const CallMgr = {
     if (this.screenTrack) { try { this.screenTrack.stop(); } catch(e){} this.screenTrack = null; }
     this.camTrack = null; this.muted = false; this.camOff = false; this.sharing = false;
     this.state = "idle"; this.mode = null; this.callId = null; this._pendingIce = [];
-    $("#call-btn-mute").classList.remove("active"); $("#call-btn-mute").textContent = "🎤";
+    $("#call-btn-mute").classList.remove("active"); $("#call-btn-mute").innerHTML = CALL_ICON.mic;
     $("#call-btn-cam").classList.remove("active"); $("#call-btn-share").classList.remove("active");
     if ($("#share-debug")) $("#share-debug").style.display = "none";
     this.hide();
@@ -3854,6 +3872,18 @@ async function ltFetch(url, headers, wantBlob) {
   return fetch(url, { headers });
 }
 
+// 通话按钮:纯色SVG图标,原来是裸emoji(📞📵🎤📷🖥️✕),各家系统渲染差异巨大,
+// 在全屏通话页这种大尺寸、强调颜色背景的地方尤其难看,换成跟LT_ICON同一套风格的线性图标
+const CALL_ICON = {
+  decline: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>',
+  accept:  '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M7 3.5c.6 1.6 1.4 3 2.4 4.2.4.5.3 1.1-.1 1.5L7.8 10.7c1.3 2.6 3.4 4.7 6 6l1.5-1.5c.4-.4 1-.5 1.5-.1 1.2 1 2.6 1.8 4.2 2.4.7.2 1 .9.8 1.6l-.7 2.2c-.2.6-.8 1-1.4.9-7.8-1-14-7.2-15-15-.1-.6.3-1.2.9-1.4l2.2-.7c.6-.2 1.2.1 1.4.7z" fill="currentColor"/></svg>',
+  hangup:  '<svg viewBox="0 0 24 24" width="22" height="22"><g transform="rotate(135 12 12)"><path d="M7 3.5c.6 1.6 1.4 3 2.4 4.2.4.5.3 1.1-.1 1.5L7.8 10.7c1.3 2.6 3.4 4.7 6 6l1.5-1.5c.4-.4 1-.5 1.5-.1 1.2 1 2.6 1.8 4.2 2.4.7.2 1 .9.8 1.6l-.7 2.2c-.2.6-.8 1-1.4.9-7.8-1-14-7.2-15-15-.1-.6.3-1.2.9-1.4l2.2-.7c.6-.2 1.2.1 1.4.7z" fill="currentColor"/></g></svg>',
+  mic:     '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0012 0M12 17v3.5M9 20.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>',
+  micOff:  '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 5a3 3 0 016 0v5.5M15 11a3 3 0 01-5.2 2.1M6 11a6 6 0 006.5 6M18 11a6 6 0 01-1 3.3M12 17v3.5M9 20.5h6M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>',
+  camera:  '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="6" width="13" height="12" rx="2.2" fill="currentColor"/><path d="M16 10.3l5-2.7v9l-5-2.7z" fill="currentColor"/></svg>',
+  screen:  '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="4.5" width="18" height="12" rx="1.8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M9 20.5h6M12 16.5v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+
 // 纯色 SVG 图标,不用 emoji(不同系统渲染不一致、风格也不统一)
 const LT_ICON = {
   play:  '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
@@ -3867,6 +3897,17 @@ function ltSetToggleIcon(playing) {
   const mp = $("#mp-btn-toggle"); if (mp) mp.innerHTML = html;
   const mm = $("#mm-btn-toggle"); if (mm) mm.innerHTML = html;
 }
+(function callInitIcons() {
+  const set = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
+  set("#call-btn-decline", CALL_ICON.decline);
+  set("#call-btn-accept", CALL_ICON.accept);
+  set("#call-btn-mute", CALL_ICON.mic);
+  set("#call-btn-cam", CALL_ICON.camera);
+  set("#call-btn-share", CALL_ICON.screen);
+  set("#call-btn-hangup1", CALL_ICON.hangup);
+  set("#call-btn-hangup2", CALL_ICON.hangup);
+})();
+
 (function ltInitIcons() {
   const p = $("#mp-btn-prev"); if (p) p.innerHTML = LT_ICON.prev;
   const n = $("#mp-btn-next"); if (n) n.innerHTML = LT_ICON.next;
@@ -5154,10 +5195,32 @@ function decorExitEditMode() {
   $("#view-decor").classList.remove("edit-mode");
 }
 
+// 每个房间底图(380x560)里窗户玻璃的像素框,量出来的(entryway是门不是窗,没有"看出去的室外")。
+// 天黑时只有这一小块该变暗,不是整个房间
+const DECOR_WINDOW_RECT = {
+  living:   { left: 43,  top: 134, right: 100, bottom: 191 },
+  bedroom:  { left: 46,  top: 136, right: 101, bottom: 191 },
+  bathroom: { left: 43,  top: 134, right: 100, bottom: 191 },
+  kitchen:  { left: 203, top: 134, right: 260, bottom: 191 },
+  laundry:  { left: 43,  top: 134, right: 100, bottom: 191 },
+  entryway: null,
+};
+function updateDecorWindowOverlay(r) {
+  const el = $("#decor-window-overlay");
+  const rect = DECOR_WINDOW_RECT[r];
+  if (!el) return;
+  if (!rect) { el.style.display = "none"; return; }
+  el.style.display = "block";
+  el.style.left = (rect.left / 380 * 100) + "%";
+  el.style.top = (rect.top / 560 * 100) + "%";
+  el.style.width = ((rect.right - rect.left) / 380 * 100) + "%";
+  el.style.height = ((rect.bottom - rect.top) / 560 * 100) + "%";
+}
 function switchDecorRoom(r) {
   current_decor_room = r;
   $("#decor-room-title").textContent = "🏠 " + DECOR_ROOM_LABELS[r];
   $("#decor-scene-wrap").style.backgroundImage = `url(/static/decor_bg_${r}.png)`;
+  updateDecorWindowOverlay(r);
   decorResetEditState();
   renderDecorView();
 }
