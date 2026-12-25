@@ -1161,7 +1161,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
       </div>
       <div class="game-card2">
         <div class="gc-top"><span class="gi" id="gi-jump"></span><span><div class="gt">跳一跳</div><div class="gd">按住蓄力,松手起跳 · 落中心连击加分</div></span></div>
-        <div class="gc-btns"><button onclick="startJump()">🎮 开始(单人)</button></div>
+        <div class="gc-btns"><button onclick="inviteGame('jump')">👫 和 TA 轮流跳</button><button onclick="startJump()">🎮 开始(单人)</button></div>
       </div>
       <div class="game-card2">
         <div class="gc-top"><span class="gi" id="gi-qa"></span><span><div class="gt">你问我答</div><div class="gd">10 道题 · 先选自己的答案,再猜 TA 会选啥 · 测测默契</div></span></div>
@@ -1229,10 +1229,11 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
 
   <!-- 跳一跳 -->
   <div id="view-jump" class="view">
-    <div class="view-head"><button class="back-btn" onclick="jpStop();showView('games')">‹</button><span class="vtitle">🦘 跳一跳</span><span class="head-add" id="jp-score">得分 0</span></div>
+    <div class="view-head"><button class="back-btn" onclick="jpQuit()">‹</button><span class="vtitle">🦘 跳一跳</span><span class="head-add" id="jp-score">得分 0</span></div>
     <div class="view-body g-body">
       <div class="g-status" id="jp-status">按住蓄力,松手起跳</div>
       <canvas id="jp-canvas" style="touch-action:none;border-radius:12px;box-shadow:0 2px 10px rgba(74,56,32,.15);user-select:none;-webkit-user-select:none;"></canvas>
+      <button id="jp-charge-btn" style="touch-action:none;user-select:none;-webkit-user-select:none;width:88%;max-width:360px;height:54px;border:none;border-radius:27px;background:#c98a3f;color:#fff;font-size:16px;font-weight:600;margin:14px auto 0;display:block;">按住蓄力</button>
       <div class="g-btns"><button class="pri" id="jp-again" onclick="jpStart()" style="display:none;">🔁 再来一局</button></div>
       <div class="games-note" id="jp-best"></div>
     </div>
@@ -5607,7 +5608,7 @@ function renderPet() {
 setInterval(() => { if ($("#view-pet") && $("#view-pet").classList.contains("active")) renderPet(); renderBat(); }, 30000);
 
 // ========== 小游戏:五子棋 / 你画我猜(type:"game",relay 纯转发,不入历史) ==========
-const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜", qa: "你问我答", guess: "猜数字", redpacket: "抢红包", td: "真心话大冒险", fx: "飞行棋", mf: "大富翁", yang: "羊了个羊"};
+const GAME_NAME = {gomoku: "五子棋", draw: "你画我猜", qa: "你问我答", guess: "猜数字", redpacket: "抢红包", td: "真心话大冒险", fx: "飞行棋", mf: "大富翁", yang: "羊了个羊", jump: "跳一跳"};
 const GM = {inviting: null, invTimer: null, pending: null};
 // 单人模式(人机 / 单人涂鸦)不往对方发任何对局消息,邀请类除外
 function gameSend(game, op, extra) {
@@ -5654,6 +5655,7 @@ function startGame(kind, iAmHost) {
   else if (kind === "fx") { fxBegin(iAmHost); showView("fx"); }
   else if (kind === "mf") { mfBegin(iAmHost); showView("mf"); }
   else if (kind === "yang") { yangBegin(iAmHost); showView("yang"); }
+  else if (kind === "jump") { jpBegin(iAmHost); showView("jump"); }
 }
 function startGomokuAI() { sfx("start"); goStart(true, "ai"); showView("gomoku"); }
 function startDrawSolo() { sfx("start"); drStartSolo(); showView("draw"); }
@@ -5665,7 +5667,7 @@ function onGameMsg(m) {
   if (op === "invite") return onGameInvite(g);
   if (op === "accept") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); startGame(g, true); } return; }
   if (op === "decline") { if (GM.inviting === g) { GM.inviting = null; clearTimeout(GM.invTimer); sfx("no"); toast(cfg.peer_name + " 这会儿不想玩,下次吧"); } return; }
-  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m); else if (g === "qa") qaOnMsg(m); else if (g === "guess") gsOnMsg(m); else if (g === "redpacket") rbOnMsg(m); else if (g === "td") tdOnMsg(m); else if (g === "fx") fxOnMsg(m); else if (g === "mf") mfOnMsg(m); else if (g === "yang") yangOnMsg(m);
+  if (g === "gomoku") goOnMsg(m); else if (g === "draw") drOnMsg(m); else if (g === "qa") qaOnMsg(m); else if (g === "guess") gsOnMsg(m); else if (g === "redpacket") rbOnMsg(m); else if (g === "td") tdOnMsg(m); else if (g === "fx") fxOnMsg(m); else if (g === "mf") mfOnMsg(m); else if (g === "yang") yangOnMsg(m); else if (g === "jump") jpOnMsg(m);
 }
 function leaveGame(kind) {
   if (kind === "qa") return qaLeave();
@@ -5675,6 +5677,7 @@ function leaveGame(kind) {
   if (kind === "fx") return fxLeave();
   if (kind === "mf") return mfLeave();
   if (kind === "yang") return yangQuit();
+  if (kind === "jump") return jpQuit();
   const st = kind === "gomoku" ? GO : DR;
   if (st.active && !confirm("对局还没结束,确定退出?")) return;
   if (st.active) { if (kind === "gomoku" && GO.host) goRecord(2, "leave"); gameSend(kind, "leave"); }
@@ -5691,6 +5694,7 @@ function gameAbort(why) {
   if (FX.active && !FX.over) { FX.active = false; FX.phase = "left"; FX.msg = cfg.peer_name + " " + why; fxRender(); }
   if (MF.active && !MF.over) { MF.active = false; MF.phase = "left"; MF.msg = cfg.peer_name + " " + why; mfRender(); }
   if (YG.active && YG.mode === "pvp" && (YG.phase === "play" || YG.phase === "waiting")) { YG.phase = "left"; YG.msg = cfg.peer_name + " " + why; yangRender(); }
+  if (JP.active && JP.mode === "pvp") { JP.active = false; JP.state = "over"; $("#jp-status").textContent = cfg.peer_name + " " + why; }
   if (GO.active && GO.mode === "pvp") { goRecord(0, "disconnect"); goStopTimer(); GO.active = false; GO.over = true; goStatus(cfg.peer_name + " " + why); goBtns(); }
   if (DR.active && DR.mode === "pvp") { DR.active = false; drStopTimer(); drRender(); $("#dr-status").textContent = cfg.peer_name + " " + why; }
 }
@@ -6151,9 +6155,9 @@ function drClear() { if (!drMine() || DR.phase !== "draw") return; DR.strokes = 
 })();
 
 
-// ========== 跳一跳(单人): 按住蓄力,松手起跳,落在下一块平台上得分;落中心连击加倍 ==========
+// ========== 跳一跳(单人 / 联机轮流跳): 按住蓄力,松手起跳,落在下一块平台上得分;落中心连击加倍 ==========
 const JP = {W: 320, H: 352, GY: 240, plats: [], cur: 0, px: 0, py: 0, state: "idle", chargeAt: 0, power: 0, t0: 0, dur: 500, from: 0, dist: 0, h: 0, vy: 0,
-            cam: 0, camT: 0, score: 0, combo: 0, startedAt: 0, raf: 0, flash: 0};
+            cam: 0, camT: 0, score: 0, combo: 0, startedAt: 0, raf: 0, flash: 0, mode: "solo", host: false, active: false, myTurn: true};
 const JP_PET_IMG = new Image(); JP_PET_IMG.src = "/static/pet_icon_centered.png";
 function jpBest() { return parseInt(localStorage.getItem("xiaochen_jump_best") || "0") || 0; }
 function jpSize() {
@@ -6170,12 +6174,62 @@ function jpAddPlat() {
 }
 function jpStart() {
   jpSize(); cancelAnimationFrame(JP.raf);
+  JP.mode = "solo"; JP.host = false; JP.active = true; JP.myTurn = true;
   JP.score = 0; JP.combo = 0; JP.state = "idle"; JP.power = 0; JP.startedAt = Date.now() / 1000;
   JP.plats = [{x: JP.W * 0.25, w: JP.W * 0.26}]; JP.cur = 0; jpAddPlat(); jpAddPlat();
   JP.px = JP.plats[0].x; JP.py = JP.GY; JP.cam = 0; JP.camT = 0;
   $("#jp-again").style.display = "none"; $("#jp-score").textContent = "得分 0";
   $("#jp-status").textContent = "按住蓄力,松手起跳"; $("#jp-best").textContent = "最高分 " + jpBest();
   JP.raf = requestAnimationFrame(jpLoop);
+}
+// 联机轮流跳:两人共用同一条跑道和同一个分数,一人跳完换另一人,谁掉下去就结束
+function jpBegin(iAmHost) {
+  jpSize(); cancelAnimationFrame(JP.raf);
+  JP.mode = "pvp"; JP.host = iAmHost; JP.active = true;
+  JP.score = 0; JP.combo = 0; JP.state = "idle"; JP.power = 0; JP.startedAt = Date.now() / 1000;
+  JP.cam = 0; JP.camT = 0;
+  $("#jp-again").style.display = "none"; $("#jp-score").textContent = "得分 0"; $("#jp-best").textContent = "";
+  if (iAmHost) {
+    JP.plats = [{x: JP.W * 0.25, w: JP.W * 0.26}]; JP.cur = 0; jpAddPlat(); jpAddPlat();
+    JP.px = JP.plats[0].x; JP.py = JP.GY;
+    JP.myTurn = true;
+    $("#jp-status").textContent = "轮到你 · 按住蓄力,松手起跳";
+    gameSend("jump", "init", {plats: JP.plats});
+  } else {
+    JP.plats = []; JP.cur = 0; JP.px = 0; JP.py = JP.GY;
+    JP.myTurn = false;
+    $("#jp-status").textContent = "等 " + cfg.peer_name + " 先跳…";
+  }
+  JP.raf = requestAnimationFrame(jpLoop);
+}
+function jpQuit() {
+  if (JP.mode === "pvp" && JP.active) gameSend("jump", "leave");
+  JP.active = false; JP.mode = "solo"; jpStop(); showView("games");
+}
+function jpOnMsg(m) {
+  const op = m.op;
+  if (op === "init") {
+    JP.plats = m.plats; JP.cur = 0; JP.px = JP.plats[0].x; JP.py = JP.GY; JP.cam = 0; JP.camT = 0;
+    JP.myTurn = false;
+    $("#jp-status").textContent = "等 " + cfg.peer_name + " 先跳…";
+    jpDraw();
+  } else if (op === "turn") {
+    JP.cur = m.cur; JP.score = m.score; JP.combo = m.combo; JP.state = "idle";
+    if (m.newPlat) JP.plats.push(m.newPlat);
+    if (m.camT !== undefined) JP.camT = m.camT;
+    JP.px = JP.plats[JP.cur].x; JP.py = JP.GY;
+    $("#jp-score").textContent = "得分 " + JP.score;
+    if (m.outcome === "fall") { jpOver(); }
+    else {
+      JP.myTurn = true;
+      if (m.outcome === "perfect") { JP.flash = performance.now(); $("#jp-status").textContent = "完美!连击 ×" + JP.combo; }
+      else $("#jp-status").textContent = "轮到你 · 按住蓄力,松手起跳";
+    }
+    jpDraw();
+  } else if (op === "leave") {
+    JP.active = false; JP.state = "over";
+    $("#jp-status").textContent = cfg.peer_name + " 离开了游戏";
+  }
 }
 function jpStop() { cancelAnimationFrame(JP.raf); JP.raf = 0; sfxChargeStop(); }
 function jpLoop() {
@@ -6193,6 +6247,7 @@ function jpLoop() {
 }
 function jpJump() {
   if (JP.state !== "charge") return;
+  if (JP.mode === "pvp" && !JP.myTurn) return;
   sfxChargeStop(); sfx("jump");
   JP.dist = JP.power * JP.W * 0.85; JP.from = JP.px; JP.h = 36 + JP.dist * 0.25; JP.dur = 320 + JP.dist * 0.9;
   JP.t0 = performance.now(); JP.state = "jump"; JP.power = 0;
@@ -6200,17 +6255,36 @@ function jpJump() {
 function jpLand() {
   const lx = JP.px, cur = JP.plats[JP.cur], next = JP.plats[JP.cur + 1];
   const on = p => Math.abs(lx - p.x) <= p.w / 2;
+  const net = JP.mode === "pvp" && JP.myTurn;
+  let out;
   if (on(next)) {
     JP.cur++; JP.py = JP.GY; JP.state = "idle";
-    if (Math.abs(lx - next.x) <= Math.max(5, next.w * 0.08)) { sfx("perfect"); JP.combo++; JP.score += 2 * JP.combo; JP.flash = performance.now(); $("#jp-status").textContent = "完美!连击 ×" + JP.combo; }
-    else { sfx("land"); JP.combo = 0; JP.score += 1; $("#jp-status").textContent = "按住蓄力,松手起跳"; }
+    const perfect = Math.abs(lx - next.x) <= Math.max(5, next.w * 0.08);
+    if (perfect) { sfx("perfect"); JP.combo++; JP.score += 2 * JP.combo; JP.flash = performance.now(); $("#jp-status").textContent = "完美!连击 ×" + JP.combo; }
+    else { sfx("land"); JP.combo = 0; JP.score += 1; $("#jp-status").textContent = net ? "完美!" : "按住蓄力,松手起跳"; }
     jpAddPlat(); JP.camT = JP.plats[JP.cur].x - JP.W * 0.25;
     $("#jp-score").textContent = "得分 " + JP.score;
-  } else if (on(cur)) { sfx("land"); JP.py = JP.GY; JP.state = "idle"; JP.combo = 0; }
-  else { sfx("fall"); JP.state = "fall"; JP.vy = 0; }
+    out = {outcome: perfect ? "perfect" : "land", cur: JP.cur, score: JP.score, combo: JP.combo, newPlat: JP.plats[JP.plats.length - 1], camT: JP.camT};
+  } else if (on(cur)) {
+    sfx("land"); JP.py = JP.GY; JP.state = "idle"; JP.combo = 0;
+    out = {outcome: "stay", cur: JP.cur, score: JP.score, combo: JP.combo};
+  } else {
+    sfx("fall"); JP.state = "fall"; JP.vy = 0;
+    out = {outcome: "fall", cur: JP.cur, score: JP.score, combo: JP.combo};
+  }
+  if (net) {
+    gameSend("jump", "turn", out); JP.myTurn = false;
+    if (out.outcome !== "fall") $("#jp-status").textContent = "等 " + cfg.peer_name + " 跳…";
+  }
 }
 function jpOver() {
   JP.state = "over"; sfx("lose");
+  if (JP.mode === "pvp") {
+    JP.active = false;
+    $("#jp-status").textContent = "掉下去啦 · 一起跳了 " + JP.score + " 分"; $("#jp-again").style.display = "none";
+    if (JP.host) ws_send({type: "game_record", game: "jump", started: JP.startedAt, ended: Date.now() / 1000, other: "", winner: "", reason: "", data: {score: JP.score, coop: true}});
+    return;
+  }
   const best = Math.max(jpBest(), JP.score); localStorage.setItem("xiaochen_jump_best", String(best));
   $("#jp-status").textContent = "掉下去啦 · 得分 " + JP.score + (JP.score >= best && JP.score > 0 ? " 🎉 新纪录" : "");
   $("#jp-best").textContent = "最高分 " + best; $("#jp-again").style.display = "";
@@ -6241,11 +6315,15 @@ function jpDraw() {
   if (JP.state === "over") { ctx.fillStyle = "rgba(74,56,32,.45)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#fff"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center"; ctx.fillText("得分 " + JP.score, W / 2, H / 2); }
 }
 (function bindJump() {
-  const cv = $("#jp-canvas");
-  cv.addEventListener("pointerdown", e => { if (JP.state !== "idle") return; e.preventDefault(); cv.setPointerCapture(e.pointerId); JP.state = "charge"; JP.chargeAt = performance.now(); JP.power = 0; sfxChargeStart(); });
+  const btn = $("#jp-charge-btn");
+  btn.addEventListener("pointerdown", e => {
+    if (JP.state !== "idle" || (JP.mode === "pvp" && !JP.myTurn)) return;
+    e.preventDefault(); btn.setPointerCapture(e.pointerId);
+    JP.state = "charge"; JP.chargeAt = performance.now(); JP.power = 0; sfxChargeStart();
+  });
   const up = () => jpJump();
-  cv.addEventListener("pointerup", up);
-  cv.addEventListener("pointercancel", () => { if (JP.state === "charge") { JP.state = "idle"; JP.power = 0; sfxChargeStop(); } });
+  btn.addEventListener("pointerup", up);
+  btn.addEventListener("pointercancel", () => { if (JP.state === "charge") { JP.state = "idle"; JP.power = 0; sfxChargeStop(); } });
 })();
 
 // ========== 你问我答(默契测试): 每题两步 — 先选自己的答案,再猜 TA 会选啥;两边都答完同时揭晓 ==========
@@ -7264,8 +7342,10 @@ function renderRecords() {
         '<button class="rec-btn" onclick="openReplay(' + r.id + ')">▶ 复盘</button></div>';
     }
     if (r.game === "jump") {
+      const d = r.data || {};
+      const who = d.coop ? "你们一起" : nameOf(r.host);
       return '<div class="rec-item"><div class="rec-top"><b>🦘 跳一跳</b><span>' + tm + '</span></div>' +
-        '<div class="rec-mid">' + nameOf(r.host) + ' 得分 <b style="color:#c98a3f">' + ((r.data || {}).score || 0) + '</b></div><div class="rec-sub">用时 ' + dur + '</div></div>';
+        '<div class="rec-mid">' + who + ' 得分 <b style="color:#c98a3f">' + (d.score || 0) + '</b></div><div class="rec-sub">用时 ' + dur + '</div></div>';
     }
     if (r.game === "qa") {
       const d = r.data || {}, h = d.hits || {};
