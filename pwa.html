@@ -744,6 +744,8 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
         <div class="hh-days">💕 在一起 <span class="num" id="love-days">0</span> <span class="unit">天</span></div>
         <div class="bat-line" id="status-line" style="display:none;"><span id="status-peer-text"></span></div>
         <div class="bat-line" id="tz-line" style="display:none;"></div>
+        <div class="bat-line" id="call-line" style="display:none;"></div>
+        <div class="bat-line" id="meetup-line" onclick="setMeetup()" style="cursor:pointer;">📅 点这里设置下次见面时间</div>
       </div>
       <div class="hh-statline">
         <div class="hh-sitem" id="bat-line" onclick="onBatLineTap()"><div class="ic">🔋</div><div class="lb">TA的电量</div><div class="vl" id="bat-peer">--</div></div>
@@ -1425,7 +1427,7 @@ const CHAT_SILENT_TYPES = new Set([
   "like_post", "unlike_post", "comment_post", "comment_del", "post_del",
   "shopping_add", "shopping_toggle", "shopping_delete", "avatar_update", "pet_state", "lt_record",
   "call_invite", "call_ring", "call_accept", "call_reject", "call_cancel", "call_busy",
-  "call_hangup", "call_offer", "call_answer", "call_ice", "test_ice", "capsule_add", "pet_ai_toggle",
+  "call_hangup", "call_offer", "call_answer", "call_ice", "test_ice", "capsule_add", "pet_ai_toggle", "meetup_set",
 ]);
 let lt_audio = new Audio();
 let lt_tracks = [];
@@ -1535,7 +1537,9 @@ function enterMain() {
   applyAvatars(); loadAvatars(); loadHistory(); connectWS();
   updateLoveDays();
   syncPetAIToggleFromServer();
+  syncMeetupFromServer();
   updateTzLine();
+  updateCallLine();
   restoreLocationSharing();
   initBattery();
   initScreenTime();
@@ -2471,6 +2475,13 @@ function peerLocalNow() {
   return new Date(utcMs + off * 3600000);
 }
 function peerSleepHint(h) { return (h >= 23 || h < 7) ? "🌙" : (h >= 7 && h < 12) ? "☀️" : (h >= 12 && h < 18) ? "🌤️" : "🌆"; }
+function peerStatusLabel(h) {
+  if (h >= 23 || h < 7) return "可能在睡觉";
+  if (h >= 7 && h < 9) return "可能在起床";
+  if (h >= 9 && h < 18) return "可能在忙";
+  if (h >= 18 && h < 23) return "应该有空";
+  return "";
+}
 function updateTzLine() {
   const el = $("#tz-line"); if (!el) return;
   const pt = peerLocalNow();
@@ -2478,7 +2489,8 @@ function updateTzLine() {
   el.style.display = "";
   const myT = new Date();
   const fmt = d => `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-  el.textContent = `🕐 你 ${fmt(myT)} · ${cfg.peer_name || "TA"} ${fmt(pt)} ${peerSleepHint(pt.getHours())}`;
+  const label = peerStatusLabel(pt.getHours());
+  el.textContent = `🕐 你 ${fmt(myT)} · ${cfg.peer_name || "TA"} ${fmt(pt)} ${peerSleepHint(pt.getHours())}${label ? " · " + label : ""}`;
 }
 setInterval(updateTzLine, 30000);
 
@@ -2487,6 +2499,72 @@ function isPeerProbablyAsleep() {
   const h = pt.getHours();
   return h >= 23 || h < 7;
 }
+
+// ===== 最佳通话时间:从现在起24小时内,找双方本地时间都在 8:00-23:00(醒着/方便)的第一段 =====
+function bestCallWindow() {
+  if (!peer_location) return null;
+  const peerOff = peerTzOffsetHours();
+  const AWAKE_START = 8, AWAKE_END = 23;
+  const now = new Date();
+  const myH0 = now.getHours();
+  const pt0 = peerLocalNow(); const peerH0 = pt0 ? pt0.getHours() : null;
+  const nowOk = myH0 >= AWAKE_START && myH0 < AWAKE_END && peerH0 !== null && peerH0 >= AWAKE_START && peerH0 < AWAKE_END;
+  if (nowOk) return {now: true};
+  for (let i = 1; i <= 24; i++) {
+    const t = new Date(now.getTime() + i * 3600000);
+    const myH = t.getHours();
+    const utcMs = t.getTime() + t.getTimezoneOffset() * 60000;
+    const peerH = new Date(utcMs + peerOff * 3600000).getHours();
+    if (myH >= AWAKE_START && myH < AWAKE_END && peerH >= AWAKE_START && peerH < AWAKE_END) {
+      return {now: false, myTime: t, peerHour: peerH};
+    }
+  }
+  return null;
+}
+function updateCallLine() {
+  const el = $("#call-line"); if (!el) return;
+  if (!peer_location) { el.style.display = "none"; return; }
+  const w = bestCallWindow();
+  el.style.display = "";
+  if (!w) { el.textContent = "📞 这24小时内找不到双方都方便的时间段"; return; }
+  if (w.now) { el.textContent = "📞 现在双方应该都方便,适合视频通话~"; return; }
+  const fmt = d => `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,"0")}:00`;
+  el.textContent = `📞 最近合适的通话时间:${fmt(w.myTime)}(你)· ${cfg.peer_name || "TA"}那边 ${String(w.peerHour).padStart(2,"0")}:00`;
+}
+setInterval(updateCallLine, 60000);
+
+// ===== 下次见面精确倒计时(双方都能设置,存一条历史消息,跟胶囊/开关同一套做法)=====
+let meetup_ts = null;
+async function syncMeetupFromServer() {
+  try {
+    const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=200`;
+    const r = await fetch(url); const arr = await r.json();
+    const last = arr.find(m => m.type === "meetup_set");
+    meetup_ts = (last && last.payload && +last.payload.ts) || null;
+    updateMeetupLine();
+  } catch (e) {}
+}
+function setMeetup() {
+  const s = prompt("下次见面是什么时候?格式 YYYY-MM-DD HH:MM,比如 2027-02-14 18:00", meetup_ts ? "" : "");
+  if (s === null) return;
+  if (!s.trim()) { meetup_ts = null; ws_send({type: "meetup_set", to: "*", ts: 0}); updateMeetupLine(); return; }
+  const d = new Date(s.trim().replace(" ", "T") + ":00");
+  if (isNaN(d.getTime())) { toast("格式不对,要像 2027-02-14 18:00 这样"); return; }
+  meetup_ts = d.getTime();
+  ws_send({type: "meetup_set", to: "*", ts: meetup_ts});
+  updateMeetupLine();
+  toast("记下啦 💗");
+}
+function updateMeetupLine() {
+  const el = $("#meetup-line"); if (!el) return;
+  if (!meetup_ts) { el.textContent = "📅 点这里设置下次见面时间"; return; }
+  const diff = meetup_ts - Date.now();
+  if (diff <= 0) { el.textContent = "📅 见面时间到啦!🎉(点这里重新设置)"; return; }
+  const totalMin = Math.floor(diff / 60000);
+  const d = Math.floor(totalMin / 1440), h = Math.floor((totalMin % 1440) / 60), mi = totalMin % 60;
+  el.textContent = `📅 还有 ${d}天${h}小时${mi}分钟见面`;
+}
+setInterval(updateMeetupLine, 30000);
 
 function updateHomeMapIfOpen() {
   if (!$("#home").classList.contains("active") || !home_map) return;
@@ -2779,7 +2857,7 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id) {
       peer_location = {lat: msg.lat, lng: msg.lng, acc: msg.acc, ts: msg.ts};
       peer_sharing = true;
-      updateLocationBtnUI(); updateMapIfOpen(); updateHomeMapIfOpen(); refreshPeerWeather(); updateTzLine();
+      updateLocationBtnUI(); updateMapIfOpen(); updateHomeMapIfOpen(); refreshPeerWeather(); updateTzLine(); updateCallLine();
     }
   } else if (t === "avatar_update") {
     if (msg.from === cfg.peer_id) {
@@ -2793,6 +2871,12 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id && msg.vmid) { played_voice_ids.add(msg.vmid); updateReadStatuses(); }
   } else if (t === "image_opened") {
     if (msg.from === cfg.peer_id && msg.imid) { opened_image_ids.add(msg.imid); updateReadStatuses(); }
+  } else if (t === "meetup_set") {
+    if (msg.from === cfg.peer_id) {
+      meetup_ts = (+msg.ts) || null;
+      updateMeetupLine();
+      toast(meetup_ts ? cfg.peer_name + " 设置了下次见面时间 💗" : cfg.peer_name + " 清空了见面时间");
+    }
   } else if (t === "pet_ai_toggle") {
     if (msg.from === cfg.peer_id) {
       pet_ai_on = !!msg.on; updatePetAIBtn();
