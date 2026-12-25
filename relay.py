@@ -183,6 +183,8 @@ LAST_BAT = defaultdict(dict)
 LAST_SCREEN = defaultdict(dict)
 # room_id -> {client_id -> last status_text_update msg}  对方上线时重发("在干嘛"状态文字)
 LAST_STATUS = defaultdict(dict)
+# room_id -> {client_id -> last np_update msg}  "一起听"当前播放状态,给只读widget轮询用
+LAST_NP = defaultdict(dict)
 # room_id -> {client_id -> last step_update msg}  对方上线时重发(双向步数共享)
 LAST_STEPS = defaultdict(dict)
 
@@ -221,7 +223,7 @@ FAR_TRIP_KM = 20
 
 EPHEMERAL_TYPES = {"ping", "pong", "hello", "hello_ack", "peer_online", "peer_offline",
                    "location_update", "avatar_update", "read_receipt", "voice_played", "image_opened",
-                   "post_opened", "battery_update", "screen_time_update", "status_text_update", "step_update", "game", "lt_cmd",
+                   "post_opened", "battery_update", "screen_time_update", "status_text_update", "step_update", "game", "lt_cmd", "np_update",
                    "call_invite", "call_ring", "call_accept", "call_reject", "call_cancel", "call_busy",
                    "call_hangup", "call_offer", "call_answer", "call_ice", "test_ice"}  # 这些不进消息历史
                    # lt_cmd: 一起听同步指令(play/pause/seek/heartbeat),心跳每5秒一条,
@@ -648,7 +650,8 @@ async def process_request(path, request_headers):
             battery = {cid: {"level": m.get("level"), "charging": m.get("charging")} for cid, m in LAST_BAT[room].items()}
             screen = {cid: {"is_on": m.get("is_on")} for cid, m in LAST_SCREEN[room].items()}
             location = {cid: {"lat": m.get("lat"), "lng": m.get("lng")} for cid, m in LAST_LOC[room].items()}
-            return http_resp(http.HTTPStatus.OK, json.dumps({"online":online,"sharing":sharing,"battery":battery,"screen":screen,"location":location,"ts":time.time()}, ensure_ascii=False), "application/json; charset=utf-8")
+            nowplaying = {cid: {"title": m.get("title"), "artist": m.get("artist"), "playing": m.get("playing")} for cid, m in LAST_NP[room].items()}
+            return http_resp(http.HTTPStatus.OK, json.dumps({"online":online,"sharing":sharing,"battery":battery,"screen":screen,"location":location,"nowplaying":nowplaying,"ts":time.time()}, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
     if path.startswith("/trail/"):
         try:
@@ -1267,6 +1270,18 @@ async def handler(ws, path=None):
                     continue
                 LAST_SCREEN[room][client_id] = msg
                 await broadcast(room, msg, exclude_cid=client_id)
+                continue
+            if t == "np_update":
+                # "一起听"当前播放状态,给只读的NowPlaying小组件用(小组件读不到app内存,只能靠这个轮询)
+                if msg.get("off"):
+                    LAST_NP[room].pop(client_id, None)
+                    await broadcast(room, {"type": "np_update", "from": client_id, "off": True, "ts": msg["ts"]}, exclude_cid=client_id)
+                    continue
+                out = {"type": "np_update", "from": client_id, "ts": msg["ts"],
+                       "title": str(msg.get("title") or "")[:80], "artist": str(msg.get("artist") or "")[:40],
+                       "playing": bool(msg.get("playing"))}
+                LAST_NP[room][client_id] = out
+                await broadcast(room, out, exclude_cid=client_id)
                 continue
             if t == "status_text_update":
                 text = (msg.get("text") or "").strip()[:60]

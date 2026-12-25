@@ -2970,6 +2970,8 @@ function handleIncoming(msg) {
     // 只存服务器,"行动报告"打开时按需去拉,这里不用处理
   } else if (t === "lt_cmd") {
     if (msg.from === cfg.peer_id) onLtCmd(msg);
+  } else if (t === "np_update") {
+    // 只给只读小组件用(relay那边缓存了,轮询/status就能读到),app本身不用处理
   } else if (t && t.indexOf("call_") === 0) {
     if (msg.from === cfg.peer_id) CallMgr.onSignal(msg);
   } else if (t === "pong") {
@@ -4040,19 +4042,21 @@ function ltHighlightLyric(idx) {
 // 不影响安卓或网页版,拿不到插件就什么也不做
 function npSupported() { return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.NowPlaying; }
 function npSync(playing) {
-  if (!npSupported()) return;
-  const NP = window.Capacitor.Plugins.NowPlaying;
-  NP.update({
-    title: lt_current_track ? ltTrackName(lt_current_track) : "",
-    artist: cfg.peer_name || "小宸",
-    durationSec: lt_audio.duration || 0,
-    positionSec: lt_audio.currentTime || 0,
-    playing: !!playing,
-  }).catch(() => {});
+  const title = lt_current_track ? ltTrackName(lt_current_track) : "";
+  if (npSupported()) {
+    window.Capacitor.Plugins.NowPlaying.update({
+      title, artist: cfg.peer_name || "小宸",
+      durationSec: lt_audio.duration || 0,
+      positionSec: lt_audio.currentTime || 0,
+      playing: !!playing,
+    }).catch(() => {});
+  }
+  // 广播给relay缓存一份,只读小组件读不到app内存,只能靠这个轮询(跟电量/亮屏共享同一套做法)
+  sendRaw({ type: "np_update", to: "*", title, artist: cfg.me_name || "", playing: !!playing });
 }
 function npClear() {
-  if (!npSupported()) return;
-  window.Capacitor.Plugins.NowPlaying.clear().catch(() => {});
+  if (npSupported()) window.Capacitor.Plugins.NowPlaying.clear().catch(() => {});
+  sendRaw({ type: "np_update", to: "*", off: true });
 }
 (function bindNowPlayingCommands() {
   if (!npSupported()) return;
