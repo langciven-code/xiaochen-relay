@@ -35,7 +35,10 @@ html.xc-dark #decor-scene-wrap img { filter: none; }
 #decor-window-overlay { position: absolute; pointer-events: none; opacity: 0; }
 html.xc-dark #decor-window-overlay {
   opacity: 1;
-  background: rgba(236, 236, 255, .78);
+  /* 用multiply叠加而不是整块实色盖上去,是为了让窗棂格子那几条浅色分隔线还能露出来,
+     不然四块玻璃会被糊成一整块看不出"窗户"的格子结构 */
+  background: rgba(190, 195, 255, .8);
+  mix-blend-mode: multiply;
   filter: invert(1) hue-rotate(180deg);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
