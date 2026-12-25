@@ -24,6 +24,9 @@ html.xc-dark img, html.xc-dark svg.pixel-dog, html.xc-dark canvas, html.xc-dark 
 /* emoji是文字字形不是图片,天黑后被反相滤镜一扫颜色全变了(心情脸、撩TA按钮那些都很诡异)——
    通用的img规则够不着文字,这里把心情按钮和全站通用的.emoji标签都单独反相抵消掉 */
 html.xc-dark .memmood-btn, html.xc-dark .emoji { filter: invert(1) hue-rotate(180deg); }
+/* "玩一把"那些图标徽章(金色渐变底+白色图标)天黑了也保持原样不跟着反相——
+   整个.gi(底色+里面的svg图标一起)反相抵消掉,其它地方该变暗的还是照常变暗 */
+html.xc-dark .gi { filter: invert(1) hue-rotate(180deg); }
 /* 装饰小窝的房间背景是靠CSS的background-image画的,不是<img>标签,上面那条规则够不着它,
    暗黑模式下这块背景就只被最外层那层反相滤镜扫到一次,颜色全是错的。这里单独给它反相抵消掉,
    但这样一来房间背景底下那些摆件<img>就会被“反相两次”(外层一次+这层一次),颜色又会被改回去,
