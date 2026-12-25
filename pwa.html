@@ -1524,6 +1524,10 @@ const CHAT_SILENT_TYPES = new Set([
   "call_hangup", "call_offer", "call_answer", "call_ice", "test_ice", "capsule_add", "pet_ai_toggle", "meetup_set",
 ]);
 let lt_audio = new Audio();
+// iOS原生壳子上,真正出声音的播放器已经换成原生AVPlayer(见下面isIOSNative那一整套),
+// lt_audio在iOS上不再被使用;这里缓存原生那边推过来的最新播放状态,UI用这个来读进度,
+// 而不是直接读lt_audio.currentTime——安卓/网页版完全不受影响,还是直接用lt_audio。
+let lt_native_cur = { currentTime: 0, duration: 0, playing: false, ts: 0 };
 let lt_tracks = [];
 let lt_current_track = null;
 let lt_is_host = false;
@@ -2423,6 +2427,12 @@ function stopLocationSharing(manual) {
 // ========== 后台定位(装了app壳子才有,纯网页版没有这个插件,静默跳过) ==========
 function isNativeApp() {
   return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+}
+// iOS壳子且NowPlaying插件在:这种情况下"一起听"的真实播放交给原生AVPlayer(见ltPlay/ltPause等),
+// 不再用<audio>标签出声音,从根上避免WKWebView自己的音频会话跟主App抢"Now Playing"归属权
+function isIOSNative() {
+  return isNativeApp() && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === "ios"
+    && !!(window.Capacitor.Plugins && window.Capacitor.Plugins.NowPlaying);
 }
 
 let bg_watcher_id = null;
@@ -4124,11 +4134,43 @@ function ltRenderTrackList() {
   const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   listEl.innerHTML = lt_tracks.map((t, i) => {
     const playing = t.filename === lt_current_track;
-    return `<div class="music-item${playing ? " playing" : ""}" onclick="ltPlayTrackByIndex(${i})"><span class="mi-name">${esc(ltTrackName(t.filename))}</span><span class="mi-play">${playing && !lt_audio.paused ? LT_ICON.wave : LT_ICON.play}</span></div>`;
+    return `<div class="music-item${playing ? " playing" : ""}" onclick="ltPlayTrackByIndex(${i})"><span class="mi-name">${esc(ltTrackName(t.filename))}</span><span class="mi-play">${playing && !ltIsPaused() ? LT_ICON.wave : LT_ICON.play}</span></div>`;
   }).join("");
 }
 
-async function ltFetchAudioUrl(filename) {
+// ===== 真实播放的统一入口:iOS原生壳子上转发给AVPlayer插件,安卓/网页版还是用lt_audio =====
+function ltIsPaused() { return isIOSNative() ? !lt_native_cur.playing : lt_audio.paused; }
+function ltCurTime() {
+  if (!isIOSNative()) return lt_audio.currentTime;
+  const extra = lt_native_cur.playing ? (Date.now() - lt_native_cur.ts) / 1000 : 0;
+  return lt_native_cur.currentTime + extra;
+}
+function ltDuration() { return isIOSNative() ? lt_native_cur.duration : lt_audio.duration; }
+function ltSetCurTime(sec) {
+  if (isIOSNative()) {
+    lt_native_cur.currentTime = sec; lt_native_cur.ts = Date.now();
+    window.Capacitor.Plugins.NowPlaying.seekTo({ positionSec: sec }).catch(() => {});
+  } else {
+    lt_audio.currentTime = sec;
+  }
+}
+function ltPlay() {
+  if (isIOSNative()) {
+    lt_native_cur.playing = true; lt_native_cur.ts = Date.now();
+    return window.Capacitor.Plugins.NowPlaying.play().catch(() => {});
+  }
+  return lt_audio.play();
+}
+function ltPause() {
+  if (isIOSNative()) {
+    lt_native_cur.playing = false;
+    window.Capacitor.Plugins.NowPlaying.pause().catch(() => {});
+    return;
+  }
+  lt_audio.pause();
+}
+
+async function ltFetchAudioBlob(filename) {
   if (!getNetdiskKey()) throw new Error("还没填网盘Key(设置里填一下)");
   const res = await ltFetch(NETDISK_BASE_URL + "/api/files?folder=music", ltAuthHeaders());
   if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "网盘Key不对(设置里重新填一下)" : "连不上网盘(" + res.status + ")");
@@ -4139,11 +4181,30 @@ async function ltFetchAudioUrl(filename) {
   const blobRes = await ltFetch(NETDISK_BASE_URL + "/api/download/" + hit.id, ltAuthHeaders(), true);
   if (!blobRes.ok) throw new Error("下载失败(" + blobRes.status + ")");
   const blob = await blobRes.blob();
-  // WKWebView的<audio>不认没有MIME类型的blob(报"操作不支持"),原生Http插件转出来的Blob没带类型,这里按后缀名补上
+  // 没带MIME类型的blob,WKWebView的<audio>不认(报"操作不支持"),原生AVPlayer也认后缀名更稳,这里按文件名后缀补上
   const AUDIO_MIME = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg" };
   const ext = (filename.split(".").pop() || "").toLowerCase();
-  const typedBlob = blob.type ? blob : new Blob([blob], { type: AUDIO_MIME[ext] || "audio/mpeg" });
-  return URL.createObjectURL(typedBlob);
+  const mime = blob.type || AUDIO_MIME[ext] || "audio/mpeg";
+  const typedBlob = blob.type ? blob : new Blob([blob], { type: mime });
+  return { blob: typedBlob, mime };
+}
+
+async function ltFetchAudioUrl(filename) {
+  const { blob } = await ltFetchAudioBlob(filename);
+  return URL.createObjectURL(blob);
+}
+
+// iOS原生壳子专用:把下载好的歌曲字节转成base64交给原生AVPlayer播放——
+// 鉴权/下载还是在JS这边(网盘Key不用传给原生),原生只管拿到字节之后怎么播
+async function ltFetchAudioBase64(filename) {
+  const { blob, mime } = await ltFetchAudioBlob(filename);
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+  return { base64, mime };
 }
 
 async function ltFetchLyrics(filename) {
@@ -4208,26 +4269,17 @@ function ltHighlightLyric(idx) {
 
 // 锁屏/控制中心播放条(iOS独有,MPNowPlayingInfoCenter):只是把当前播放状态同步过去,
 // 不影响安卓或网页版,拿不到插件就什么也不做
-function npSupported() { return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.NowPlaying; }
+// 现在iOS上真正播放的是原生AVPlayer,它自己维护nowPlayingInfo/playbackState,
+// npSync不用再手动调插件的update了,只剩下一件事:把标题/播放态广播给relay,
+// 给只读不到app内存的小组件轮询用(跟电量/亮屏共享的同一套做法)
+function npSupported() { return isIOSNative(); }
 function npSync(playing) {
   const title = lt_current_track ? ltTrackName(lt_current_track) : "";
-  if (npSupported()) {
-    window.Capacitor.Plugins.NowPlaying.update({
-      title, artist: cfg.peer_name || "小宸",
-      durationSec: lt_audio.duration || 0,
-      positionSec: lt_audio.currentTime || 0,
-      playing: !!playing,
-    }).catch(() => {});
-    npDebugStart();
-  } else {
-    npDebugStop();
-  }
-  // 广播给relay缓存一份,只读小组件读不到app内存,只能靠这个轮询(跟电量/亮屏共享同一套做法)
+  if (npSupported()) npDebugStart(); else npDebugStop();
   sendRaw({ type: "np_update", to: "*", title, artist: cfg.me_name || "", playing: !!playing });
 }
-// 没有Mac/Xcode看不了设备日志,靠这个常驻小状态条在手机屏幕上直接看原生那边的实时状态——
-// 锁屏前记一下这行文字,解锁后马上再看一眼有没有变化(尤其engineRunning/playerPlaying这两项),
-// 把这行文字截图/念给我就行,不用再靠我瞎猜着改代码。
+// 没有Mac/Xcode看不了设备日志,靠这个常驻小状态条在手机屏幕上直接看原生AVPlayer的实时状态——
+// 锁屏前记一下这行文字,解锁后马上再看一眼有没有变化,把这行文字截图/念给我就行
 let np_debug_timer = null;
 function npDebugStart() {
   if (np_debug_timer || !npSupported()) return;
@@ -4236,9 +4288,9 @@ function npDebugStart() {
   box.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top) + 4px);left:4px;right:4px;z-index:99999;background:rgba(0,0,0,.75);color:#0f0;font-size:10px;font-family:monospace;padding:4px 6px;border-radius:6px;white-space:pre-wrap;pointer-events:none;";
   document.body.appendChild(box);
   const tick = () => {
-    window.Capacitor.Plugins.NowPlaying.status().then(s => {
-      box.textContent = "NP " + new Date().toLocaleTimeString() + " | want=" + s.wantPlaying + " engine=" + s.engineRunning + " player=" + s.playerPlaying + " cat=" + s.sessionCategory + " infoNil=" + s.nowPlayingInfoIsNil;
-    }).catch(e => { box.textContent = "NP status调用失败: " + (e && e.message ? e.message : e); });
+    window.Capacitor.Plugins.NowPlaying.getStatus().then(s => {
+      box.textContent = "NP " + new Date().toLocaleTimeString() + " | hasPlayer=" + s.hasPlayer + " playing=" + s.playing + " cur=" + (s.currentTime || 0).toFixed(1) + " dur=" + (s.duration || 0).toFixed(1) + " cat=" + s.sessionCategory;
+    }).catch(e => { box.textContent = "NP getStatus调用失败: " + (e && e.message ? e.message : e); });
   };
   tick();
   np_debug_timer = setInterval(tick, 3000);
@@ -4249,27 +4301,31 @@ function npDebugStop() {
   if (box) box.remove();
 }
 function npClear() {
-  if (npSupported()) window.Capacitor.Plugins.NowPlaying.clear().catch(() => {});
+  if (isIOSNative()) window.Capacitor.Plugins.NowPlaying.stop().catch(() => {});
   sendRaw({ type: "np_update", to: "*", off: true });
   npDebugStop();
 }
 (function bindNowPlayingCommands() {
-  if (!npSupported()) return;
+  if (!isNativeApp() || !window.Capacitor.Plugins || !window.Capacitor.Plugins.NowPlaying) return;
   window.Capacitor.Plugins.NowPlaying.addListener("command", (ev) => {
     switch (ev.action) {
-      case "play": if (lt_audio.paused) ltTogglePause(); break;
-      case "pause": if (!lt_audio.paused) ltTogglePause(); break;
+      case "play": if (ltIsPaused()) ltTogglePause(); break;
+      case "pause": if (!ltIsPaused()) ltTogglePause(); break;
       case "toggle": ltTogglePause(); break;
       case "next": ltPlayAdjacent(1); break;
       case "previous": ltPlayAdjacent(-1); break;
       case "seek":
         if (lt_current_track && ev.positionMs != null) {
-          lt_audio.currentTime = ev.positionMs / 1000;
+          lt_native_cur.currentTime = ev.positionMs / 1000; lt_native_cur.ts = Date.now();
           sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "seek", position_ms: ev.positionMs, ts: Date.now() / 1000 });
-          npSync(!lt_audio.paused);
+          npSync(!ltIsPaused());
         }
         break;
     }
+  });
+  // 原生AVPlayer每0.25秒推一次真实进度,UI(进度条/歌词同步)读这份缓存而不是再异步轮询
+  window.Capacitor.Plugins.NowPlaying.addListener("timeUpdate", (ev) => {
+    lt_native_cur = { currentTime: ev.currentTime || 0, duration: ev.duration || 0, playing: !!ev.playing, ts: Date.now() };
   });
 })();
 
@@ -4277,15 +4333,21 @@ async function ltPlayTrack(filename, positionMs, fromRemote) {
   positionMs = positionMs || 0;
   try {
     if (lt_current_track !== filename) {
-      const url = await ltFetchAudioUrl(filename);
-      lt_audio.src = url;
+      if (isIOSNative()) {
+        const { base64, mime } = await ltFetchAudioBase64(filename);
+        await window.Capacitor.Plugins.NowPlaying.load({ base64, mime, title: ltTrackName(filename), artist: cfg.peer_name || "小宸" });
+        lt_native_cur = { currentTime: 0, duration: 0, playing: false, ts: Date.now() };
+      } else {
+        const url = await ltFetchAudioUrl(filename);
+        lt_audio.src = url;
+      }
       lt_current_track = filename;
       lt_lyrics = await ltFetchLyrics(filename);
       lt_lyric_idx = -1;
       ltRenderLyricsBox();
     }
-    lt_audio.currentTime = positionMs / 1000;
-    await lt_audio.play();
+    ltSetCurTime(positionMs / 1000);
+    await ltPlay();
     lt_is_host = !fromRemote;
     const name = ltTrackName(filename);
     $("#mp-title").textContent = name;
@@ -4341,15 +4403,15 @@ function ltUpdateTopStatus() {
 function ltTogglePause() {
   if (!lt_current_track) return;
   hpImpact("light");
-  if (!lt_audio.paused) {
-    lt_audio.pause();
+  if (!ltIsPaused()) {
+    ltPause();
     ltSetToggleIcon(false);
-    sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "pause", position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
+    sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "pause", position_ms: Math.round(ltCurTime() * 1000), ts: Date.now() / 1000 });
     npSync(false);
   } else {
-    lt_audio.play();
+    ltPlay();
     ltSetToggleIcon(true);
-    sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "resume", position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
+    sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "resume", position_ms: Math.round(ltCurTime() * 1000), ts: Date.now() / 1000 });
     npSync(true);
   }
   ltRenderTrackList();
@@ -4376,8 +4438,8 @@ function ltStop() {
   if (!lt_current_track) return;
   const name = ltTrackName(lt_current_track);
   ltFinalizeSession(name);
-  lt_audio.pause();
-  lt_audio.currentTime = 0;
+  ltPause();
+  ltSetCurTime(0);
   lt_current_track = null;
   lt_lyrics = []; lt_lyric_idx = -1;
   lt_session_start = 0;
@@ -4396,13 +4458,13 @@ let lt_seeking = false;
   if (!bar) return;
   bar.addEventListener("input", () => { lt_seeking = true; });
   bar.addEventListener("change", () => {
-    if (!lt_current_track || !lt_audio.duration) { lt_seeking = false; return; }
+    if (!lt_current_track || !ltDuration()) { lt_seeking = false; return; }
     const pct = Number(bar.value) / 1000;
-    const newTime = pct * lt_audio.duration;
-    lt_audio.currentTime = newTime;
+    const newTime = pct * ltDuration();
+    ltSetCurTime(newTime);
     lt_seeking = false;
     sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "seek", position_ms: Math.round(newTime * 1000), ts: Date.now() / 1000 });
-    npSync(!lt_audio.paused);
+    npSync(!ltIsPaused());
   });
 })();
 
@@ -4413,22 +4475,22 @@ function onLtCmd(msg) {
   if (action === "play") {
     ltPlayTrack(msg.track, msg.position_ms || 0, true);
   } else if (action === "pause") {
-    lt_audio.pause();
+    ltPause();
     ltSetToggleIcon(false);
     ltRenderTrackList();
     npSync(false);
   } else if (action === "resume") {
-    if (msg.position_ms != null) lt_audio.currentTime = msg.position_ms / 1000;
-    lt_audio.play();
+    if (msg.position_ms != null) ltSetCurTime(msg.position_ms / 1000);
+    ltPlay();
     ltSetToggleIcon(true);
     ltRenderTrackList();
     npSync(true);
   } else if (action === "seek") {
-    lt_audio.currentTime = (msg.position_ms || 0) / 1000;
-    npSync(!lt_audio.paused);
+    ltSetCurTime((msg.position_ms || 0) / 1000);
+    npSync(!ltIsPaused());
   } else if (action === "stop") {
     ltFinalizeSession(ltTrackName(lt_current_track || ""));
-    lt_audio.pause(); lt_audio.currentTime = 0;
+    ltPause(); ltSetCurTime(0);
     lt_current_track = null; lt_lyrics = []; lt_lyric_idx = -1;
     lt_session_start = 0;
     $("#music-player").classList.remove("active");
@@ -4437,17 +4499,17 @@ function onLtCmd(msg) {
     toast(cfg.peer_name + "结束一起听啦~");
     ltRenderTrackList();
   } else if (action === "heartbeat") {
-    if (lt_current_track === msg.track && !lt_audio.paused) {
-      const diffMs = Math.abs(lt_audio.currentTime * 1000 - (msg.position_ms || 0));
-      if (diffMs > 1500) lt_audio.currentTime = (msg.position_ms || 0) / 1000;
+    if (lt_current_track === msg.track && !ltIsPaused()) {
+      const diffMs = Math.abs(ltCurTime() * 1000 - (msg.position_ms || 0));
+      if (diffMs > 1500) ltSetCurTime((msg.position_ms || 0) / 1000);
     }
   }
 }
 
 // 每5秒:自己在放就报一次心跳给对方对齐进度
 setInterval(() => {
-  if (lt_current_track && !lt_audio.paused) {
-    sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "heartbeat", track: lt_current_track, position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
+  if (lt_current_track && !ltIsPaused()) {
+    sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "heartbeat", track: lt_current_track, position_ms: Math.round(ltCurTime() * 1000), ts: Date.now() / 1000 });
   }
 }, 5000);
 
@@ -4456,7 +4518,7 @@ setInterval(() => {
   if (!lt_current_track) { lt_tick_last = 0; return; }
   ltUpdateTopStatus();
   const now = Date.now();
-  if (!lt_audio.paused) {
+  if (!ltIsPaused()) {
     if (lt_tick_last) {
       const delta = now - lt_tick_last;
       if (peer_online) lt_together_ms += delta; else lt_solo_ms += delta;
@@ -4465,14 +4527,14 @@ setInterval(() => {
   } else {
     lt_tick_last = 0;
   }
-  const t = lt_audio.currentTime;
-  const dur = lt_audio.duration || 0;
+  const t = ltCurTime();
+  const dur = ltDuration() || 0;
   if (!lt_seeking) {
     $("#mp-seek").value = dur ? Math.round((t / dur) * 1000) : 0;
     $("#mp-time-cur").textContent = ltFmtTime(t);
     $("#mp-time-dur").textContent = ltFmtTime(dur);
   }
-  if (!lt_lyrics.length || lt_audio.paused) return;
+  if (!lt_lyrics.length || ltIsPaused()) return;
   let idx = lt_lyric_idx;
   while (idx + 1 < lt_lyrics.length && lt_lyrics[idx + 1][0] <= t) idx++;
   if (idx !== lt_lyric_idx && idx >= 0) {
@@ -4483,10 +4545,13 @@ setInterval(() => {
 
 // ===== 关于 =====
 // 每次改完东西上线前,把这里的版本号往上提一格,CHANGELOG 顶部加一条新记录
-const PWA_VERSION = "2.2.0";
+const PWA_VERSION = "2.3.0";
 // 下面这份是把网页/服务端(xiaochen-relay)和iOS/安卓原生壳(xiaochen-app)两个仓库的提交记录
 // 全部按日期对齐重新捋过一遍写的,确保没有漏掉原生那边(App壳子、CI、通话、分享、桌面小组件等)的内容
 const CHANGELOG = [
+  {v: "2.3.0", d: "2026-12-25", items: [
+    "彻底重做iOS锁屏/控制中心播放条:之前是用WKWebView的<audio>出声音、主App另外假装在播放来骗系统,会跟WebKit自己的音频会话抢锁屏播放条归属权;现在iOS上真正的播放改成原生AVPlayer来做,主App进程是唯一一个真的在出声音的音频会话,从根上解决播放条不出来/出来得慢/要手动点两下的问题",
+  ]},
   {v: "2.2.0", d: "2026-12-25", items: [
     "对局记录新增总战绩排行榜:两人总胜场对比 + 各游戏战绩一览",
     "设置里新增「权限 / 电池一键自检」:检测通知权限、位置权限、安卓电池优化白名单,一键跳转去开启",
