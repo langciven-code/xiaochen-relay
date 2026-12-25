@@ -4335,7 +4335,8 @@ function npSync(playing) {
 // iOS这边明确排除掉:已经有专门的原生AVPlayer+MPNowPlayingInfoCenter方案了,
 // 这里再掺一脚容易跟WKWebView自己的媒体会话又打起来,重蹈之前锁屏抢归属权的覆辙。
 function npSyncWebMediaSession(playing) {
-  console.log("[npDebug] called, isIOSNative=" + isIOSNative() + " hasMediaSession=" + ("mediaSession" in navigator) + " track=" + lt_current_track);
+  console.log("[npDebug] called, isIOSNative=" + isIOSNative() + " hasMediaSession=" + ("mediaSession" in navigator) + " typeofMS=" + (typeof navigator.mediaSession) + " track=" + lt_current_track + " UA=" + navigator.userAgent);
+  console.log("[npDebug] mediaKeys=" + Object.keys(navigator).filter(k => /media/i.test(k)).join(","));
   if (isIOSNative() || !("mediaSession" in navigator)) return;
   if (!lt_current_track) { navigator.mediaSession.playbackState = "none"; return; }
   try {
