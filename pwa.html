@@ -4326,7 +4326,43 @@ function npSupported() { return isIOSNative(); }
 function npSync(playing) {
   const title = lt_current_track ? ltTrackName(lt_current_track) : "";
   sendRaw({ type: "np_update", to: "*", title, artist: cfg.me_name || "", playing: !!playing });
+  npSyncWebMediaSession(playing);
 }
+// 安卓/网页版的锁屏·通知栏播放卡片:查过了,系统其实已经自动建了一个播放会话
+// (dumpsys能看到active=true),但metadata/state一直是null,所以死活不显示——
+// 从来没调用过网页自己的标准Media Session API去告诉系统现在放的是哪首歌、播没播。
+// 这个不用像iOS那样写原生插件,Chromium WebView自带支持,纯JS就行。
+// iOS这边明确排除掉:已经有专门的原生AVPlayer+MPNowPlayingInfoCenter方案了,
+// 这里再掺一脚容易跟WKWebView自己的媒体会话又打起来,重蹈之前锁屏抢归属权的覆辙。
+function npSyncWebMediaSession(playing) {
+  if (isIOSNative() || !("mediaSession" in navigator)) return;
+  if (!lt_current_track) { navigator.mediaSession.playbackState = "none"; return; }
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: ltTrackName(lt_current_track),
+    artist: cfg.peer_name || "小宸",
+  });
+  navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+  try {
+    if (lt_audio.duration) {
+      navigator.mediaSession.setPositionState({ duration: lt_audio.duration, playbackRate: 1, position: Math.min(lt_audio.currentTime, lt_audio.duration) });
+    }
+  } catch (e) {}
+}
+(function bindWebMediaSessionActions() {
+  if (isIOSNative() || !("mediaSession" in navigator)) return;
+  navigator.mediaSession.setActionHandler("play", () => { if (ltIsPaused()) ltTogglePause(); });
+  navigator.mediaSession.setActionHandler("pause", () => { if (!ltIsPaused()) ltTogglePause(); });
+  navigator.mediaSession.setActionHandler("previoustrack", () => ltPlayAdjacent(-1));
+  navigator.mediaSession.setActionHandler("nexttrack", () => ltPlayAdjacent(1));
+  try {
+    navigator.mediaSession.setActionHandler("seekto", (details) => {
+      if (!lt_current_track || details.seekTime == null) return;
+      ltSetCurTime(details.seekTime);
+      sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "seek", position_ms: Math.round(details.seekTime * 1000), ts: Date.now() / 1000 });
+      npSync(!ltIsPaused());
+    });
+  } catch (e) {}
+})();
 // 排查锁屏播放问题时加的屏幕常驻调试条,问题已经解决,正式版不再显示——
 // 函数留着没删(NowPlaying.getStatus()原生那边也还在),以后真出问题了,
 // 把NP_DEBUG_ENABLED改成true就能立刻重新用这套诊断,不用再现写一遍。
@@ -4353,6 +4389,7 @@ function npDebugStop() {
 }
 function npClear() {
   if (isIOSNative()) window.Capacitor.Plugins.NowPlaying.stop().catch(() => {});
+  else if ("mediaSession" in navigator) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; }
   sendRaw({ type: "np_update", to: "*", off: true });
   npDebugStop();
 }
@@ -4606,10 +4643,13 @@ setInterval(() => {
 
 // ===== 关于 =====
 // 每次改完东西上线前,把这里的版本号往上提一格,CHANGELOG 顶部加一条新记录
-const PWA_VERSION = "2.5.0";
+const PWA_VERSION = "2.6.0";
 // 下面这份是把网页/服务端(xiaochen-relay)和iOS/安卓原生壳(xiaochen-app)两个仓库的提交记录
 // 全部按日期对齐重新捋过一遍写的,确保没有漏掉原生那边(App壳子、CI、通话、分享、桌面小组件等)的内容
 const CHANGELOG = [
+  {v: "2.6.0", d: "2026-12-25", items: [
+    "安卓/网页版一起听新增锁屏·通知栏播放卡片(用的是浏览器自带的Media Session标准API,之前一直没接,系统播放会话建了但不显示内容);支持锁屏直接播放/暂停/上一首/下一首",
+  ]},
   {v: "2.5.0", d: "2026-12-25", items: [
     "一起听最终收尾:单曲循环模式下,上一首/下一首按键改成重新播放当前歌(不是真的切歌);iOS锁屏/切应用后的续播延迟从0.8秒降到0.35秒;去掉排查用的屏幕调试条",
   ]},
