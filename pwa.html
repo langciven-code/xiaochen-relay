@@ -743,6 +743,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
         </div>
         <div class="hh-days">💕 在一起 <span class="num" id="love-days">0</span> <span class="unit">天</span></div>
         <div class="bat-line" id="status-line" style="display:none;"><span id="status-peer-text"></span></div>
+        <div class="bat-line" id="tz-line" style="display:none;"></div>
       </div>
       <div class="hh-statline">
         <div class="hh-sitem" id="bat-line" onclick="onBatLineTap()"><div class="ic">🔋</div><div class="lb">TA的电量</div><div class="vl" id="bat-peer">--</div></div>
@@ -1534,6 +1535,7 @@ function enterMain() {
   applyAvatars(); loadAvatars(); loadHistory(); connectWS();
   updateLoveDays();
   syncPetAIToggleFromServer();
+  updateTzLine();
   restoreLocationSharing();
   initBattery();
   initScreenTime();
@@ -2460,6 +2462,32 @@ function initHomeMap() {
     updateHomeMapIfOpen();
   }, 80);
 }
+// ========== 异地恋时差(没法拿到对方手机的真实时区,只能用她定位的经度估算,
+// 每15度算1小时,跟实际时区可能差halfhour级别的误差,够"大概知道她那边几点"用了)==========
+function peerTzOffsetHours() { return peer_location ? Math.round(peer_location.lng / 15) : null; }
+function peerLocalNow() {
+  const off = peerTzOffsetHours(); if (off === null) return null;
+  const utcMs = Date.now() + new Date().getTimezoneOffset() * 60000;
+  return new Date(utcMs + off * 3600000);
+}
+function peerSleepHint(h) { return (h >= 23 || h < 7) ? "🌙" : (h >= 7 && h < 12) ? "☀️" : (h >= 12 && h < 18) ? "🌤️" : "🌆"; }
+function updateTzLine() {
+  const el = $("#tz-line"); if (!el) return;
+  const pt = peerLocalNow();
+  if (!pt) { el.style.display = "none"; return; }
+  el.style.display = "";
+  const myT = new Date();
+  const fmt = d => `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  el.textContent = `🕐 你 ${fmt(myT)} · ${cfg.peer_name || "TA"} ${fmt(pt)} ${peerSleepHint(pt.getHours())}`;
+}
+setInterval(updateTzLine, 30000);
+
+function isPeerProbablyAsleep() {
+  const pt = peerLocalNow(); if (!pt) return false;
+  const h = pt.getHours();
+  return h >= 23 || h < 7;
+}
+
 function updateHomeMapIfOpen() {
   if (!$("#home").classList.contains("active") || !home_map) return;
   if (home_my_marker) { home_map.removeLayer(home_my_marker); home_my_marker = null; }
@@ -2751,7 +2779,7 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id) {
       peer_location = {lat: msg.lat, lng: msg.lng, acc: msg.acc, ts: msg.ts};
       peer_sharing = true;
-      updateLocationBtnUI(); updateMapIfOpen(); updateHomeMapIfOpen(); refreshPeerWeather();
+      updateLocationBtnUI(); updateMapIfOpen(); updateHomeMapIfOpen(); refreshPeerWeather(); updateTzLine();
     }
   } else if (t === "avatar_update") {
     if (msg.from === cfg.peer_id) {
@@ -3277,10 +3305,17 @@ function sendApology() {
 }
 function sendText() {
   const txt = $("#text-input").value.trim(); if (!txt) return;
+  if (isPeerProbablyAsleep() && !dnd_warned_this_session) {
+    const pt = peerLocalNow();
+    const h = pt ? String(pt.getHours()).padStart(2,"0") + ":" + String(pt.getMinutes()).padStart(2,"0") : "";
+    if (!confirm((cfg.peer_name || "TA") + "那边现在大概是 " + h + ",可能在睡觉,确定要发吗?")) return;
+    dnd_warned_this_session = true; // 这次会话问过一次就不重复烦你,免得连着发好几条消息每条都弹
+  }
   const msg = {type: "whisper", to: cfg.peer_id, text: txt};
   if (quoted_text) msg.quote = quoted_text;
   if (sendRaw(msg)) { $("#text-input").value = ""; clearQuote(); }
 }
+let dnd_warned_this_session = false;
 
 // ===== 引用 =====
 function quoteActiveMsg() { quoted_text = active_msg_text; $("#quote-text").textContent = quoted_text; $("#quote-bar").classList.add("show"); hideMsgMenu(); showView("chat"); setTimeout(() => $("#text-input").focus(), 200); }
