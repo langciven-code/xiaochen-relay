@@ -550,6 +550,17 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 #about-modal .cl-ver span { font-size: 11px; color: #bbb; }
 #about-modal .cl-items { margin: 4px 0 0; padding-left: 18px; }
 #about-modal .cl-items li { font-size: 12px; color: #8a7a62; line-height: 1.7; }
+.sc-body { text-align: left; padding: 8px 0 4px; }
+.sc-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #f1e9d9; }
+.sc-row:last-child { border-bottom: none; }
+.sc-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.sc-dot.ok { background: #6a9a4a; }
+.sc-dot.bad { background: #c9533f; }
+.sc-dot.na { background: #ccc; }
+.sc-info { flex: 1; }
+.sc-name { font-size: 13.5px; color: #4a3820; font-weight: 600; }
+.sc-desc { font-size: 11.5px; color: #a0895f; margin-top: 2px; }
+.sc-fix { font-size: 12px; color: #fff; background: #c98a3f; border-radius: 10px; padding: 6px 12px; white-space: nowrap; }
 #about-modal .close { width: 100%; margin-top: 16px; padding: 12px; background: #c98a3f; color: #fff; border-radius: 14px; font-size: 14px; font-weight: 600; }
 
 /* ===== 设置(视图,不再是弹窗) ===== */
@@ -685,6 +696,20 @@ button.danger:active { background: #f6efe4; }
 .rec-body { padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
 .rec-sum { background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 3px 10px rgba(74,56,32,.07); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px; color: #4a3820; line-height: 1.8; }
 .rec-sum b { color: #c98a3f; }
+.lb-card { background: linear-gradient(155deg,#fff6e8,#fff); border: 1px solid #efe0c2; box-shadow: 0 4px 14px rgba(74,56,32,.09); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.lb-ttl { font-size: 14px; font-weight: 700; color: #4a3820; margin-bottom: 12px; }
+.lb-vs { display: flex; align-items: center; gap: 10px; }
+.lb-side { text-align: center; min-width: 54px; }
+.lb-side b { display: block; font-size: 20px; color: #c98a3f; }
+.lb-side span { font-size: 11px; color: #a0895f; }
+.lb-bar { flex: 1; height: 8px; border-radius: 4px; background: #f3e9d5; overflow: hidden; }
+.lb-bar-fill { height: 100%; background: linear-gradient(90deg,#dba43f,#c98a3f); }
+.lb-lead { text-align: center; font-size: 12px; color: #a0895f; margin-top: 10px; }
+.lb-rows { margin-top: 12px; border-top: 1px dashed #efe0c2; padding-top: 10px; }
+.lb-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #4a3820; padding: 5px 0; }
+.lb-row-icon { width: 20px; text-align: center; }
+.lb-row-name { flex: 1; color: #8a7a62; }
+.lb-row-score { font-weight: 700; color: #c98a3f; }
 .rec-item { background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 3px 10px rgba(74,56,32,.06); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
 .rec-top { display: flex; justify-content: space-between; font-size: 13px; color: #4a3820; font-weight: 600; }
 .rec-top span { font-weight: 400; font-size: 11px; color: #a0895f; }
@@ -1292,7 +1317,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
   <!-- 对局记录 -->
   <div id="view-records" class="view">
     <div class="view-head"><button class="back-btn" onclick="showView('games')">‹</button><span class="vtitle">📜 对局记录</span></div>
-    <div class="view-body rec-body"><div id="rec-summary"></div><div id="rec-list"></div></div>
+    <div class="view-body rec-body"><div id="rec-board"></div><div id="rec-summary"></div><div id="rec-list"></div></div>
   </div>
 
   <!-- 棋谱复盘 -->
@@ -1340,6 +1365,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
       <button onclick="exportChatHistory()">📥 导出聊天记录</button>
       <button onclick="exportDiaryHistory()">📥 导出日记</button>
       <button onclick="exportAllImages()">📥 导出图片</button>
+      <button onclick="openSelfCheckModal()">🔍 权限 / 电池一键自检</button>
       <button onclick="openAboutModal()">ℹ️ 关于小宸</button>
       <button class="danger" onclick="clearAvatars()">🗑 重置头像为默认</button>
       <button class="danger" onclick="clearLocalCache()">🗑 清本地消息缓存</button>
@@ -1406,6 +1432,15 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
       <div class="about-cl" id="about-changelog"></div>
     </div>
     <button class="close" onclick="closeAboutModal()">关闭</button>
+  </div>
+</div>
+
+<!-- 权限/电池自检 -->
+<div id="selfcheck-modal" class="modal-mask">
+  <div class="sheet">
+    <h3>🔍 权限 / 电池一键自检</h3>
+    <div class="sc-body" id="sc-body"><div class="games-note">检测中…</div></div>
+    <button class="close" onclick="closeSelfCheckModal()">关闭</button>
   </div>
 </div>
 
@@ -4417,8 +4452,13 @@ setInterval(() => {
 
 // ===== 关于 =====
 // 每次改完东西上线前,把这里的版本号往上提一格,CHANGELOG 顶部加一条新记录
-const PWA_VERSION = "2.1.0";
+const PWA_VERSION = "2.2.0";
 const CHANGELOG = [
+  {v: "2.2.0", d: "2026-12-25", items: [
+    "对局记录新增总战绩排行榜:两人总胜场对比 + 各游戏战绩一览",
+    "设置里新增「权限 / 电池一键自检」:检测通知权限、位置权限、安卓电池优化白名单,一键跳转去开启",
+    "补全了 2.1.0 之前所有版本的更新日志",
+  ]},
   {v: "2.1.0", d: "2026-12-25", items: [
     "跳一跳支持联机:两人轮流跳同一条跑道,共享得分",
     "跳一跳蓄力改成按钮,不用再点柱子",
@@ -4431,7 +4471,31 @@ const CHANGELOG = [
     "修复安卓角标在部分情况下不显示的问题",
     "修复 iOS 锁屏/控制中心听歌进度条不显示的问题",
   ]},
-  {v: "2.0.1", d: "更早", items: ["2.1.0 之前的更新没有留存逐条记录,之后每次更新都会记在这里"]},
+  {v: "2.0.1", d: "2026-12-25", items: [
+    "角标/锁屏播放条修复:安卓角标需要真正弹窗要通知权限才会生效;iOS 锁屏播放条需要真正激活音频会话才会显示",
+    "新增双时区时钟、最佳通话时间建议、精确的见面/纪念日倒计时",
+    "一起听:修复安卓/网页端部分情况下加载失败、歌词不同步的问题",
+    "修复消息已读回执在后台/锁屏时误发的问题",
+    "新增跟随时间/系统/手动切换的昼夜外观模式",
+  ]},
+  {v: "1.2.0", d: "2026-12-24", items: [
+    "新增语音/视频通话,支持屏幕共享",
+    "新增真心话大冒险、飞行棋、大富翁、羊了个羊、猜数字、抢红包等小游戏",
+    "新增时光胶囊:写一封信,到指定日期才能打开",
+    "新增小宸AI:可以在聊天里偶尔插话",
+    "主页、小窝、休闲页视觉大改版,统一温馨简约风格",
+    "心情记录改成日历热力图样式,和日记合并",
+    "电量/步数/亮屏等后台数据同步优化,更新更及时",
+  ]},
+  {v: "1.1.0", d: "2026-12-23", items: [
+    "新增一起听:两人同步播放音乐、滚动歌词",
+    "定位换成高德地图:真实地址、中文地名、当地天气",
+    "新增两人共用的购物清单",
+    "装饰小窝大升级:六个房间、真实像素风素材、家具可拖拽摆放",
+    "新增金币和每日任务系统",
+    "底部导航改版,新增心情日历",
+  ]},
+  {v: "1.0.0", d: "2026-12-22", items: ["小宸上线:聊天、养小宸、纪念日、位置共享等基础功能"]},
 ];
 function openAboutModal() {
   $("#about-ver").textContent = PWA_VERSION;
@@ -4442,6 +4506,71 @@ function openAboutModal() {
   $("#about-modal").classList.add("active");
 }
 function closeAboutModal() { $("#about-modal").classList.remove("active"); }
+
+// ========== 设置里的一键自检:通知权限 / 位置权限 / 安卓电池优化白名单 ==========
+function scRow(dot, name, desc, fixLabel, fixFn) {
+  return '<div class="sc-row"><span class="sc-dot ' + dot + '"></span><div class="sc-info"><div class="sc-name">' + name + '</div><div class="sc-desc">' + desc + '</div></div>' +
+    (fixFn ? '<button class="sc-fix" onclick="' + fixFn + '">' + fixLabel + '</button>' : '') + '</div>';
+}
+async function openSelfCheckModal() {
+  $("#selfcheck-modal").classList.add("active");
+  $("#sc-body").innerHTML = '<div class="games-note">检测中…</div>';
+  const rows = [];
+  // 通知权限
+  try {
+    if (isNativeApp() && window.Capacitor.Plugins.LocalNotifications) {
+      const p = await window.Capacitor.Plugins.LocalNotifications.checkPermissions();
+      const ok = p.display === "granted";
+      rows.push(scRow(ok ? "ok" : "bad", "消息通知权限", ok ? "已开启,能正常收到提醒" : "没开启,收不到消息/角标提醒",
+        ok ? "" : "去开启", ok ? null : "scOpenAppSettings()"));
+    } else if (window.Notification) {
+      const ok = Notification.permission === "granted";
+      rows.push(scRow(ok ? "ok" : "bad", "消息通知权限(网页)", ok ? "已允许" : "浏览器未允许通知", ok ? "" : "去申请", ok ? null : "scAskWebNotif()"));
+    } else {
+      rows.push(scRow("na", "消息通知权限", "当前环境不支持检测", "", null));
+    }
+  } catch (e) { rows.push(scRow("na", "消息通知权限", "检测失败: " + e.message, "", null)); }
+  // 位置权限
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      const st = await navigator.permissions.query({name: "geolocation"});
+      const ok = st.state === "granted";
+      rows.push(scRow(ok ? "ok" : (st.state === "denied" ? "bad" : "na"), "位置权限",
+        ok ? "已允许,定位共享能正常工作" : (st.state === "denied" ? "被拒绝了,定位共享不会工作" : "还没请求过,打开定位共享时会弹窗"),
+        st.state === "denied" ? "去开启" : "", st.state === "denied" ? "scOpenAppSettings()" : null));
+    } else {
+      rows.push(scRow("na", "位置权限", "当前环境不支持检测", "", null));
+    }
+  } catch (e) { rows.push(scRow("na", "位置权限", "检测失败: " + e.message, "", null)); }
+  // 安卓电池优化白名单
+  if (isNativeApp() && /android/i.test(navigator.userAgent)) {
+    try {
+      const r = await window.Capacitor.Plugins.Badge.checkBatteryOptimization();
+      rows.push(scRow(r.ignoring ? "ok" : "bad", "电池优化白名单",
+        r.ignoring ? "已在白名单,后台不容易被系统杀掉" : "不在白名单,后台可能被系统限制,消息/定位会延迟",
+        r.ignoring ? "" : "去设置", r.ignoring ? null : "scOpenBatterySettings()"));
+    } catch (e) {
+      rows.push(scRow("na", "电池优化白名单", "当前App版本还不支持检测这项,更新到最新版后再来看", "", null));
+    }
+  } else if (!isNativeApp()) {
+    rows.push(scRow("na", "电池优化白名单", "网页版不涉及这项", "", null));
+  } else {
+    rows.push(scRow("na", "电池优化白名单", "iOS 没有这个机制,不用管", "", null));
+  }
+  $("#sc-body").innerHTML = rows.join("");
+}
+function closeSelfCheckModal() { $("#selfcheck-modal").classList.remove("active"); }
+async function scOpenAppSettings() {
+  try { if (window.Capacitor.Plugins.Badge) await window.Capacitor.Plugins.Badge.openAppSettings(); }
+  catch (e) { toast("打不开系统设置,手动去系统设置里找「小宸」"); }
+}
+async function scOpenBatterySettings() {
+  try { await window.Capacitor.Plugins.Badge.openBatteryOptimizationSettings(); }
+  catch (e) { toast("当前App版本还不支持,更新到最新版后再试"); }
+}
+async function scAskWebNotif() {
+  try { await Notification.requestPermission(); openSelfCheckModal(); } catch (e) {}
+}
 
 // ===== 导出聊天记录(存到手机本地,就算app闪退聊天记录也还在) =====
 async function exportChatHistory() {
@@ -7323,7 +7452,44 @@ async function loadRecords() {
   } catch (e) { $("#rec-list").innerHTML = '<div class="games-note">记录加载失败</div>'; return; }
   renderRecords();
 }
+// 总战绩排行榜:汇总所有带输赢的游戏,看两人总胜场谁多,外加各项目最佳战绩一览
+const LB_WIN_GAMES = [
+  {k: "gomoku", icon: "⚫", name: "五子棋", solo: "other"},
+  {k: "guess", icon: "🔢", name: "猜数字"},
+  {k: "redpacket", icon: "🧧", name: "抢红包"},
+  {k: "fx", icon: "🚗", name: "飞行棋"},
+  {k: "mf", icon: "💰", name: "大富翁"},
+  {k: "yang_pvp", icon: "🐑", name: "羊了个羊"},
+];
+function renderLeaderboard() {
+  const box = $("#rec-board"); if (!box) return;
+  if (!rec_cache.length) { box.innerHTML = ""; return; }
+  const totalWin = {}; totalWin[cfg.my_id] = 0; totalWin[cfg.peer_id] = 0;
+  let totalGames = 0;
+  const perGame = LB_WIN_GAMES.map(g => {
+    let rows = rec_cache.filter(r => r.game === g.k);
+    if (g.solo === "other") rows = rows.filter(r => r.other !== "ai");
+    const w = {}; w[cfg.my_id] = 0; w[cfg.peer_id] = 0;
+    rows.forEach(r => { if (r.winner && r.winner in w) { w[r.winner]++; totalWin[r.winner]++; } });
+    totalGames += rows.length;
+    return {...g, n: rows.length, mine: w[cfg.my_id], peer: w[cfg.peer_id]};
+  }).filter(g => g.n > 0);
+  if (!totalGames) { box.innerHTML = ""; return; }
+  const mine = totalWin[cfg.my_id], peer = totalWin[cfg.peer_id], sumW = mine + peer || 1;
+  const leaderTxt = mine === peer ? "打成平手 🤝" : (mine > peer ? cfg.me_name : cfg.peer_name) + " 暂时领先 👑";
+  box.innerHTML = '<div class="lb-card">' +
+    '<div class="lb-ttl">🏆 对战总战绩</div>' +
+    '<div class="lb-vs"><div class="lb-side"><b>' + mine + '</b><span>' + cfg.me_name + '</span></div>' +
+    '<div class="lb-bar"><div class="lb-bar-fill" style="width:' + Math.round(mine / sumW * 100) + '%"></div></div>' +
+    '<div class="lb-side"><b>' + peer + '</b><span>' + cfg.peer_name + '</span></div></div>' +
+    '<div class="lb-lead">' + leaderTxt + ' · 共 ' + totalGames + ' 局带输赢的对战</div>' +
+    '<div class="lb-rows">' + perGame.map(g =>
+      '<div class="lb-row"><span class="lb-row-icon">' + g.icon + '</span><span class="lb-row-name">' + g.name + '</span>' +
+      '<span class="lb-row-score">' + g.mine + ' : ' + g.peer + '</span></div>'
+    ).join("") + '</div></div>';
+}
 function renderRecords() {
+  renderLeaderboard();
   const goAll = rec_cache.filter(r => r.game === "gomoku");
   const pvp = goAll.filter(r => r.other !== "ai"), ai = goAll.filter(r => r.other === "ai");
   const w = {}; w[cfg.my_id] = 0; w[cfg.peer_id] = 0; let tie = 0;
