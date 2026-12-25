@@ -1510,8 +1510,10 @@ let map_view_initialized = false; // 每次打开"定位"页重新定一次视�
 // 只在高德没图块的低缩放级别生效(minZoom/maxZoom分层,互不打架),这样两人隔多远都有图能看,
 // 到了国内常用的缩放级别又切回高德(中文地名、样式跟其它地方一致)。
 function addDualBasemap(m) {
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd", maxZoom: 6, minZoom: 0,
+  // 先试过CartoCDN的免费图块,实测早就改成要API Key了,图块直接显示"API KEY REQUIRED"水印,
+  // 换成OpenStreetMap官方的标准图块(真正免费不用key,全球覆盖)
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    subdomains: "abc", maxZoom: 6, minZoom: 0,
   }).addTo(m);
   L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}", {
     subdomains: "1234", maxZoom: 18, minZoom: 6,
@@ -4687,10 +4689,13 @@ setInterval(() => {
 
 // ===== 关于 =====
 // 每次改完东西上线前,把这里的版本号往上提一格,CHANGELOG 顶部加一条新记录
-const PWA_VERSION = "2.6.3";
+const PWA_VERSION = "2.6.4";
 // 下面这份是把网页/服务端(xiaochen-relay)和iOS/安卓原生壳(xiaochen-app)两个仓库的提交记录
 // 全部按日期对齐重新捋过一遍写的,确保没有漏掉原生那边(App壳子、CI、通话、分享、桌面小组件等)的内容
 const CHANGELOG = [
+  {v: "2.6.4", d: "2026-12-25", items: [
+    "修正上一版的兜底底图:CartoCDN的免费图块早就改成要API Key了,图块上一直显示「API KEY REQUIRED」水印,自己测出来的,换成真正免费不用key的OpenStreetMap标准图块",
+  ]},
   {v: "2.6.3", d: "2026-12-25", items: [
     "地图改进:叠了一层全球底图,专门兜底高德地图在超低缩放级别(两人隔得很远时)没有图块的问题,现在两人隔多远,主页小地图和定位页都能照常把两人一起显示出来,不用再退而求其次只看一边",
   ]},
