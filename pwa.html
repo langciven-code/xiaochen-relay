@@ -2890,7 +2890,7 @@ function handleIncoming(msg) {
   } else if (t === "pet_say") {
     renderMsg({sender: "pet", type: t, payload: msg, ts: msg.ts || Date.now() / 1000});
     sfx("msg_in"); scrollBottom();
-    if (chat_view_active) sendReadReceipt(); else bumpChatBadge();
+    if (reallyViewingChat()) sendReadReceipt(); else bumpChatBadge();
   } else if (t === "capsule_add") {
     if (msg.from === cfg.peer_id) {
       if (capsule_entries_cache) { capsule_entries_cache.push({sender: msg.from, ts: msg.ts, payload: msg}); if ($("#view-capsule").classList.contains("active")) renderCapsuleView(); }
@@ -2979,7 +2979,7 @@ function handleIncoming(msg) {
     renderMsg({sender: msg.from, type: t, payload: msg, ts: msg.ts || Date.now()/1000});
     sfx(t === "miss_you" || t === "trigger" || t === "mood" ? "heart" : "msg_in");
     scrollBottom(); tryNotify(msg);
-    if (chat_view_active) sendReadReceipt(); else bumpChatBadge();
+    if (reallyViewingChat()) sendReadReceipt(); else bumpChatBadge();
   }
 }
 
@@ -3260,6 +3260,11 @@ const CallMgr = {
 
 function setPeerOnline(on) { peer_online = on; $("#peer-dot").classList.toggle("online", on); $("#peer-status").textContent = on ? "在线" : "离线"; }
 function updateConn(s) { const el = $("#s-conn"); if (el) el.textContent = s; }
+
+// "已读"不能只看"退到后台前最后待的是不是聊天页"——手机锁屏/app切后台时这个标记不会跟着清掉,
+// 必须同时确认"此刻真的在前台 + 真的在聊天页"两个条件都满足,才算真被看到了
+function reallyViewingChat() { return chat_view_active && !document.hidden && document.hasFocus(); }
+document.addEventListener("visibilitychange", () => { if (reallyViewingChat()) sendReadReceipt(); });
 
 // App图标角标(iOS)/触觉反馈:两边都是拿不到插件就静默跳过,网页版/安卓没插件同样安全
 function xcBadgeSupported() { return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.Badge; }
