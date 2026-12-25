@@ -4289,7 +4289,7 @@ function npDebugStart() {
   document.body.appendChild(box);
   const tick = () => {
     window.Capacitor.Plugins.NowPlaying.getStatus().then(s => {
-      box.textContent = "NP " + new Date().toLocaleTimeString() + " | hasPlayer=" + s.hasPlayer + " playing=" + s.playing + " cur=" + (s.currentTime || 0).toFixed(1) + " dur=" + (s.duration || 0).toFixed(1) + " cat=" + s.sessionCategory;
+      box.textContent = "NP " + new Date().toLocaleTimeString() + " | hasPlayer=" + s.hasPlayer + " playing=" + s.playing + " cur=" + (s.currentTime || 0).toFixed(1) + " dur=" + (s.duration || 0).toFixed(1) + " cat=" + s.sessionCategory + "\n" + (s.lastInterrupt || "(无中断记录)");
     }).catch(e => { box.textContent = "NP getStatus调用失败: " + (e && e.message ? e.message : e); });
   };
   tick();
@@ -4323,9 +4323,13 @@ function npClear() {
         break;
     }
   });
-  // 原生AVPlayer每0.25秒推一次真实进度,UI(进度条/歌词同步)读这份缓存而不是再异步轮询
+  // 原生AVPlayer每0.25秒推一次真实进度,UI(进度条/歌词同步)读这份缓存而不是再异步轮询。
+  // 锁屏中断这类系统自己让播放器暂停/续播的情况,JS这边事先不知道,之前播放按钮图标
+  // 一直没跟着变(用户反馈"暂停键不变"),这里顺便把图标也跟真实播放状态对齐上。
   window.Capacitor.Plugins.NowPlaying.addListener("timeUpdate", (ev) => {
+    const wasPlaying = lt_native_cur.playing;
     lt_native_cur = { currentTime: ev.currentTime || 0, duration: ev.duration || 0, playing: !!ev.playing, ts: Date.now() };
+    if (wasPlaying !== lt_native_cur.playing) { ltSetToggleIcon(lt_native_cur.playing); ltRenderTrackList(); }
   });
 })();
 
@@ -4535,11 +4539,15 @@ setInterval(() => {
     $("#mp-time-dur").textContent = ltFmtTime(dur);
   }
   if (!lt_lyrics.length || ltIsPaused()) return;
-  let idx = lt_lyric_idx;
-  while (idx + 1 < lt_lyrics.length && lt_lyrics[idx + 1][0] <= t) idx++;
-  if (idx !== lt_lyric_idx && idx >= 0) {
+  // 之前这里只会往后扫(从上次的idx开始+1递增),往前拖进度条(倒着seek)时t比当前高亮的行还早,
+  // 永远满足不了"下一行"的条件,索引就卡住不动了——改成每次都从头重新定位,不分方向都准
+  let idx = -1;
+  for (let i = 0; i < lt_lyrics.length; i++) {
+    if (lt_lyrics[i][0] <= t) idx = i; else break;
+  }
+  if (idx !== lt_lyric_idx) {
     lt_lyric_idx = idx;
-    ltHighlightLyric(idx);
+    if (idx >= 0) ltHighlightLyric(idx);
   }
 }, 50);
 
