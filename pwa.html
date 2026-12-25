@@ -4281,6 +4281,13 @@ function ltPlayTrackByIndex(i) {
 
 function ltPlayAdjacent(dir) {
   if (!lt_tracks.length) return;
+  // 单曲循环模式下,上一首/下一首这两个"切歌键"按用户的意思不该真的切歌——
+  // 既然是单曲循环,"下一首"逻辑上还是这首,所以按键效果改成重新播放当前这首,
+  // 不影响从歌曲列表里主动点别的歌(那是明确要换歌)
+  if (lt_play_mode === "repeat_one") {
+    if (lt_current_track) ltPlayTrack(lt_current_track, 0, false);
+    return;
+  }
   let i = lt_tracks.findIndex(t => t.filename === lt_current_track);
   if (i < 0) i = 0;
   i = (i + dir + lt_tracks.length) % lt_tracks.length;
