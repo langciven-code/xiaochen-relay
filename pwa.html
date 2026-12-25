@@ -1792,6 +1792,7 @@ async function syncPetAIToggleFromServer() {
 }
 function updatePetAIBtn() { const b = $("#pet-ai-btn"); if (b) b.classList.toggle("on", pet_ai_on); }
 function togglePetAI() {
+  hpSelect();
   pet_ai_on = !pet_ai_on;
   updatePetAIBtn();
   ws_send({type: "pet_ai_toggle", to: "*", on: pet_ai_on});
@@ -1842,7 +1843,7 @@ function addCapsule() {
   if (!ws_send(msg)) { toast("没连上,等会儿再写"); return; }
   const entry = {sender: cfg.my_id, ts: Date.now() / 1000, payload: msg};
   if (capsule_entries_cache) { capsule_entries_cache.push(entry); renderCapsuleView(); }
-  sfx("send"); toast("封好啦,到时间就能打开 💌");
+  sfx("send"); toast("封好啦,到时间就能打开 💌"); hpNotify("success");
 }
 
 // ===== 打卡 =====
@@ -3247,13 +3248,27 @@ const CallMgr = {
 function setPeerOnline(on) { peer_online = on; $("#peer-dot").classList.toggle("online", on); $("#peer-status").textContent = on ? "在线" : "离线"; }
 function updateConn(s) { const el = $("#s-conn"); if (el) el.textContent = s; }
 
+// App图标角标(iOS)/触觉反馈:两边都是拿不到插件就静默跳过,网页版/安卓没插件同样安全
+function xcBadgeSupported() { return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.Badge; }
+function xcSetBadge(n) { if (xcBadgeSupported()) window.Capacitor.Plugins.Badge.set({ count: n }).catch(() => {}); }
+function xcClearBadge() { if (xcBadgeSupported()) window.Capacitor.Plugins.Badge.clear().catch(() => {}); }
+function hpSupported() { return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.XcHaptics; }
+function hpImpact(style) { if (hpSupported()) window.Capacitor.Plugins.XcHaptics.impact({ style: style || "medium" }).catch(() => {}); }
+function hpNotify(type) { if (hpSupported()) window.Capacitor.Plugins.XcHaptics.notification({ type: type || "success" }).catch(() => {}); }
+function hpSelect() { if (hpSupported()) window.Capacitor.Plugins.XcHaptics.selection().catch(() => {}); }
+
 function bumpChatBadge() {
+  let n = 0;
   document.querySelectorAll(".badge-chat-ind").forEach(b => {
-    const n = (parseInt(b.textContent) || 0) + 1;
+    n = (parseInt(b.textContent) || 0) + 1;
     b.textContent = n; b.classList.add("show");
   });
+  xcSetBadge(n);
 }
-function clearChatBadge() { document.querySelectorAll(".badge-chat-ind").forEach(b => { b.textContent = ""; b.classList.remove("show"); }); }
+function clearChatBadge() {
+  document.querySelectorAll(".badge-chat-ind").forEach(b => { b.textContent = ""; b.classList.remove("show"); });
+  xcClearBadge();
+}
 
 // ========== 主页悬浮聊天气泡:拖拽 + 松手吸附左右边缘 ==========
 (function initChatFab() {
@@ -3390,7 +3405,7 @@ function sendText() {
   }
   const msg = {type: "whisper", to: cfg.peer_id, text: txt};
   if (quoted_text) msg.quote = quoted_text;
-  if (sendRaw(msg)) { $("#text-input").value = ""; clearQuote(); }
+  if (sendRaw(msg)) { $("#text-input").value = ""; clearQuote(); hpImpact("light"); }
 }
 let dnd_warned_this_session = false;
 
@@ -3946,6 +3961,44 @@ function ltHighlightLyric(idx) {
   if (el) { el.classList.add("active"); el.scrollIntoView({ block: "center", behavior: "auto" }); }
 }
 
+// 锁屏/控制中心播放条(iOS独有,MPNowPlayingInfoCenter):只是把当前播放状态同步过去,
+// 不影响安卓或网页版,拿不到插件就什么也不做
+function npSupported() { return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.NowPlaying; }
+function npSync(playing) {
+  if (!npSupported()) return;
+  const NP = window.Capacitor.Plugins.NowPlaying;
+  NP.update({
+    title: lt_current_track ? ltTrackName(lt_current_track) : "",
+    artist: cfg.peer_name || "小宸",
+    durationSec: lt_audio.duration || 0,
+    positionSec: lt_audio.currentTime || 0,
+    playing: !!playing,
+  }).catch(() => {});
+}
+function npClear() {
+  if (!npSupported()) return;
+  window.Capacitor.Plugins.NowPlaying.clear().catch(() => {});
+}
+(function bindNowPlayingCommands() {
+  if (!npSupported()) return;
+  window.Capacitor.Plugins.NowPlaying.addListener("command", (ev) => {
+    switch (ev.action) {
+      case "play": if (lt_audio.paused) ltTogglePause(); break;
+      case "pause": if (!lt_audio.paused) ltTogglePause(); break;
+      case "toggle": ltTogglePause(); break;
+      case "next": ltPlayAdjacent(1); break;
+      case "previous": ltPlayAdjacent(-1); break;
+      case "seek":
+        if (lt_current_track && ev.positionMs != null) {
+          lt_audio.currentTime = ev.positionMs / 1000;
+          sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "seek", position_ms: ev.positionMs, ts: Date.now() / 1000 });
+          npSync(!lt_audio.paused);
+        }
+        break;
+    }
+  });
+})();
+
 async function ltPlayTrack(filename, positionMs, fromRemote) {
   positionMs = positionMs || 0;
   try {
@@ -3966,6 +4019,7 @@ async function ltPlayTrack(filename, positionMs, fromRemote) {
     ltSetToggleIcon(true);
     ltShowPlayer();
     ltRenderTrackList();
+    npSync(true);
     if (!fromRemote) {
       sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "play", track: filename, position_ms: positionMs, ts: Date.now() / 1000 });
       toast("放了《" + name + "》,等" + cfg.peer_name + "一起听 🎵");
@@ -4012,14 +4066,17 @@ function ltUpdateTopStatus() {
 
 function ltTogglePause() {
   if (!lt_current_track) return;
+  hpImpact("light");
   if (!lt_audio.paused) {
     lt_audio.pause();
     ltSetToggleIcon(false);
     sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "pause", position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
+    npSync(false);
   } else {
     lt_audio.play();
     ltSetToggleIcon(true);
     sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "resume", position_ms: Math.round(lt_audio.currentTime * 1000), ts: Date.now() / 1000 });
+    npSync(true);
   }
   ltRenderTrackList();
 }
@@ -4053,6 +4110,7 @@ function ltStop() {
   $("#music-player").classList.remove("active");
   $("#music-mini").style.display = "none";
   sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "stop", ts: Date.now() / 1000 });
+  npClear();
   toast("一起听结束啦~");
   ltRenderTrackList();
 }
@@ -4070,6 +4128,7 @@ let lt_seeking = false;
     lt_audio.currentTime = newTime;
     lt_seeking = false;
     sendRaw({ type: "lt_cmd", to: cfg.peer_id, action: "seek", position_ms: Math.round(newTime * 1000), ts: Date.now() / 1000 });
+    npSync(!lt_audio.paused);
   });
 })();
 
@@ -4083,13 +4142,16 @@ function onLtCmd(msg) {
     lt_audio.pause();
     ltSetToggleIcon(false);
     ltRenderTrackList();
+    npSync(false);
   } else if (action === "resume") {
     if (msg.position_ms != null) lt_audio.currentTime = msg.position_ms / 1000;
     lt_audio.play();
     ltSetToggleIcon(true);
     ltRenderTrackList();
+    npSync(true);
   } else if (action === "seek") {
     lt_audio.currentTime = (msg.position_ms || 0) / 1000;
+    npSync(!lt_audio.paused);
   } else if (action === "stop") {
     ltFinalizeSession(ltTrackName(lt_current_track || ""));
     lt_audio.pause(); lt_audio.currentTime = 0;
@@ -4097,6 +4159,7 @@ function onLtCmd(msg) {
     lt_session_start = 0;
     $("#music-player").classList.remove("active");
     $("#music-mini").style.display = "none";
+    npClear();
     toast(cfg.peer_name + "结束一起听啦~");
     ltRenderTrackList();
   } else if (action === "heartbeat") {
