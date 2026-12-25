@@ -32,11 +32,9 @@ html.xc-dark #decor-scene-wrap img { filter: none; }
    设(每个房间窗户在底图里的像素坐标是量好的),这里只管颜色和开关。
    它跟房间背景一样是#decor-scene-wrap的子元素,会被同一层“反相+转色相”滤镜扫到,
    所以也套一次同样的filter抵消掉,按“浅色模式本来该是什么颜色”来写背景色。 */
-#decor-window-overlay { position: absolute; pointer-events: none; opacity: 0; }
-html.xc-dark #decor-window-overlay {
+.decor-window-pane { position: absolute; pointer-events: none; opacity: 0; }
+html.xc-dark .decor-window-pane {
   opacity: 1;
-  /* 用multiply叠加而不是整块实色盖上去,是为了让窗棂格子那几条浅色分隔线还能露出来,
-     不然四块玻璃会被糊成一整块看不出"窗户"的格子结构 */
   background: rgba(190, 195, 255, .8);
   mix-blend-mode: multiply;
   filter: invert(1) hue-rotate(180deg);
@@ -1094,7 +1092,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
       <div style="flex:1; min-height:0; display:flex; align-items:center; justify-content:center; background:#f3e9d5;">
         <div id="decor-scene-wrap" style="position:relative; height:100%; max-width:100%; aspect-ratio:380/560; background-repeat:no-repeat; background-size:100% 100%; background-position:center; overflow:hidden;">
           <div id="decor-scene" style="position:absolute; inset:0; touch-action:none;"></div>
-          <div id="decor-window-overlay"></div>
+          <div class="decor-window-pane" data-i="0"></div><div class="decor-window-pane" data-i="1"></div><div class="decor-window-pane" data-i="2"></div><div class="decor-window-pane" data-i="3"></div>
         </div>
       </div>
       <button id="decor-drawer-tab" onclick="toggleDecorDrawer()">☰</button>
@@ -5198,26 +5196,28 @@ function decorExitEditMode() {
   $("#view-decor").classList.remove("edit-mode");
 }
 
-// 每个房间底图(380x560)里窗户玻璃的像素框,量出来的(entryway是门不是窗,没有"看出去的室外")。
-// 天黑时只有这一小块该变暗,不是整个房间
-const DECOR_WINDOW_RECT = {
-  living:   { left: 43,  top: 134, right: 100, bottom: 191 },
-  bedroom:  { left: 46,  top: 136, right: 101, bottom: 191 },
-  bathroom: { left: 43,  top: 134, right: 100, bottom: 191 },
-  kitchen:  { left: 203, top: 134, right: 260, bottom: 191 },
-  laundry:  { left: 43,  top: 134, right: 100, bottom: 191 },
+// 每个房间底图(380x560)里窗户玻璃的4块小格子(entryway是门不是窗,没有"看出去的室外")。
+// 窗框外框和中间横竖的窗棂本来是什么颜色,天黑了也不变——只有4块玻璃格子单独变暗,
+// 所以这里精确量的是每一小格玻璃的框,不是整扇窗户的外框
+const DECOR_WINDOW_PANES = {
+  living:   [{l:43,t:134,r:69, b:147},{l:74,t:134,r:100,b:147},{l:43,t:152,r:69, b:191},{l:74,t:152,r:100,b:191}],
+  bathroom: [{l:43,t:134,r:69, b:147},{l:74,t:134,r:100,b:147},{l:43,t:152,r:69, b:191},{l:74,t:152,r:100,b:191}],
+  laundry:  [{l:43,t:134,r:69, b:147},{l:74,t:134,r:100,b:147},{l:43,t:152,r:69, b:191},{l:74,t:152,r:100,b:191}],
+  kitchen:  [{l:203,t:134,r:229,b:147},{l:234,t:134,r:260,b:147},{l:203,t:152,r:229,b:191},{l:234,t:152,r:260,b:191}],
+  bedroom:  [{l:46,t:136,r:70, b:164},{l:77,t:136,r:101,b:164},{l:46,t:171,r:70, b:191},{l:77,t:171,r:101,b:191}],
   entryway: null,
 };
 function updateDecorWindowOverlay(r) {
-  const el = $("#decor-window-overlay");
-  const rect = DECOR_WINDOW_RECT[r];
-  if (!el) return;
-  if (!rect) { el.style.display = "none"; return; }
-  el.style.display = "block";
-  el.style.left = (rect.left / 380 * 100) + "%";
-  el.style.top = (rect.top / 560 * 100) + "%";
-  el.style.width = ((rect.right - rect.left) / 380 * 100) + "%";
-  el.style.height = ((rect.bottom - rect.top) / 560 * 100) + "%";
+  const panes = DECOR_WINDOW_PANES[r];
+  document.querySelectorAll(".decor-window-pane").forEach((el, i) => {
+    const p = panes && panes[i];
+    if (!p) { el.style.display = "none"; return; }
+    el.style.display = "block";
+    el.style.left = (p.l / 380 * 100) + "%";
+    el.style.top = (p.t / 560 * 100) + "%";
+    el.style.width = ((p.r - p.l) / 380 * 100) + "%";
+    el.style.height = ((p.b - p.t) / 560 * 100) + "%";
+  });
 }
 function switchDecorRoom(r) {
   current_decor_room = r;
