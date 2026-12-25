@@ -2927,7 +2927,9 @@ function connectWS() {
   ws = new WebSocket(url); updateConn("连接中...");
   ws.onopen = () => {
     ws.send(JSON.stringify({ type: "hello", room: cfg.room, from: cfg.my_id, secret: cfg.secret }));
-    updateConn("已连接");
+    // 这里以前就直接显示"已连接"了——其实只是原始TCP/WS连接打开了,服务器还没验证密码呢,
+    // 密码错的话服务器马上就会把连接踢掉,但用户已经看到"已连接"的假象了,
+    // 真正的"已连接"挪到下面收到服务器hello_ack确认之后才显示。
     const myAv = getAvatar("me");
     if (myAv) setTimeout(() => ws_send({type: "avatar_update", data: myAv}), 500);
     // 重连后如果之前开着位置共享,续上报告位置 + 续上标记给对方
@@ -2935,7 +2937,14 @@ function connectWS() {
     setTimeout(() => { sendBattery(); ws_send({type: "pet_get"}); }, 600);
   };
   ws.onmessage = e => { try { handleIncoming(JSON.parse(e.data)); } catch(err) {} };
-  ws.onclose = () => { updateConn("已断开"); setPeerOnline(false); setTimeout(connectWS, 3000); };
+  ws.onclose = (e) => {
+    // 服务器握手失败会带上specific的close code,之前只会显示笼统的"已断开",
+    // 用户/排查的人根本看不出来到底是密码错了还是单纯网络抖动——这里翻译成人话
+    const reason = e && e.code === 4001 ? "已断开(悄悄话秘钥不对)" : "已断开";
+    updateConn(reason);
+    setPeerOnline(false);
+    setTimeout(connectWS, 3000);
+  };
   ws.onerror = () => updateConn("连接出错");
 }
 
@@ -2948,6 +2957,7 @@ function handleIncoming(msg) {
   const t = msg.type;
   if (msg.from === cfg.peer_id && INCOMING_SFX[t]) sfx(INCOMING_SFX[t]);
   if (t === "hello_ack") {
+    updateConn("已连接"); // 真正收到服务器确认(密码验证通过)才算已连接
     const peers = msg.peers || [];
     if (peers.includes(cfg.peer_id)) setPeerOnline(true);
     const sharing = msg.sharing || {};
@@ -4647,10 +4657,13 @@ setInterval(() => {
 
 // ===== 关于 =====
 // 每次改完东西上线前,把这里的版本号往上提一格,CHANGELOG 顶部加一条新记录
-const PWA_VERSION = "2.6.0";
+const PWA_VERSION = "2.6.1";
 // 下面这份是把网页/服务端(xiaochen-relay)和iOS/安卓原生壳(xiaochen-app)两个仓库的提交记录
 // 全部按日期对齐重新捋过一遍写的,确保没有漏掉原生那边(App壳子、CI、通话、分享、桌面小组件等)的内容
 const CHANGELOG = [
+  {v: "2.6.1", d: "2026-12-25", items: [
+    "修复连接状态显示:之前只要原始连接一打开就显示「已连接」,密码错了服务器马上会把你踢掉,但页面不会说明原因,排查起来看着像是连上了实际没连上;现在改成真的收到服务器确认才显示已连接,密码错了会明确提示",
+  ]},
   {v: "2.6.0", d: "2026-12-25", items: [
     "网页版一起听新增锁屏·通知栏播放卡片(标准Media Session API,直接用浏览器打开网页版的话现在有了);排查确认安卓App壳子里的WebView组件不支持这个API,这条对安卓原生App暂时不生效,真要做得像原生那样,得跟iOS一样单独写安卓原生插件,后续再评估",
   ]},
