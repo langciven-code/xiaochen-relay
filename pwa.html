@@ -27,6 +27,8 @@ html.xc-dark .memmood-btn, html.xc-dark .emoji { filter: invert(1) hue-rotate(18
 /* "玩一把"那些图标徽章(金色渐变底+白色图标)天黑了也保持原样不跟着反相——
    整个.gi(底色+里面的svg图标一起)反相抵消掉,其它地方该变暗的还是照常变暗 */
 html.xc-dark .gi { filter: invert(1) hue-rotate(180deg); }
+/* 羊了个羊棋盘本身颜色不跟着反相,看不清哪张牌哪张牌,棋盘单独抵消掉,外面的页面背景照样变暗 */
+html.xc-dark #yg-body { filter: invert(1) hue-rotate(180deg); }
 /* 装饰小窝的房间背景是靠CSS的background-image画的,不是<img>标签,上面那条规则够不着它,
    暗黑模式下这块背景就只被最外层那层反相滤镜扫到一次,颜色全是错的。这里单独给它反相抵消掉,
    但这样一来房间背景底下那些摆件<img>就会被“反相两次”(外层一次+这层一次),颜色又会被改回去,
@@ -3918,7 +3920,7 @@ const GAME_ICON = {
   td:      '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="4" fill="#fff"/><circle cx="8.3" cy="8.3" r="1.5" fill="' + GI_ACCENT + '"/><circle cx="15.7" cy="8.3" r="1.5" fill="' + GI_ACCENT + '"/><circle cx="8.3" cy="15.7" r="1.5" fill="' + GI_ACCENT + '"/><circle cx="15.7" cy="15.7" r="1.5" fill="' + GI_ACCENT + '"/><circle cx="12" cy="12" r="1.5" fill="' + GI_ACCENT + '"/></svg>',
   fx:      '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 16l3-9h12l3 9" stroke="#fff" stroke-width="2" stroke-linejoin="round" fill="none"/><path d="M2 16h20v3a1 1 0 01-1 1H3a1 1 0 01-1-1v-3z" fill="#fff"/><circle cx="8" cy="16" r="1.6" fill="' + GI_ACCENT + '"/><circle cx="16" cy="16" r="1.6" fill="' + GI_ACCENT + '"/></svg>',
   mf:      '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9" fill="#fff"/><text x="12" y="16.5" font-size="12" font-weight="700" fill="' + GI_ACCENT + '" text-anchor="middle" font-family="sans-serif">¥</text></svg>',
-  yang:    '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="9" width="10" height="10" rx="2" fill="#fff" opacity=".55"/><rect x="9" y="5" width="10" height="10" rx="2" fill="#fff"/></svg>',
+  yang:    '<svg viewBox="0 0 24 24" width="22" height="22"><g transform="translate(12,13)"><ellipse cx="0" cy="1.5" rx="6" ry="4.2" fill="#fff"/><circle cx="-4" cy="-1" r="2.4" fill="#fff"/><circle cx="4" cy="-1" r="2.4" fill="#fff"/><circle cx="-1.8" cy="-3.3" r="2.1" fill="#fff"/><circle cx="1.8" cy="-3.3" r="2.1" fill="#fff"/><ellipse cx="0" cy="-1" rx="2.7" ry="2.4" fill="' + GI_ACCENT + '"/><circle cx="-1" cy="-1.4" r=".45" fill="#fff"/><circle cx="1" cy="-1.4" r=".45" fill="#fff"/></g></svg>',
   redpacket:'<svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="2.5" fill="#fff"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="' + GI_ACCENT + '" stroke-width="1.6"/><path d="M4 4l8 6 8-6" stroke="' + GI_ACCENT + '" stroke-width="1.4" fill="none" opacity=".7"/></svg>',
   records: '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="3" width="14" height="18" rx="2" fill="#fff"/><path d="M8 8h8M8 12h8M8 16h5" stroke="' + GI_ACCENT + '" stroke-width="1.6" stroke-linecap="round"/></svg>',
 };
