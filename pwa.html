@@ -2732,7 +2732,7 @@ function updateHomeMapIfOpen() {
     }).addTo(home_map);
   }
   if (bounds.length === 1) home_map.setView(bounds[0], 13);
-  else if (bounds.length === 2) home_map.fitBounds(bounds, {padding: [60, 220], maxZoom: 13});
+  else if (bounds.length === 2) home_map.fitBounds(bounds, {padding: [24, 24], maxZoom: 13});
 }
 
 const geo_addr_cache = {};
@@ -4689,10 +4689,13 @@ setInterval(() => {
 
 // ===== 关于 =====
 // 每次改完东西上线前,把这里的版本号往上提一格,CHANGELOG 顶部加一条新记录
-const PWA_VERSION = "2.6.4";
+const PWA_VERSION = "2.6.5";
 // 下面这份是把网页/服务端(xiaochen-relay)和iOS/安卓原生壳(xiaochen-app)两个仓库的提交记录
 // 全部按日期对齐重新捋过一遍写的,确保没有漏掉原生那边(App壳子、CI、通话、分享、桌面小组件等)的内容
 const CHANGELOG = [
+  {v: "2.6.5", d: "2026-12-25", items: [
+    "主页小地图:两人的头像之前离得太近、周围留白太多(内边距给的是220px,小卡片上显得两人挤成一坨),改成贴近卡片边缘一点点,尽量撑满整张小地图",
+  ]},
   {v: "2.6.4", d: "2026-12-25", items: [
     "修正上一版的兜底底图:CartoCDN的免费图块早就改成要API Key了,图块上一直显示「API KEY REQUIRED」水印,自己测出来的,换成真正免费不用key的OpenStreetMap标准图块",
   ]},
