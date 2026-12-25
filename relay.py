@@ -647,7 +647,8 @@ async def process_request(path, request_headers):
             sharing = {cid: bool(s) for cid, s in SHARING[room].items()}
             battery = {cid: {"level": m.get("level"), "charging": m.get("charging")} for cid, m in LAST_BAT[room].items()}
             screen = {cid: {"is_on": m.get("is_on")} for cid, m in LAST_SCREEN[room].items()}
-            return http_resp(http.HTTPStatus.OK, json.dumps({"online":online,"sharing":sharing,"battery":battery,"screen":screen,"ts":time.time()}, ensure_ascii=False), "application/json; charset=utf-8")
+            location = {cid: {"lng": m.get("lng")} for cid, m in LAST_LOC[room].items()}
+            return http_resp(http.HTTPStatus.OK, json.dumps({"online":online,"sharing":sharing,"battery":battery,"screen":screen,"location":location,"ts":time.time()}, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
     if path.startswith("/trail/"):
         try:
