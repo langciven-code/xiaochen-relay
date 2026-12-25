@@ -1504,6 +1504,7 @@ let my_location = null;   // {lat, lng, acc, ts}
 let peer_location = null;
 let peer_sharing = false;
 let map = null, my_marker = null, peer_marker = null, line_marker = null;
+let map_view_initialized = false; // 每次打开"定位"页重新定一次视角,之后不再被心跳更新打断
 let active_msg_el = null, active_msg_text = "", quoted_text = null;
 let chat_view_active = false, peer_read_upto = 0;
 let played_voice_ids = new Set();
@@ -2514,6 +2515,7 @@ function updateLocationBtnUI() {
 function initLocationView() {
   $("#map-me-name").textContent = cfg.me_name;
   $("#map-peer-name").textContent = cfg.peer_name;
+  map_view_initialized = false;
   setTimeout(() => {
     if (!map) {
       map = L.map("map", {attributionControl: false}).setView([35, 110], 4);
@@ -2560,8 +2562,22 @@ function updateMapIfOpen() {
     $("#distance-text").textContent = "两边都要开共享才能看到";
   }
 
-  if (bounds.length === 1) map.setView(bounds[0], 13);
-  else if (bounds.length === 2) map.fitBounds(bounds, {padding: [40, 40], maxZoom: 13});
+  // 只在刚打开这个页面时自动定一次视角,之后对方位置心跳更新不再重新fitBounds——
+  // 不然每次心跳(没几秒就来一次)都会把用户刚手动放大的视角给弹回去,表现就是
+  // "我放大一下它就自动又缩小了"。
+  if (!map_view_initialized) {
+    map_view_initialized = true;
+    if (bounds.length === 2) {
+      const km = haversine(my_location.lat, my_location.lng, peer_location.lat, peer_location.lng);
+      // 用的高德地图,是国内地图服务商,真要缩到能把跨国/跨洲距离都塞进一屏幕的缩放级别,
+      // 高德根本没有可用图块,背景会整个空白(地图没加载出来,只有点和连线飘在空白上)。
+      // 隔太远的话,直接改成"重点看TA那边具体在哪",而不是徒劳地想把两人都塞进画面。
+      if (km > 300) map.setView([peer_location.lat, peer_location.lng], 11);
+      else map.fitBounds(bounds, {padding: [40, 40], maxZoom: 13});
+    } else if (bounds.length === 1) {
+      map.setView(bounds[0], 13);
+    }
+  }
 }
 
 // ========== 主页背景大地图(跟定位页的地图是两个独立实例,互不干扰) ==========
@@ -2579,7 +2595,15 @@ function initHomeMap() {
 }
 // ========== 异地恋时差(没法拿到对方手机的真实时区,只能用她定位的经度估算,
 // 每15度算1小时,跟实际时区可能差halfhour级别的误差,够"大概知道她那边几点"用了)==========
-function peerTzOffsetHours() { return peer_location ? Math.round(peer_location.lng / 15) : null; }
+function peerTzOffsetHours() {
+  if (!peer_location) return null;
+  const { lat, lng } = peer_location;
+  // 中国大陆全境法定统一用UTC+8,不是按经度每15度分时区的——按经度估算在国内
+  // 经常直接差出整整1小时(比如柳州109°E算出来是+7,但法定其实是+8),
+  // 落在中国大陆经纬度范围内的,直接按+8算,比纯经度估算准得多。
+  if (lat >= 18 && lat <= 54 && lng >= 73 && lng <= 135) return 8;
+  return Math.round(lng / 15);
+}
 function peerLocalNow() {
   const off = peerTzOffsetHours(); if (off === null) return null;
   const utcMs = Date.now() + new Date().getTimezoneOffset() * 60000;
@@ -2699,8 +2723,17 @@ function updateHomeMapIfOpen() {
       color: "#c98a3f", weight: 3, dashArray: "6,8"
     }).addTo(home_map);
   }
-  if (bounds.length === 1) home_map.setView(bounds[0], 13);
-  else if (bounds.length === 2) home_map.fitBounds(bounds, {padding: [60, 220], maxZoom: 13});
+  if (bounds.length === 1) {
+    home_map.setView(bounds[0], 13);
+  } else if (bounds.length === 2) {
+    const km = haversine(my_location.lat, my_location.lng, peer_location.lat, peer_location.lng);
+    // 跟"定位"全屏页同一个原因:高德地图在能塞下跨国/跨洲距离的缩放级别下没有可用图块,
+    // 背景直接空白,两个头像圆点也被挤到这张小卡片可见范围外头去了(连线还在,因为SVG线
+    // 本身会穿过卡片中间那一段,圆点是个点,被挤到边界外就直接看不见了)。
+    // 隔太远的话,首页这张小地图也改成只对着TA那边。
+    if (km > 300) home_map.setView([peer_location.lat, peer_location.lng], 11);
+    else home_map.fitBounds(bounds, {padding: [60, 220], maxZoom: 13});
+  }
 }
 
 const geo_addr_cache = {};
@@ -4657,10 +4690,14 @@ setInterval(() => {
 
 // ===== 关于 =====
 // 每次改完东西上线前,把这里的版本号往上提一格,CHANGELOG 顶部加一条新记录
-const PWA_VERSION = "2.6.1";
+const PWA_VERSION = "2.6.2";
 // 下面这份是把网页/服务端(xiaochen-relay)和iOS/安卓原生壳(xiaochen-app)两个仓库的提交记录
 // 全部按日期对齐重新捋过一遍写的,确保没有漏掉原生那边(App壳子、CI、通话、分享、桌面小组件等)的内容
 const CHANGELOG = [
+  {v: "2.6.2", d: "2026-12-25", items: [
+    "修复时差计算:中国大陆统一用UTC+8,之前按经度算经常差出1小时,现在落在国内范围直接按+8算",
+    "修复两人隔得很远(跨国/跨洲)时地图背景整个空白、头像标记挤没了的问题:高德地图缩到能塞下这么远距离的级别根本没图块,现在隔太远就直接显示对方那边,不再硬塞两人到一屏;顺便修复手动放大地图后被下一次心跳更新弹回去缩小的问题",
+  ]},
   {v: "2.6.1", d: "2026-12-25", items: [
     "修复连接状态显示:之前只要原始连接一打开就显示「已连接」,密码错了服务器马上会把你踢掉,但页面不会说明原因,排查起来看着像是连上了实际没连上;现在改成真的收到服务器确认才显示已连接,密码错了会明确提示",
   ]},
