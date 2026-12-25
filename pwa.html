@@ -637,7 +637,7 @@ button.danger:active { background: #f6efe4; }
 .games-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
 .game-card { background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 4px 14px rgba(74,56,32,.07); border-radius: 18px; padding: 20px 18px; display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; transition: transform .12s; }
 .game-card:active { transform: scale(.98); background: #f6efe4; }
-.game-card .gi { font-size: 22px; width: 48px; height: 48px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(155deg,#ecd3a3,#c98a3f); box-shadow: 0 3px 8px rgba(201,138,63,.32); flex-shrink: 0; }
+.game-card .gi { font-size: 22px; width: 48px; height: 48px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(155deg,#ecd3a3,#c98a3f); box-shadow: 0 3px 8px rgba(201,138,63,.32); flex-shrink: 0; color: #fff; }
 .game-card .gt { font-size: 16px; font-weight: 700; color: #4a3820; }
 .game-card .gd { font-size: 12px; color: #a0895f; margin-top: 3px; }
 .games-note { text-align: center; font-size: 12px; color: #a0895f; line-height: 1.7; }
@@ -680,7 +680,7 @@ button.danger:active { background: #f6efe4; }
 .rec-btn { margin-top: 8px; padding: 7px 14px; border-radius: 12px; background: linear-gradient(135deg,#dba862,#c98a3f); color: #fff; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(201,138,63,.3); }
 .game-card2 { background: #fffaf2; border: 1px solid #efe6d6; box-shadow: 0 4px 14px rgba(74,56,32,.07); border-radius: 18px; padding: 16px 16px 14px; }
 .game-card2 .gc-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; text-align: left; }
-.game-card2 .gi { font-size: 22px; width: 46px; height: 46px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(155deg,#ecd3a3,#c98a3f); box-shadow: 0 3px 8px rgba(201,138,63,.32); flex-shrink: 0; }
+.game-card2 .gi { font-size: 22px; width: 46px; height: 46px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(155deg,#ecd3a3,#c98a3f); box-shadow: 0 3px 8px rgba(201,138,63,.32); flex-shrink: 0; color: #fff; }
 .game-card2 .gt { font-size: 16px; font-weight: 700; color: #4a3820; }
 .game-card2 .gd { font-size: 12px; color: #a0895f; margin-top: 3px; }
 .game-card2 .gc-btns { display: flex; gap: 10px; }
@@ -1147,46 +1147,46 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
     <div class="view-head"><button class="back-btn" onclick="showView('play')">‹</button><span class="vtitle">🎲 玩一把</span></div>
     <div class="view-body games-body">
       <div class="game-card2">
-        <div class="gc-top"><span class="gi">⚫</span><span><div class="gt">五子棋</div><div class="gd">每步 30 秒 · 每人共 10 分钟 · 可悔棋 · 有棋谱复盘</div></span></div>
+        <div class="gc-top"><span class="gi" id="gi-gomoku"></span><span><div class="gt">五子棋</div><div class="gd">每步 30 秒 · 每人共 10 分钟 · 可悔棋 · 有棋谱复盘</div></span></div>
         <div class="gc-btns"><button onclick="inviteGame('gomoku')">👫 和 TA 对弈</button><button onclick="startGomokuAI()">🤖 人机对战</button></div>
       </div>
       <div class="game-card2">
-        <div class="gc-top"><span class="gi">🎨</span><span><div class="gt">你画我猜</div><div class="gd">自己想词 · 轮流画、轮流猜 · 每轮 90 秒</div></span></div>
+        <div class="gc-top"><span class="gi" id="gi-draw"></span><span><div class="gt">你画我猜</div><div class="gd">自己想词 · 轮流画、轮流猜 · 每轮 90 秒</div></span></div>
         <div class="gc-btns"><button onclick="inviteGame('draw')">👫 和 TA 玩</button><button onclick="startDrawSolo()">✏️ 单人涂鸦</button></div>
       </div>
       <div class="game-card2">
-        <div class="gc-top"><span class="gi">🦘</span><span><div class="gt">跳一跳</div><div class="gd">按住蓄力,松手起跳 · 落中心连击加分</div></span></div>
+        <div class="gc-top"><span class="gi" id="gi-jump"></span><span><div class="gt">跳一跳</div><div class="gd">按住蓄力,松手起跳 · 落中心连击加分</div></span></div>
         <div class="gc-btns"><button onclick="startJump()">🎮 开始(单人)</button></div>
       </div>
       <div class="game-card2">
-        <div class="gc-top"><span class="gi">💞</span><span><div class="gt">你问我答</div><div class="gd">10 道题 · 先选自己的答案,再猜 TA 会选啥 · 测测默契</div></span></div>
+        <div class="gc-top"><span class="gi" id="gi-qa"></span><span><div class="gt">你问我答</div><div class="gd">10 道题 · 先选自己的答案,再猜 TA 会选啥 · 测测默契</div></span></div>
         <div class="gc-btns"><button onclick="inviteGame('qa')">👫 和 TA 玩</button></div>
       </div>
       <div class="game-card2">
-        <div class="gc-top"><span class="gi">🔢</span><span><div class="gt">猜数字</div><div class="gd">1~100,轮流出题轮流猜 · 大了小了提示 · 比谁猜得次数少</div></span></div>
+        <div class="gc-top"><span class="gi" id="gi-guess"></span><span><div class="gt">猜数字</div><div class="gd">1~100,轮流出题轮流猜 · 大了小了提示 · 比谁猜得次数少</div></span></div>
         <div class="gc-btns"><button onclick="inviteGame('guess')">👫 和 TA 玩</button></div>
       </div>
       <div class="game-card2">
-        <div class="gc-top"><span class="gi">🔥</span><span><div class="gt">真心话大冒险</div><div class="gd">轮流选真心话或大冒险 · 想玩多久玩多久</div></span></div>
+        <div class="gc-top"><span class="gi" id="gi-td"></span><span><div class="gt">真心话大冒险</div><div class="gd">轮流选真心话或大冒险 · 想玩多久玩多久</div></span></div>
         <div class="gc-btns"><button onclick="inviteGame('td')">👫 和 TA 玩</button></div>
       </div>
       <div class="game-card2">
-        <div class="gc-top"><span class="gi">🚗</span><span><div class="gt">飞行棋</div><div class="gd">每人 2 颗棋子 · 轮流掷骰子 · 踩中对方送TA回起点</div></span></div>
+        <div class="gc-top"><span class="gi" id="gi-fx"></span><span><div class="gt">飞行棋</div><div class="gd">每人 2 颗棋子 · 轮流掷骰子 · 踩中对方送TA回起点</div></span></div>
         <div class="gc-btns"><button onclick="inviteGame('fx')">👫 和 TA 玩</button></div>
       </div>
       <div class="game-card2">
-        <div class="gc-top"><span class="gi">💰</span><span><div class="gt">大富翁</div><div class="gd">轮流掷骰子绕圈 · 踩格子赚钱/破财 · 比谁金币多</div></span></div>
+        <div class="gc-top"><span class="gi" id="gi-mf"></span><span><div class="gt">大富翁</div><div class="gd">轮流掷骰子绕圈 · 踩格子赚钱/破财 · 比谁金币多</div></span></div>
         <div class="gc-btns"><button onclick="inviteGame('mf')">👫 和 TA 玩</button></div>
       </div>
       <div class="game-card2">
-        <div class="gc-top"><span class="gi">🐑</span><span><div class="gt">羊了个羊</div><div class="gd">三个一样就消除 · 挑战清空全场 · 卡住了能洗牌</div></span></div>
+        <div class="gc-top"><span class="gi" id="gi-yang"></span><span><div class="gt">羊了个羊</div><div class="gd">三个一样就消除 · 挑战清空全场 · 卡住了能洗牌</div></span></div>
         <div class="gc-btns"><button onclick="startYang()">🎮 开始(单人)</button><button onclick="inviteGame('yang')">👫 和 TA 比赛</button></div>
       </div>
       <div class="game-card2">
-        <div class="gc-top"><span class="gi">🧧</span><span><div class="gt">抢红包</div><div class="gd">红包随机时间出现 · 眼疾手快先抢先得</div></span></div>
+        <div class="gc-top"><span class="gi" id="gi-redpacket"></span><span><div class="gt">抢红包</div><div class="gd">红包随机时间出现 · 眼疾手快先抢先得</div></span></div>
         <div class="gc-btns"><button onclick="inviteGame('redpacket')">👫 和 TA 抢</button></div>
       </div>
-      <button class="game-card" onclick="showView('records')"><span class="gi">📜</span><span><div class="gt">对局记录</div><div class="gd">时间 · 输赢 · 棋谱复盘</div></span></button>
+      <button class="game-card" onclick="showView('records')"><span class="gi" id="gi-records"></span><span><div class="gt">对局记录</div><div class="gd">时间 · 输赢 · 棋谱复盘</div></span></button>
       <div class="games-note">和 TA 一起玩需要 TA 同时在线<br>发出邀请后,TA 点"接受"就开始 · 单人模式随时能玩</div>
     </div>
   </div>
@@ -3899,6 +3899,27 @@ const CALL_ICON = {
   paw:     '<svg viewBox="0 0 24 24" width="18" height="18"><ellipse cx="12" cy="16" rx="5" ry="4" fill="currentColor"/><circle cx="6.5" cy="9.5" r="2.1" fill="currentColor"/><circle cx="10.6" cy="6.3" r="2" fill="currentColor"/><circle cx="15.4" cy="6.3" r="2" fill="currentColor"/><circle cx="19" cy="9.8" r="2" fill="currentColor"/></svg>',
 };
 
+// "玩一把"列表里每个游戏的图标,原来是裸emoji(⚫🎨🦘💞🔢🔥🚗💰🐑🧧📜),
+// 跟通话按钮同一个毛病,换成同一套风格的纯色SVG线性图标
+// 这里面有几个图标踩了个怪坑:同一个svg里一个形状用fill="currentColor"、
+// 另一个形状用fill="#fff"混着写,这个环境下会整个画成纯黑色(复现了,原因没深究,
+// 不值得为这个再花时间),干脆全部图标统一不用currentColor,直接写死白色+暖棕色两个
+// 实色,规避掉这整类问题,反正徽章背景颜色本来也是固定的暖金色,不需要currentColor跟着变
+const GI_ACCENT = "#9c6a28";
+const GAME_ICON = {
+  gomoku:  '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="9" cy="9" r="5.5" fill="#fff"/><circle cx="15.5" cy="15.5" r="5" fill="none" stroke="#fff" stroke-width="2"/></svg>',
+  draw:    '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 20l1-4.5L15.5 5 19 8.5 8.5 19 4 20z" fill="#fff"/><path d="M13.3 6.7L17.3 10.7" stroke="' + GI_ACCENT + '" stroke-width="1.3" opacity=".6"/></svg>',
+  jump:    '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="6" r="3" fill="#fff"/><path d="M7 21l2-7h6l2 7M9 14l-3-4M15 14l3-4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>',
+  qa:      '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 5h16a1 1 0 011 1v9a1 1 0 01-1 1H9l-4 4v-4H4a1 1 0 01-1-1V6a1 1 0 011-1z" fill="#fff"/><text x="11.5" y="13.5" font-size="9" font-weight="700" fill="' + GI_ACCENT + '" text-anchor="middle" font-family="sans-serif">?</text></svg>',
+  guess:   '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg>',
+  td:      '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="4" fill="#fff"/><circle cx="8.3" cy="8.3" r="1.5" fill="' + GI_ACCENT + '"/><circle cx="15.7" cy="8.3" r="1.5" fill="' + GI_ACCENT + '"/><circle cx="8.3" cy="15.7" r="1.5" fill="' + GI_ACCENT + '"/><circle cx="15.7" cy="15.7" r="1.5" fill="' + GI_ACCENT + '"/><circle cx="12" cy="12" r="1.5" fill="' + GI_ACCENT + '"/></svg>',
+  fx:      '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 16l3-9h12l3 9" stroke="#fff" stroke-width="2" stroke-linejoin="round" fill="none"/><path d="M2 16h20v3a1 1 0 01-1 1H3a1 1 0 01-1-1v-3z" fill="#fff"/><circle cx="8" cy="16" r="1.6" fill="' + GI_ACCENT + '"/><circle cx="16" cy="16" r="1.6" fill="' + GI_ACCENT + '"/></svg>',
+  mf:      '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9" fill="#fff"/><text x="12" y="16.5" font-size="12" font-weight="700" fill="' + GI_ACCENT + '" text-anchor="middle" font-family="sans-serif">¥</text></svg>',
+  yang:    '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="9" width="10" height="10" rx="2" fill="#fff" opacity=".55"/><rect x="9" y="5" width="10" height="10" rx="2" fill="#fff"/></svg>',
+  redpacket:'<svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="2.5" fill="#fff"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="' + GI_ACCENT + '" stroke-width="1.6"/><path d="M4 4l8 6 8-6" stroke="' + GI_ACCENT + '" stroke-width="1.4" fill="none" opacity=".7"/></svg>',
+  records: '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="3" width="14" height="18" rx="2" fill="#fff"/><path d="M8 8h8M8 12h8M8 16h5" stroke="' + GI_ACCENT + '" stroke-width="1.6" stroke-linecap="round"/></svg>',
+};
+
 // 纯色 SVG 图标,不用 emoji(不同系统渲染不一致、风格也不统一)
 const LT_ICON = {
   play:  '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
@@ -3929,6 +3950,18 @@ function ltSetToggleIcon(playing) {
   set("#btn-img", CALL_ICON.image);
   set("#btn-mic", CALL_ICON.mic);
   set("#btn-send", CALL_ICON.send);
+  // "玩一把"列表的游戏图标
+  set("#gi-gomoku", GAME_ICON.gomoku);
+  set("#gi-draw", GAME_ICON.draw);
+  set("#gi-jump", GAME_ICON.jump);
+  set("#gi-qa", GAME_ICON.qa);
+  set("#gi-guess", GAME_ICON.guess);
+  set("#gi-td", GAME_ICON.td);
+  set("#gi-fx", GAME_ICON.fx);
+  set("#gi-mf", GAME_ICON.mf);
+  set("#gi-yang", GAME_ICON.yang);
+  set("#gi-redpacket", GAME_ICON.redpacket);
+  set("#gi-records", GAME_ICON.records);
 })();
 
 (function ltInitIcons() {
