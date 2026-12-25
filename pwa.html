@@ -1092,7 +1092,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
       <div style="flex:1; min-height:0; display:flex; align-items:center; justify-content:center; background:#f3e9d5;">
         <div id="decor-scene-wrap" style="position:relative; height:100%; max-width:100%; aspect-ratio:380/560; background-repeat:no-repeat; background-size:100% 100%; background-position:center; overflow:hidden;">
           <div id="decor-scene" style="position:absolute; inset:0; touch-action:none;"></div>
-          <div class="decor-window-pane" data-i="0"></div><div class="decor-window-pane" data-i="1"></div><div class="decor-window-pane" data-i="2"></div><div class="decor-window-pane" data-i="3"></div>
+          <div class="decor-window-pane" data-i="0"></div><div class="decor-window-pane" data-i="1"></div><div class="decor-window-pane" data-i="2"></div><div class="decor-window-pane" data-i="3"></div><div class="decor-window-pane" data-i="4"></div><div class="decor-window-pane" data-i="5"></div>
         </div>
       </div>
       <button id="decor-drawer-tab" onclick="toggleDecorDrawer()">☰</button>
@@ -5200,10 +5200,13 @@ function decorExitEditMode() {
 // 窗框外框和中间横竖的窗棂本来是什么颜色,天黑了也不变——只有4块玻璃格子单独变暗,
 // 所以这里精确量的是每一小格玻璃的框,不是整扇窗户的外框
 const DECOR_WINDOW_PANES = {
-  living:   [{l:43,t:134,r:69, b:147},{l:74,t:134,r:100,b:147},{l:43,t:152,r:69, b:191},{l:74,t:152,r:100,b:191}],
-  bathroom: [{l:43,t:134,r:69, b:147},{l:74,t:134,r:100,b:147},{l:43,t:152,r:69, b:191},{l:74,t:152,r:100,b:191}],
-  laundry:  [{l:43,t:134,r:69, b:147},{l:74,t:134,r:100,b:147},{l:43,t:152,r:69, b:191},{l:74,t:152,r:100,b:191}],
-  kitchen:  [{l:203,t:134,r:229,b:147},{l:234,t:134,r:260,b:147},{l:203,t:152,r:229,b:191},{l:234,t:152,r:260,b:191}],
+  // 这4个房间的窗户其实是2列x3行共6格玻璃(中间有两道横棂,之前只量到一道,
+  // 把第2、3行误合并成一格了)
+  living:   [{l:43,t:134,r:69, b:147},{l:74,t:134,r:100,b:147},{l:43,t:152,r:69, b:170},{l:74,t:152,r:100,b:170},{l:43,t:175,r:69, b:191},{l:74,t:175,r:100,b:191}],
+  bathroom: [{l:43,t:134,r:69, b:147},{l:74,t:134,r:100,b:147},{l:43,t:152,r:69, b:170},{l:74,t:152,r:100,b:170},{l:43,t:175,r:69, b:191},{l:74,t:175,r:100,b:191}],
+  laundry:  [{l:43,t:134,r:69, b:147},{l:74,t:134,r:100,b:147},{l:43,t:152,r:69, b:170},{l:74,t:152,r:100,b:170},{l:43,t:175,r:69, b:191},{l:74,t:175,r:100,b:191}],
+  kitchen:  [{l:203,t:134,r:229,b:147},{l:234,t:134,r:260,b:147},{l:203,t:152,r:229,b:170},{l:234,t:152,r:260,b:170},{l:203,t:175,r:229,b:191},{l:234,t:175,r:260,b:191}],
+  // 卧室只有1道横棂,真的是2x2=4格
   bedroom:  [{l:46,t:136,r:70, b:164},{l:77,t:136,r:101,b:164},{l:46,t:171,r:70, b:191},{l:77,t:171,r:101,b:191}],
   entryway: null,
 };
