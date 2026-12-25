@@ -3964,12 +3964,15 @@ function ltRenderTrackList() {
 }
 
 async function ltFetchAudioUrl(filename) {
+  if (!getNetdiskKey()) throw new Error("还没填网盘Key(设置里填一下)");
   const res = await ltFetch(NETDISK_BASE_URL + "/api/files?folder=music", ltAuthHeaders());
+  if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "网盘Key不对(设置里重新填一下)" : "连不上网盘(" + res.status + ")");
   const files = await res.json();
+  if (!Array.isArray(files)) throw new Error("网盘返回的不是文件列表,可能是Key填错了");
   const hit = files.find(f => f.filename === filename);
-  if (!hit) throw new Error("not found");
+  if (!hit) throw new Error("网盘里找不到这首歌:" + filename);
   const blobRes = await ltFetch(NETDISK_BASE_URL + "/api/download/" + hit.id, ltAuthHeaders(), true);
-  if (!blobRes.ok) throw new Error("download fail");
+  if (!blobRes.ok) throw new Error("下载失败(" + blobRes.status + ")");
   const blob = await blobRes.blob();
   // WKWebView的<audio>不认没有MIME类型的blob(报"操作不支持"),原生Http插件转出来的Blob没带类型,这里按后缀名补上
   const AUDIO_MIME = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg" };
