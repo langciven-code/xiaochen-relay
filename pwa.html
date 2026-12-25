@@ -409,8 +409,11 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 }
 .mp-lyrics .ly-line { padding: 9px 12px; font-size: 15px; color: #b0a186; transition: color .2s, font-size .2s, font-weight .2s; }
 .mp-lyrics .ly-line.active { color: #4a3820; font-size: 18px; font-weight: 700; }
-.mp-ctrl { display: flex; align-items: center; justify-content: center; gap: 26px; padding: 14px 0 6px; }
+.mp-ctrl { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 14px 0 6px; }
 .mp-btn { border: none; color: #fff; display: flex; align-items: center; justify-content: center; }
+.mp-btn-xs { width: 38px; height: 38px; border-radius: 50%; background: #efe4cf; color: #8a6a3f; font-size: 15px; }
+.mp-btn-xs:active { background: #e6dcc8; }
+.mp-btn-xs.active { background: #c98a3f; color: #fff; }
 .mp-btn-sm { width: 52px; height: 52px; border-radius: 50%; background: #efe4cf; color: #8a6a3f; font-size: 20px; }
 .mp-btn-sm:active { background: #e6dcc8; }
 .mp-btn-lg { width: 76px; height: 76px; border-radius: 50%; background: #c98a3f; font-size: 28px; }
@@ -989,6 +992,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
     </div>
     <div class="mp-lyrics" id="mp-lyrics"></div>
     <div class="mp-ctrl">
+      <button class="mp-btn mp-btn-xs" id="mp-btn-mode" onclick="ltCyclePlayMode()"></button>
       <button class="mp-btn mp-btn-sm" id="mp-btn-prev" onclick="ltPlayAdjacent(-1)"></button>
       <button class="mp-btn mp-btn-lg" id="mp-btn-toggle" onclick="ltTogglePause()"></button>
       <button class="mp-btn mp-btn-sm" id="mp-btn-next" onclick="ltPlayAdjacent(1)"></button>
@@ -1540,6 +1544,7 @@ let lt_together_ms = 0;     // 这次播放里,对方在线时累计听了多久
 let lt_solo_ms = 0;         // 这次播放里,对方不在线时自己累计听了多久
 let lt_tick_last = 0;       // 上一次统计时长用的时间戳,用来算每次该加多少
 let lt_records_cache = null; // "一起听记录"列表缓存
+let lt_play_mode = localStorage.getItem("xiaochen_lt_mode") || "order"; // order顺序 / repeat_one单曲循环 / shuffle随机
 
 const $ = s => document.querySelector(s);
 
@@ -3992,11 +3997,47 @@ const LT_ICON = {
   prev:  '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="5" width="2.6" height="14" rx="1" fill="currentColor"/><path d="M19 6L8.5 12 19 18z" fill="currentColor"/></svg>',
   next:  '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="16.4" y="5" width="2.6" height="14" rx="1" fill="currentColor"/><path d="M5 6l10.5 6L5 18z" fill="currentColor"/></svg>',
   wave:  '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="4" y="9" width="3" height="6" rx="1" fill="currentColor"/><rect x="10.5" y="4" width="3" height="16" rx="1" fill="currentColor"/><rect x="17" y="9" width="3" height="6" rx="1" fill="currentColor"/></svg>',
+  order:   '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 7h13M4 12h13M4 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M19 4l2.5 3-2.5 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+  repeatOne: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M7 5H16a4 4 0 014 4v1M17 19H8a4 4 0 01-4-4v-1" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M4 5l3-2.3V7.3z" fill="currentColor"/><path d="M20 19l-3 2.3V16.7z" fill="currentColor"/><text x="12" y="14.5" font-size="8.5" font-weight="700" fill="currentColor" text-anchor="middle" font-family="sans-serif">1</text></svg>',
+  shuffle: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 6h3.5c1.3 0 2.5.7 3.2 1.8L15 17a4 4 0 003.2 1.8H21M3 18h3.5c1.3 0 2.5-.7 3.2-1.8L11.5 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M18 4l3 2.5-3 2.5zM18 15.5l3 2.5-3 2.5z" fill="currentColor"/></svg>',
 };
 function ltSetToggleIcon(playing) {
   const html = playing ? LT_ICON.pause : LT_ICON.play;
   const mp = $("#mp-btn-toggle"); if (mp) mp.innerHTML = html;
   const mm = $("#mm-btn-toggle"); if (mm) mm.innerHTML = html;
+}
+
+// 播放模式(跟网易云一样):顺序播放(放完一首接着放列表下一首,到最后一首绕回第一首)
+// / 单曲循环(反复放当前这首)/ 随机播放(每次放完随机挑一首不同的)
+const LT_MODE_LABEL = { order: "顺序播放", repeat_one: "单曲循环", shuffle: "随机播放" };
+function ltSetModeIcon() {
+  const btn = $("#mp-btn-mode");
+  if (!btn) return;
+  btn.innerHTML = lt_play_mode === "repeat_one" ? LT_ICON.repeatOne : (lt_play_mode === "shuffle" ? LT_ICON.shuffle : LT_ICON.order);
+  btn.title = LT_MODE_LABEL[lt_play_mode];
+}
+function ltCyclePlayMode() {
+  const order = ["order", "repeat_one", "shuffle"];
+  lt_play_mode = order[(order.indexOf(lt_play_mode) + 1) % order.length];
+  localStorage.setItem("xiaochen_lt_mode", lt_play_mode);
+  ltSetModeIcon();
+  hpImpact("light");
+  toast(LT_MODE_LABEL[lt_play_mode]);
+}
+// 一首歌自然放完了(不是手动点暂停/切歌):按当前播放模式决定接下来放哪首。
+// 只有发起这次播放的一方(lt_is_host)负责挑下一首并广播,避免双方各自挑出不同的歌打架,
+// 对方会跟以前收到"play"指令一样,照着跟放。
+function ltHandleTrackEnded() {
+  if (!lt_current_track || !lt_is_host) return;
+  if (lt_play_mode === "repeat_one") {
+    ltPlayTrack(lt_current_track, 0, false);
+  } else if (lt_play_mode === "shuffle" && lt_tracks.length > 1) {
+    let i;
+    do { i = Math.floor(Math.random() * lt_tracks.length); } while (lt_tracks[i].filename === lt_current_track);
+    ltPlayTrack(lt_tracks[i].filename, 0, false);
+  } else {
+    ltPlayAdjacent(1);
+  }
 }
 (function callInitIcons() {
   const set = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
@@ -4033,7 +4074,10 @@ function ltSetToggleIcon(playing) {
   const p = $("#mp-btn-prev"); if (p) p.innerHTML = LT_ICON.prev;
   const n = $("#mp-btn-next"); if (n) n.innerHTML = LT_ICON.next;
   ltSetToggleIcon(false);
+  ltSetModeIcon();
 })();
+// Android/网页版:<audio>标签原生的"放完了"事件,接到iOS原生那边的"ended"事件也走同一个处理
+lt_audio.addEventListener("ended", ltHandleTrackEnded);
 
 function ltTrackName(filename) { return (filename || "").replace(/\.[^.]+$/, ""); }
 function ltFmtTime(sec) {
@@ -4331,6 +4375,8 @@ function npClear() {
     lt_native_cur = { currentTime: ev.currentTime || 0, duration: ev.duration || 0, playing: !!ev.playing, ts: Date.now() };
     if (wasPlaying !== lt_native_cur.playing) { ltSetToggleIcon(lt_native_cur.playing); ltRenderTrackList(); }
   });
+  // iOS原生AVPlayer自己放完了一首歌(安卓/网页版走的是lt_audio的"ended"事件,同一个处理函数)
+  window.Capacitor.Plugins.NowPlaying.addListener("ended", () => ltHandleTrackEnded());
 })();
 
 async function ltPlayTrack(filename, positionMs, fromRemote) {
@@ -4553,10 +4599,15 @@ setInterval(() => {
 
 // ===== 关于 =====
 // 每次改完东西上线前,把这里的版本号往上提一格,CHANGELOG 顶部加一条新记录
-const PWA_VERSION = "2.3.0";
+const PWA_VERSION = "2.4.0";
 // 下面这份是把网页/服务端(xiaochen-relay)和iOS/安卓原生壳(xiaochen-app)两个仓库的提交记录
 // 全部按日期对齐重新捋过一遍写的,确保没有漏掉原生那边(App壳子、CI、通话、分享、桌面小组件等)的内容
 const CHANGELOG = [
+  {v: "2.4.0", d: "2026-12-25", items: [
+    "一起听新增播放模式(跟网易云一样):顺序播放/单曲循环/随机播放,一首放完自动接着放下一首,不用再手动点",
+    "修复拖进度条往前拖时歌词不跟着同步的问题;播放按钮图标跟锁屏那边真实播放状态对齐",
+    "iOS锁屏播放修复继续:解锁回到前台这一刻直接兜底续播,不再只靠系统的中断结束信号(实测不可靠)",
+  ]},
   {v: "2.3.0", d: "2026-12-25", items: [
     "彻底重做iOS锁屏/控制中心播放条:之前是用WKWebView的<audio>出声音、主App另外假装在播放来骗系统,会跟WebKit自己的音频会话抢锁屏播放条归属权;现在iOS上真正的播放改成原生AVPlayer来做,主App进程是唯一一个真的在出声音的音频会话,从根上解决播放条不出来/出来得慢/要手动点两下的问题",
   ]},
