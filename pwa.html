@@ -745,7 +745,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
         <div class="bat-line" id="status-line" style="display:none;"><span id="status-peer-text"></span></div>
         <div class="bat-line" id="tz-line" style="display:none;"></div>
         <div class="bat-line" id="call-line" style="display:none;"></div>
-        <div class="bat-line" id="meetup-line" onclick="setMeetup()" style="cursor:pointer;">📅 点这里设置下次见面时间</div>
+        <div class="bat-line" id="meetup-line" onclick="showView('anniversary')" style="cursor:pointer; display:none;"></div>
       </div>
       <div class="hh-statline">
         <div class="hh-sitem" id="bat-line" onclick="onBatLineTap()"><div class="ic">🔋</div><div class="lb">TA的电量</div><div class="vl" id="bat-peer">--</div></div>
@@ -1537,7 +1537,7 @@ function enterMain() {
   applyAvatars(); loadAvatars(); loadHistory(); connectWS();
   updateLoveDays();
   syncPetAIToggleFromServer();
-  syncMeetupFromServer();
+  updateMeetupLine();
   updateTzLine();
   updateCallLine();
   restoreLocationSharing();
@@ -2485,8 +2485,8 @@ function peerStatusLabel(h) {
 function updateTzLine() {
   const el = $("#tz-line"); if (!el) return;
   const pt = peerLocalNow();
-  if (!pt) { el.style.display = "none"; return; }
   el.style.display = "";
+  if (!pt) { el.textContent = "🕐 你们俩都开启位置共享后,才能看到时差"; return; }
   const myT = new Date();
   const fmt = d => `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
   const label = peerStatusLabel(pt.getHours());
@@ -2523,9 +2523,9 @@ function bestCallWindow() {
 }
 function updateCallLine() {
   const el = $("#call-line"); if (!el) return;
-  if (!peer_location) { el.style.display = "none"; return; }
-  const w = bestCallWindow();
   el.style.display = "";
+  if (!peer_location) { el.textContent = "📞 你们俩都开启位置共享后,才能看到通话建议"; return; }
+  const w = bestCallWindow();
   if (!w) { el.textContent = "📞 这24小时内找不到双方都方便的时间段"; return; }
   if (w.now) { el.textContent = "📞 现在双方应该都方便,适合视频通话~"; return; }
   const fmt = d => `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,"0")}:00`;
@@ -2534,35 +2534,34 @@ function updateCallLine() {
 setInterval(updateCallLine, 60000);
 
 // ===== 下次见面精确倒计时(双方都能设置,存一条历史消息,跟胶囊/开关同一套做法)=====
-let meetup_ts = null;
-async function syncMeetupFromServer() {
-  try {
-    const url = `/history/${cfg.room}?secret=${encodeURIComponent(cfg.secret)}&limit=200`;
-    const r = await fetch(url); const arr = await r.json();
-    const last = arr.find(m => m.type === "meetup_set");
-    meetup_ts = (last && last.payload && +last.payload.ts) || null;
-    updateMeetupLine();
-  } catch (e) {}
-}
-function setMeetup() {
-  const s = prompt("下次见面是什么时候?格式 YYYY-MM-DD HH:MM,比如 2027-02-14 18:00", meetup_ts ? "" : "");
-  if (s === null) return;
-  if (!s.trim()) { meetup_ts = null; ws_send({type: "meetup_set", to: "*", ts: 0}); updateMeetupLine(); return; }
-  const d = new Date(s.trim().replace(" ", "T") + ":00");
-  if (isNaN(d.getTime())) { toast("格式不对,要像 2027-02-14 18:00 这样"); return; }
-  meetup_ts = d.getTime();
-  ws_send({type: "meetup_set", to: "*", ts: meetup_ts});
-  updateMeetupLine();
-  toast("记下啦 💗");
+// 最近的纪念日倒计时:不用手动设置,自动从"下一个百天整数倍/周年"+已有的自定义纪念日里,
+// 挑日期最近的那个,精确倒计时到那天开始(纪念日本身只到"天",没有具体钟点,所以这里给的
+// 是"离那天0点还有多久",不是编造一个假的时分)
+function nearestAnniv() {
+  const days = loveDaysCount(); if (days < 1) return null;
+  const candidates = [];
+  const next100 = Math.ceil((days + 1) / 100) * 100;
+  if (next100 > days) candidates.push({name: next100 + " 天纪念日", daysLeft: next100 - days});
+  const next365 = Math.ceil((days + 1) / 365) * 365;
+  if (next365 > days) candidates.push({name: (next365 / 365) + " 周年纪念日", daysLeft: next365 - days});
+  loadCustomAnnivs().forEach(a => {
+    const d = daysUntilAnniv(a.date);
+    if (d !== null && d >= 0) candidates.push({name: a.name, daysLeft: d});
+  });
+  candidates.sort((a, b) => a.daysLeft - b.daysLeft);
+  return candidates[0] || null;
 }
 function updateMeetupLine() {
   const el = $("#meetup-line"); if (!el) return;
-  if (!meetup_ts) { el.textContent = "📅 点这里设置下次见面时间"; return; }
-  const diff = meetup_ts - Date.now();
-  if (diff <= 0) { el.textContent = "📅 见面时间到啦!🎉(点这里重新设置)"; return; }
-  const totalMin = Math.floor(diff / 60000);
+  const a = nearestAnniv();
+  if (!a) { el.style.display = "none"; return; }
+  el.style.display = "";
+  if (a.daysLeft === 0) { el.textContent = `📅 今天就是${a.name}!🎉`; return; }
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + a.daysLeft, 0, 0, 0);
+  const totalMin = Math.max(0, Math.floor((target - now) / 60000));
   const d = Math.floor(totalMin / 1440), h = Math.floor((totalMin % 1440) / 60), mi = totalMin % 60;
-  el.textContent = `📅 还有 ${d}天${h}小时${mi}分钟见面`;
+  el.textContent = `📅 距${a.name}还有 ${d}天${h}小时${mi}分钟`;
 }
 setInterval(updateMeetupLine, 30000);
 
@@ -2871,12 +2870,6 @@ function handleIncoming(msg) {
     if (msg.from === cfg.peer_id && msg.vmid) { played_voice_ids.add(msg.vmid); updateReadStatuses(); }
   } else if (t === "image_opened") {
     if (msg.from === cfg.peer_id && msg.imid) { opened_image_ids.add(msg.imid); updateReadStatuses(); }
-  } else if (t === "meetup_set") {
-    if (msg.from === cfg.peer_id) {
-      meetup_ts = (+msg.ts) || null;
-      updateMeetupLine();
-      toast(meetup_ts ? cfg.peer_name + " 设置了下次见面时间 💗" : cfg.peer_name + " 清空了见面时间");
-    }
   } else if (t === "pet_ai_toggle") {
     if (msg.from === cfg.peer_id) {
       pet_ai_on = !!msg.on; updatePetAIBtn();
