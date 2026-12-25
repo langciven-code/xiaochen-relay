@@ -26,7 +26,12 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
 log = logging.getLogger("relay")
 
 PORT = int(os.environ.get("PORT", "8765"))
-ROOM_SECRET = os.environ.get("ROOM_SECRET", "xiaochen_langchen_xiaoling_7_31_2026")
+# 两人各自的密钥(各自登录用各自的,谁都不用记对方那串),任何一个都能进同一个房间。
+# 不在代码里写死真实值,去Railway的环境变量里配 ROOM_SECRET_LANGCHEN / ROOM_SECRET_XIAOLING
+ROOM_SECRET = {
+    os.environ.get("ROOM_SECRET_LANGCHEN", ""),
+    os.environ.get("ROOM_SECRET_XIAOLING", ""),
+} - {""}
 DB_PATH = os.environ.get("DATABASE_PATH", "/tmp/xiaochen_history.db")
 PWA_PATH = Path(__file__).parent / "pwa.html"
 STATIC_DIR = Path(__file__).parent / "static"
@@ -626,7 +631,7 @@ async def process_request(path, request_headers):
             u = urlparse(path); parts = u.path.split("/")
             room = parts[2] if len(parts) > 2 else ""
             q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             limit = min(int((q.get("limit") or ["200"])[0]), 500)
             before = float((q.get("before") or ["0"])[0]) or None
             history = fetch_history(room, limit, before)
@@ -637,7 +642,7 @@ async def process_request(path, request_headers):
             u = urlparse(path); parts = u.path.split("/")
             room = parts[2] if len(parts) > 2 else ""
             q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             online = {cid: len(wss) for cid, wss in ROOMS[room].items() if wss}
             sharing = {cid: bool(s) for cid, s in SHARING[room].items()}
             battery = {cid: {"level": m.get("level"), "charging": m.get("charging")} for cid, m in LAST_BAT[room].items()}
@@ -648,7 +653,7 @@ async def process_request(path, request_headers):
             u = urlparse(path); parts = u.path.split("/")
             room = parts[2] if len(parts) > 2 else ""
             q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             peer = (q.get("peer") or [""])[0]
             if not peer: return http_resp(http.HTTPStatus.BAD_REQUEST, "missing peer\n")
             until = float((q.get("until") or [str(time.time())])[0])
@@ -661,7 +666,7 @@ async def process_request(path, request_headers):
             u = urlparse(path); parts = u.path.split("/")
             room = parts[2] if len(parts) > 2 else ""
             q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             limit = min(int((q.get("limit") or ["200"])[0]), 500)
             return http_resp(http.HTTPStatus.OK, json.dumps(fetch_game_records(room, limit), ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
@@ -670,7 +675,7 @@ async def process_request(path, request_headers):
             u = urlparse(path); parts = u.path.split("/")
             room = parts[2] if len(parts) > 2 else ""
             q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             avs = fetch_avatars(room)
             return http_resp(http.HTTPStatus.OK, json.dumps(avs, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
@@ -678,7 +683,7 @@ async def process_request(path, request_headers):
         try:
             u = urlparse(path); q = parse_qs(u.query)
             secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             room = (q.get("room") or [""])[0]
             who = (q.get("who") or [""])[0]
             if not room or not who: return http_resp(http.HTTPStatus.BAD_REQUEST, "missing room/who\n")
@@ -696,7 +701,7 @@ async def process_request(path, request_headers):
         try:
             u = urlparse(path); q = parse_qs(u.query)
             secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             room = (q.get("room") or [""])[0]; who = (q.get("who") or [""])[0]
             token = (q.get("token") or [""])[0]
             if not (room and who and token): return http_resp(http.HTTPStatus.BAD_REQUEST, "missing params\n")
@@ -709,7 +714,7 @@ async def process_request(path, request_headers):
             u = urlparse(path); parts = u.path.split("/")
             room = parts[2] if len(parts) > 2 else ""
             q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             items = shopping_fetch(room)
             return http_resp(http.HTTPStatus.OK, json.dumps(items, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
@@ -718,7 +723,7 @@ async def process_request(path, request_headers):
             u = urlparse(path); parts = u.path.split("/")
             room = parts[2] if len(parts) > 2 else ""
             q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             year = int((q.get("year") or [""])[0]); month = int((q.get("month") or [""])[0])
             items = mood_fetch_month(room, year, month)
             return http_resp(http.HTTPStatus.OK, json.dumps(items, ensure_ascii=False), "application/json; charset=utf-8")
@@ -728,7 +733,7 @@ async def process_request(path, request_headers):
             u = urlparse(path); parts = u.path.split("/")
             room = parts[2] if len(parts) > 2 else ""
             q = parse_qs(u.query); secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             predict = period_predict(room)
             return http_resp(http.HTTPStatus.OK, json.dumps(predict, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e: return http_resp(http.HTTPStatus.INTERNAL_SERVER_ERROR, f"{e}\n")
@@ -736,7 +741,7 @@ async def process_request(path, request_headers):
         try:
             u = urlparse(path); q = parse_qs(u.query)
             secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             if not AMAP_KEY: return http_resp(http.HTTPStatus.SERVICE_UNAVAILABLE, '{"error":"no amap key configured"}\n', "application/json; charset=utf-8")
             lat = float((q.get("lat") or [""])[0]); lng = float((q.get("lng") or [""])[0])
             addr = await reverse_geocode(lat, lng)
@@ -747,7 +752,7 @@ async def process_request(path, request_headers):
         try:
             u = urlparse(path); q = parse_qs(u.query)
             secret = (q.get("secret") or [""])[0]
-            if secret != ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
             if not AMAP_KEY: return http_resp(http.HTTPStatus.SERVICE_UNAVAILABLE, '{"error":"no amap key configured"}\n', "application/json; charset=utf-8")
             lat = float((q.get("lat") or [""])[0]); lng = float((q.get("lng") or [""])[0])
             data = await fetch_weather(lat, lng)
@@ -1155,7 +1160,7 @@ async def handler(ws, path=None):
         hello_raw = await asyncio.wait_for(ws.recv(), timeout=10)
         hello = json.loads(hello_raw)
         if hello.get("type") != "hello": await ws.close(code=4000); return
-        if hello.get("secret") != ROOM_SECRET: await ws.close(code=4001); return
+        if hello.get("secret") not in ROOM_SECRET: await ws.close(code=4001); return
         room = str(hello.get("room", "default"))
         client_id = str(hello.get("from", ""))
         if not client_id: await ws.close(code=4003); return
