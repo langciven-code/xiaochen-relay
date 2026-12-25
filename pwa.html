@@ -4335,13 +4335,17 @@ function npSync(playing) {
 // iOS这边明确排除掉:已经有专门的原生AVPlayer+MPNowPlayingInfoCenter方案了,
 // 这里再掺一脚容易跟WKWebView自己的媒体会话又打起来,重蹈之前锁屏抢归属权的覆辙。
 function npSyncWebMediaSession(playing) {
+  console.log("[npDebug] called, isIOSNative=" + isIOSNative() + " hasMediaSession=" + ("mediaSession" in navigator) + " track=" + lt_current_track);
   if (isIOSNative() || !("mediaSession" in navigator)) return;
   if (!lt_current_track) { navigator.mediaSession.playbackState = "none"; return; }
-  navigator.mediaSession.metadata = new MediaMetadata({
-    title: ltTrackName(lt_current_track),
-    artist: cfg.peer_name || "小宸",
-  });
-  navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: ltTrackName(lt_current_track),
+      artist: cfg.peer_name || "小宸",
+    });
+    navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+    console.log("[npDebug] set metadata+state ok, playbackState=" + navigator.mediaSession.playbackState);
+  } catch (e) { console.log("[npDebug] ERROR setting metadata: " + e); }
   try {
     if (lt_audio.duration) {
       navigator.mediaSession.setPositionState({ duration: lt_audio.duration, playbackRate: 1, position: Math.min(lt_audio.currentTime, lt_audio.duration) });
