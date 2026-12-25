@@ -13,6 +13,14 @@
 <link rel="manifest" href="data:application/json,%7B%22name%22%3A%22%E5%B0%8F%E5%AE%B8%22%2C%22short_name%22%3A%22%E5%B0%8F%E5%AE%B8%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffeef5%22%2C%22theme_color%22%3A%22%23ff6ab0%22%2C%22orientation%22%3A%22portrait%22%2C%22start_url%22%3A%22%2Fapp%22%7D">
 <link rel="stylesheet" href="/static/leaflet.css">
 <style>
+/* 日夜模式:整个app的颜色都是写死的,没法一个个抽成变量重做一套深色配色(工程量太大),
+   所以用"反相+转色相"这个通用取巧办法给整页套一层滤镜,近似做出深色效果——
+   图片/像素小宸/canvas画的东西会被这层滤镜一起反相搞花,所以再给它们套一层反向滤镜抵消掉,
+   让图案颜色看起来还是正常的,只有背景和纯色文字被转成深色。这是取巧方案,不是真的每个颜色都精调过。 */
+html.xc-dark { filter: invert(0.92) hue-rotate(180deg); background: #0c0c0c; }
+html.xc-dark img, html.xc-dark svg.pixel-dog, html.xc-dark canvas, html.xc-dark video {
+  filter: invert(1) hue-rotate(180deg);
+}
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f6efe4; color: #4a3820; overflow: hidden; }
 button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
@@ -1279,6 +1287,7 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
       <div class="set-row"><span class="label">我在干嘛(TA能看到)</span><input id="in-status-text" type="text" maxlength="60" placeholder="没写就不显示" style="flex:1; text-align:right; border:none; background:transparent; font-size:14px;" onchange="saveStatusText(this.value)"></div>
       <div class="set-row"><span class="label">音效</span><span class="val clickable" id="s-sfx" onclick="toggleSfx()">开</span></div>
       <div class="set-row"><span class="label">消息通知</span><span class="val clickable" id="s-notif" onclick="toggleNotifPref()">开</span></div>
+      <div class="set-row"><span class="label">外观模式</span><span class="val clickable" id="s-theme" onclick="cycleThemeMode()">跟随时间</span></div>
       <div class="set-row" style="flex-direction:column;align-items:stretch;gap:6px;">
         <span class="label">我的网盘 API Key(一起听用)</span>
         <input id="in-netdisk-key" placeholder="去网盘账号里拿自己的Key" style="padding:10px 12px;border:1px solid #e6dcc8;border-radius:10px;background:#fffaf2;color:#4a3820;font-size:13px;">
@@ -1545,6 +1554,8 @@ function enterMain() {
   initScreenTime();
   initStepCounter();
   setupPushNotifications();
+  ensureNotifPermission();
+  restoreUnreadBadge();
   setTimeout(() => { sendMyStatusText(); refreshPeerWeather(); }, 1500);
   initHomeMap();
 }
@@ -3257,17 +3268,24 @@ function hpImpact(style) { if (hpSupported()) window.Capacitor.Plugins.XcHaptics
 function hpNotify(type) { if (hpSupported()) window.Capacitor.Plugins.XcHaptics.notification({ type: type || "success" }).catch(() => {}); }
 function hpSelect() { if (hpSupported()) window.Capacitor.Plugins.XcHaptics.selection().catch(() => {}); }
 
-function bumpChatBadge() {
-  let n = 0;
+// 未读数存一份到localStorage,不然app被系统杀掉重开,角标/小红点就对不上了
+function getUnreadCount() { return parseInt(localStorage.getItem("xiaochen_unread")) || 0; }
+function setUnreadCount(n) {
+  localStorage.setItem("xiaochen_unread", n);
   document.querySelectorAll(".badge-chat-ind").forEach(b => {
-    n = (parseInt(b.textContent) || 0) + 1;
-    b.textContent = n; b.classList.add("show");
+    if (n > 0) { b.textContent = n; b.classList.add("show"); }
+    else { b.textContent = ""; b.classList.remove("show"); }
   });
   xcSetBadge(n);
 }
-function clearChatBadge() {
-  document.querySelectorAll(".badge-chat-ind").forEach(b => { b.textContent = ""; b.classList.remove("show"); });
-  xcClearBadge();
+function bumpChatBadge() { setUnreadCount(getUnreadCount() + 1); }
+function clearChatBadge() { setUnreadCount(0); }
+function restoreUnreadBadge() {
+  const n = getUnreadCount();
+  if (n > 0) {
+    document.querySelectorAll(".badge-chat-ind").forEach(b => { b.textContent = n; b.classList.add("show"); });
+    xcSetBadge(n);
+  }
 }
 
 // ========== 主页悬浮聊天气泡:拖拽 + 松手吸附左右边缘 ==========
@@ -3682,18 +3700,41 @@ function toast(txt) { const t = $("#toast"); t.textContent = txt; t.classList.ad
 // 投屏调试用的常驻文字条,不会像toast那样一闪而过,方便截图
 function shareDebug(txt) { const el = $("#share-debug"); if (!el) return; el.style.display = "block"; el.textContent = txt; }
 
+function notifBodyFor(msg) {
+  const type = msg.type;
+  if (type === "miss_you") return cfg.peer_name + " 在想你 💗";
+  if (type === "whisper") return cfg.peer_name + ": " + (msg.text || "");
+  if (type === "voice_msg") return cfg.peer_name + " 发来一条语音";
+  if (type === "image_msg") return cfg.peer_name + " 发来一张图片";
+  if (type === "trigger") return cfg.peer_name + " 发来 " + (msg.action || "一个动作");
+  if (type === "apology") return cfg.peer_name + " 道歉: " + (msg.text || "");
+  return null;
+}
+// 消息弹窗:原生壳子里用@capacitor/local-notifications(浏览器的Notification API在
+// WKWebView/安卓WebView里压根没实现,之前这里一直静默失败,壳子里永远弹不出来)。
+// 纯网页版(没装壳子)才退回浏览器自己的Notification。只在app被切到后台/process还活着时弹,
+// 这是iOS/安卓免费签名能做到的上限——真正的远程推送(app被完全杀掉也能收到)需要付费开发者账号的
+// APNs推送权限,免费签名拿不到这个entitlement,这是平台限制,不是代码能绕过的。
+let np_notif_seq = 1;
 function tryNotify(msg) {
-  if (!("Notification" in window)) return;
   if (!isNotifEnabled()) return;
-  if (document.hasFocus()) return;
-  if (Notification.permission !== "granted") return;
-  const type = msg.type; let body = "";
-  if (type === "miss_you") body = cfg.peer_name + " 在想你 💗";
-  else if (type === "whisper") body = cfg.peer_name + ": " + (msg.text || "");
-  else if (type === "trigger") body = cfg.peer_name + " 发来 " + (msg.action || "一个动作");
-  else if (type === "apology") body = cfg.peer_name + " 道歉: " + (msg.text || "");
-  else return;
-  try { new Notification("小宸", {body}); } catch(e) {}
+  if (!document.hidden && document.hasFocus()) return; // app在前台正看着就不弹,只在切后台时提醒
+  const body = notifBodyFor(msg);
+  if (!body) return;
+  if (isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
+    const LN = window.Capacitor.Plugins.LocalNotifications;
+    LN.schedule({
+      notifications: [{
+        id: np_notif_seq++,
+        title: "小宸",
+        body,
+        schedule: { at: new Date(Date.now() + 200) },
+      }],
+    }).catch(() => {});
+    return;
+  }
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try { new Notification("小宸", { body }); } catch (e) {}
 }
 
 function openVoiceModal() { $("#voice-modal").classList.add("active"); }
@@ -3703,6 +3744,7 @@ function openSettingsView() {
   $("#s-peerid").textContent = cfg.peer_name + " (" + cfg.peer_id + ")";
   $("#s-loc").textContent = location_sharing ? "开" : "关";
   $("#s-notif").textContent = isNotifEnabled() ? "开" : "关";
+  $("#s-theme").textContent = themeModeLabel();
   $("#s-sfx").textContent = sfxOn() ? "开" : "关";
   $("#s-bat").textContent = !batterySupported() ? "此设备不支持" : (batShareOn() ? "开" : "关");
   $("#s-screen").textContent = !screenTimeSupported() ? "此设备不支持" : (screenShareOn() ? "开" : "关");
@@ -3722,6 +3764,39 @@ function toggleNotifPref() {
   $("#s-notif").textContent = next ? "开" : "关";
   if (next && "Notification" in window && Notification.permission === "default") Notification.requestPermission();
   toast(next ? "消息通知已开启" : "消息通知已关闭");
+}
+
+// ===== 外观模式:跟随时间自动切换 / 跟随系统 / 固定浅色 / 固定深色 =====
+const THEME_MODES = ["auto_time", "system", "light", "dark"];
+const THEME_MODE_LABELS = { auto_time: "跟随时间", system: "跟随系统", light: "浅色", dark: "深色" };
+function getThemeMode() { return localStorage.getItem("xiaochen_theme_mode") || "auto_time"; }
+function themeModeLabel() { return THEME_MODE_LABELS[getThemeMode()]; }
+function isDarkNow() {
+  const h = new Date().getHours();
+  return h >= 19 || h < 7; // 晚7点到早7点算"夜里",跟app其它地方"可能在睡觉"的判断大致对得上
+}
+function shouldBeDark() {
+  const mode = getThemeMode();
+  if (mode === "dark") return true;
+  if (mode === "light") return false;
+  if (mode === "system") return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return isDarkNow(); // auto_time
+}
+function applyThemeMode() {
+  document.documentElement.classList.toggle("xc-dark", shouldBeDark());
+}
+function cycleThemeMode() {
+  const i = THEME_MODES.indexOf(getThemeMode());
+  const next = THEME_MODES[(i + 1) % THEME_MODES.length];
+  localStorage.setItem("xiaochen_theme_mode", next);
+  const el = $("#s-theme"); if (el) el.textContent = THEME_MODE_LABELS[next];
+  applyThemeMode();
+  toast("外观模式: " + THEME_MODE_LABELS[next]);
+}
+applyThemeMode();
+setInterval(applyThemeMode, 5 * 60 * 1000); // 跟随时间模式下,每5分钟重新判断一次该不该变深色
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (getThemeMode() === "system") applyThemeMode(); });
 }
 
 // ===== 一起听:小宸网盘曲库 + 跟桌面端一致的 lt_cmd 同步协议 =====
