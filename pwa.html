@@ -409,11 +409,8 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 }
 .mp-lyrics .ly-line { padding: 9px 12px; font-size: 15px; color: #b0a186; transition: color .2s, font-size .2s, font-weight .2s; }
 .mp-lyrics .ly-line.active { color: #4a3820; font-size: 18px; font-weight: 700; }
-.mp-ctrl { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 14px 0 6px; }
+.mp-ctrl { display: flex; align-items: center; justify-content: center; gap: 26px; padding: 14px 0 6px; }
 .mp-btn { border: none; color: #fff; display: flex; align-items: center; justify-content: center; }
-.mp-btn-xs { width: 38px; height: 38px; border-radius: 50%; background: #efe4cf; color: #8a6a3f; font-size: 15px; }
-.mp-btn-xs:active { background: #e6dcc8; }
-.mp-btn-xs.active { background: #c98a3f; color: #fff; }
 .mp-btn-sm { width: 52px; height: 52px; border-radius: 50%; background: #efe4cf; color: #8a6a3f; font-size: 20px; }
 .mp-btn-sm:active { background: #e6dcc8; }
 .mp-btn-lg { width: 76px; height: 76px; border-radius: 50%; background: #c98a3f; font-size: 28px; }
@@ -981,7 +978,10 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
         <span class="mp-top-title" id="mp-top-title">一个人听</span>
         <span class="mp-top-dur" id="mp-top-dur"></span>
       </span>
-      <button class="mp-stop" onclick="ltStop()">结束</button>
+      <span style="display:flex; align-items:center; gap:8px;">
+        <button class="mp-collapse" id="mp-btn-mode" onclick="ltCyclePlayMode()"></button>
+        <button class="mp-stop" onclick="ltStop()">结束</button>
+      </span>
     </div>
     <div class="mp-art"><img src="/static/pet_icon_centered.png" style="width:72%; height:72%; object-fit:contain; image-rendering:pixelated;"></div>
     <div class="mp-title" id="mp-title">没在放歌</div>
@@ -992,7 +992,6 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
     </div>
     <div class="mp-lyrics" id="mp-lyrics"></div>
     <div class="mp-ctrl">
-      <button class="mp-btn mp-btn-xs" id="mp-btn-mode" onclick="ltCyclePlayMode()"></button>
       <button class="mp-btn mp-btn-sm" id="mp-btn-prev" onclick="ltPlayAdjacent(-1)"></button>
       <button class="mp-btn mp-btn-lg" id="mp-btn-toggle" onclick="ltTogglePause()"></button>
       <button class="mp-btn mp-btn-sm" id="mp-btn-next" onclick="ltPlayAdjacent(1)"></button>
