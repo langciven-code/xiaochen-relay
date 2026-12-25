@@ -542,6 +542,14 @@ body.has-tabbar #main.tabbar-space { padding-bottom: 110px; }
 #about-modal h3 { text-align: center; font-size: 17px; color: #4a3820; margin-bottom: 10px; }
 #about-modal .about-body { font-size: 13px; color: #4a3820; line-height: 1.8; text-align: center; padding: 6px 0 4px; }
 #about-modal .about-ver { color: #a0895f; font-size: 12px; margin-top: 8px; }
+#about-modal .about-cl-ttl { font-size: 13px; font-weight: 600; color: #4a3820; margin-top: 16px; text-align: left; }
+#about-modal .about-cl { max-height: 220px; overflow-y: auto; margin-top: 8px; padding-right: 4px; text-align: left; }
+#about-modal .cl-ver { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; }
+#about-modal .cl-ver:first-child { margin-top: 0; }
+#about-modal .cl-ver b { font-size: 13px; color: #c98a3f; }
+#about-modal .cl-ver span { font-size: 11px; color: #bbb; }
+#about-modal .cl-items { margin: 4px 0 0; padding-left: 18px; }
+#about-modal .cl-items li { font-size: 12px; color: #8a7a62; line-height: 1.7; }
 #about-modal .close { width: 100%; margin-top: 16px; padding: 12px; background: #c98a3f; color: #fff; border-radius: 14px; font-size: 14px; font-weight: 600; }
 
 /* ===== 设置(视图,不再是弹窗) ===== */
@@ -1394,6 +1402,8 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
       <p>小宸 · 官方认证:小玲的小跟屁虫</p>
       <p>唯一职责:365天不间断想小玲</p>
       <p class="about-ver">当前版本:<span id="about-ver">-</span></p>
+      <div class="about-cl-ttl">更新日志</div>
+      <div class="about-cl" id="about-changelog"></div>
     </div>
     <button class="close" onclick="closeAboutModal()">关闭</button>
   </div>
@@ -4406,8 +4416,31 @@ setInterval(() => {
 }, 50);
 
 // ===== 关于 =====
-const PWA_VERSION = "2.0.1";
-function openAboutModal() { $("#about-ver").textContent = PWA_VERSION; $("#about-modal").classList.add("active"); }
+// 每次改完东西上线前,把这里的版本号往上提一格,CHANGELOG 顶部加一条新记录
+const PWA_VERSION = "2.1.0";
+const CHANGELOG = [
+  {v: "2.1.0", d: "2026-12-25", items: [
+    "跳一跳支持联机:两人轮流跳同一条跑道,共享得分",
+    "跳一跳蓄力改成按钮,不用再点柱子",
+    "玩一把里所有游戏图标换成统一风格的新图标",
+    "羊了个羊棋盘、游戏图标徽章在深色模式下不再变色",
+    "心情记录从表情改成 1~5 分评级,深色模式下不再变色失真",
+    "聊天头部和输入框按钮换成新图标",
+    "通话界面按钮换成新图标",
+    "小窝深色模式下只有窗户变暗,房间其它部分和白天一样",
+    "修复安卓角标在部分情况下不显示的问题",
+    "修复 iOS 锁屏/控制中心听歌进度条不显示的问题",
+  ]},
+  {v: "2.0.1", d: "更早", items: ["2.1.0 之前的更新没有留存逐条记录,之后每次更新都会记在这里"]},
+];
+function openAboutModal() {
+  $("#about-ver").textContent = PWA_VERSION;
+  $("#about-changelog").innerHTML = CHANGELOG.map(c =>
+    '<div class="cl-ver"><b>v' + c.v + '</b><span>' + c.d + '</span></div><ul class="cl-items">' +
+    c.items.map(t => '<li>' + t.replace(/</g, "&lt;") + '</li>').join("") + '</ul>'
+  ).join("");
+  $("#about-modal").classList.add("active");
+}
 function closeAboutModal() { $("#about-modal").classList.remove("active"); }
 
 // ===== 导出聊天记录(存到手机本地,就算app闪退聊天记录也还在) =====
