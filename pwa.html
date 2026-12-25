@@ -4209,15 +4209,20 @@ function ltHighlightLyric(idx) {
 // 锁屏/控制中心播放条(iOS独有,MPNowPlayingInfoCenter):只是把当前播放状态同步过去,
 // 不影响安卓或网页版,拿不到插件就什么也不做
 function npSupported() { return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.NowPlaying; }
+let np_debug_shown = false; // 手头没有Mac接不了Xcode调试,靠这个toast在手机上直接看到原生那边到底有没有报错
 function npSync(playing) {
   const title = lt_current_track ? ltTrackName(lt_current_track) : "";
   if (npSupported()) {
+    if (!np_debug_shown) toast("NowPlaying: 准备调用原生 · playing=" + !!playing);
     window.Capacitor.Plugins.NowPlaying.update({
       title, artist: cfg.peer_name || "小宸",
       durationSec: lt_audio.duration || 0,
       positionSec: lt_audio.currentTime || 0,
       playing: !!playing,
-    }).catch(() => {});
+    }).then(() => { if (!np_debug_shown) { np_debug_shown = true; toast("NowPlaying: 原生调用成功 ✓"); } })
+      .catch(e => { np_debug_shown = true; toast("NowPlaying 原生调用失败: " + (e && e.message ? e.message : JSON.stringify(e))); });
+  } else if (!np_debug_shown && isNativeApp()) {
+    np_debug_shown = true; toast("NowPlaying: 插件不存在(window.Capacitor.Plugins.NowPlaying 拿不到)");
   }
   // 广播给relay缓存一份,只读小组件读不到app内存,只能靠这个轮询(跟电量/亮屏共享同一套做法)
   sendRaw({ type: "np_update", to: "*", title, artist: cfg.me_name || "", playing: !!playing });
