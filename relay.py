@@ -586,6 +586,26 @@ async def reverse_geocode(lat, lng):
     return addr
 
 
+NETDISK_BASE_URL = "https://xiaochen-netdisk-production.up.railway.app"
+
+def _netdisk_proxy_blocking(sub_path, api_key):
+    """网页版浏览器直接fetch网盘域名经常报Load failed(这个跨域请求本身不太稳),
+    干脆服务器这边替它去请求,字节原样转发回去,网页端就全是同源请求了。"""
+    import urllib.request, urllib.error
+    req = urllib.request.Request(NETDISK_BASE_URL + sub_path, headers={"X-API-Key": api_key})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            ctype = resp.headers.get("Content-Type") or "application/octet-stream"
+            return resp.status, ctype, resp.read()
+    except urllib.error.HTTPError as e:
+        # 网盘那边报401/404这类,原样把状态码透传回去,网页端才能认出来是"key不对"还是"没这个文件"
+        ctype = e.headers.get("Content-Type") or "application/octet-stream"
+        return e.code, ctype, e.read()
+
+async def netdisk_proxy_fetch(sub_path, api_key):
+    return await asyncio.to_thread(_netdisk_proxy_blocking, sub_path, api_key)
+
+
 WEATHER_CACHE = {}  # "lat,lng(四舍五入到2位小数,约1公里)" -> (过期时间, 天气dict),缓存半小时省着调用高德
 
 def _weather_blocking(lat, lng):
@@ -764,6 +784,20 @@ async def process_request(path, request_headers):
             return http_resp(http.HTTPStatus.OK, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception as e:
             return http_resp(http.HTTPStatus.OK, json.dumps({"error": str(e)}, ensure_ascii=False), "application/json; charset=utf-8")
+    if path.startswith("/netdisk_proxy"):
+        try:
+            u = urlparse(path); q = parse_qs(u.query)
+            secret = (q.get("secret") or [""])[0]
+            if secret not in ROOM_SECRET: return http_resp(http.HTTPStatus.FORBIDDEN, "forbidden\n")
+            key = (q.get("key") or [""])[0]
+            sub = (q.get("path") or [""])[0]
+            # 只放行一起听会用到的这两类网盘接口,别的一律不转发,免得这个代理被当SSRF跳板用
+            if not key or not (sub.startswith("/api/files") or sub.startswith("/api/download/")):
+                return http_resp(http.HTTPStatus.BAD_REQUEST, "missing key or path not allowed\n")
+            status, ctype, body = await netdisk_proxy_fetch(sub, key)
+            return (status, [("Content-Type", ctype)], body)
+        except Exception as e:
+            return http_resp(http.HTTPStatus.BAD_GATEWAY, f"netdisk proxy failed: {e}\n")
     if path.startswith("/static/"):
         name = path[len("/static/"):]
         if "/" in name or ".." in name:

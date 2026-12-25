@@ -3843,6 +3843,14 @@ async function ltFetch(url, headers, wantBlob) {
       },
     };
   }
+  // 网页版(没装壳子):实测真机Safari对网盘域名的fetch经常报"Load failed"
+  // (哪怕curl测CORS头都是对的——像是Safari独立网页App模式下这类跨域请求本身就不稳),
+  // 干脆不跨域了:走relay自己开的一个同源代理,relay服务器那边替我们去请求网盘再把字节转发回来
+  if (url.indexOf(NETDISK_BASE_URL) === 0) {
+    const sub = url.slice(NETDISK_BASE_URL.length);
+    const proxyUrl = `/netdisk_proxy?secret=${encodeURIComponent(cfg.secret)}&key=${encodeURIComponent(headers["X-API-Key"] || "")}&path=${encodeURIComponent(sub)}`;
+    return fetch(proxyUrl);
+  }
   return fetch(url, { headers });
 }
 
