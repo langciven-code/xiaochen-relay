@@ -4405,8 +4405,8 @@ function renderScreenTime() {
   const pe = $("#screen-peer"); if (!pe) return;
   const nm = cfg && cfg.peer_name ? cfg.peer_name : "TA";
   if (peer_screen) {
-    pe.textContent = "📱 " + nm + " 今天亮屏 " + fmtScreenMs(peer_screen.today_ms) + (peer_screen.is_on ? " · 使用中" : "");
-  } else { pe.textContent = "📱 " + nm + " --"; }
+    pe.textContent = "今天亮屏 " + fmtScreenMs(peer_screen.today_ms) + (peer_screen.is_on ? " · 📱使用中" : " · 🔒锁屏中");
+  } else { pe.textContent = "--"; }
 }
 
 // ========== 心情打卡(回忆页):每人每天一条,当天随时可改 ==========
