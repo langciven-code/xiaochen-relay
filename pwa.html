@@ -4328,15 +4328,15 @@ function npSync(playing) {
   sendRaw({ type: "np_update", to: "*", title, artist: cfg.me_name || "", playing: !!playing });
   npSyncWebMediaSession(playing);
 }
-// 安卓/网页版的锁屏·通知栏播放卡片:查过了,系统其实已经自动建了一个播放会话
-// (dumpsys能看到active=true),但metadata/state一直是null,所以死活不显示——
-// 从来没调用过网页自己的标准Media Session API去告诉系统现在放的是哪首歌、播没播。
-// 这个不用像iOS那样写原生插件,Chromium WebView自带支持,纯JS就行。
-// iOS这边明确排除掉:已经有专门的原生AVPlayer+MPNowPlayingInfoCenter方案了,
-// 这里再掺一脚容易跟WKWebView自己的媒体会话又打起来,重蹈之前锁屏抢归属权的覆辙。
+// 锁屏·通知栏播放卡片:标准Media Session Web API,真正的浏览器(桌面/手机Chrome等)
+// 打开这个网页都能直接用。但实测过:安卓App壳子里跑的android.webkit.WebView组件
+// 根本不认navigator.mediaSession这个API(用Chrome DevTools Protocol直接连进这个
+// WebView现场验证过,navigator.mediaSession就是undefined)——这是WebView这个组件
+// 自己的限制,不是我们代码的问题,也不是Chromium版本老(测的是113,很新了)。
+// 安卓App壳子要真正做到锁屏播放卡片,得跟iOS一样另外写原生插件(MediaSessionCompat+
+// NotificationCompat.MediaStyle),这段纯JS代码做不到,先留着:对直接用浏览器打开
+// 网页版的人仍然有用。iOS这边明确排除掉:已经有专门的原生方案了,不需要也不该用这个。
 function npSyncWebMediaSession(playing) {
-  console.log("[npDebug] called, isIOSNative=" + isIOSNative() + " hasMediaSession=" + ("mediaSession" in navigator) + " typeofMS=" + (typeof navigator.mediaSession) + " track=" + lt_current_track + " UA=" + navigator.userAgent);
-  console.log("[npDebug] mediaKeys=" + Object.keys(navigator).filter(k => /media/i.test(k)).join(","));
   if (isIOSNative() || !("mediaSession" in navigator)) return;
   if (!lt_current_track) { navigator.mediaSession.playbackState = "none"; return; }
   try {
@@ -4345,8 +4345,7 @@ function npSyncWebMediaSession(playing) {
       artist: cfg.peer_name || "小宸",
     });
     navigator.mediaSession.playbackState = playing ? "playing" : "paused";
-    console.log("[npDebug] set metadata+state ok, playbackState=" + navigator.mediaSession.playbackState);
-  } catch (e) { console.log("[npDebug] ERROR setting metadata: " + e); }
+  } catch (e) {}
   try {
     if (lt_audio.duration) {
       navigator.mediaSession.setPositionState({ duration: lt_audio.duration, playbackRate: 1, position: Math.min(lt_audio.currentTime, lt_audio.duration) });
@@ -4653,7 +4652,7 @@ const PWA_VERSION = "2.6.0";
 // 全部按日期对齐重新捋过一遍写的,确保没有漏掉原生那边(App壳子、CI、通话、分享、桌面小组件等)的内容
 const CHANGELOG = [
   {v: "2.6.0", d: "2026-12-25", items: [
-    "安卓/网页版一起听新增锁屏·通知栏播放卡片(用的是浏览器自带的Media Session标准API,之前一直没接,系统播放会话建了但不显示内容);支持锁屏直接播放/暂停/上一首/下一首",
+    "网页版一起听新增锁屏·通知栏播放卡片(标准Media Session API,直接用浏览器打开网页版的话现在有了);排查确认安卓App壳子里的WebView组件不支持这个API,这条对安卓原生App暂时不生效,真要做得像原生那样,得跟iOS一样单独写安卓原生插件,后续再评估",
   ]},
   {v: "2.5.0", d: "2026-12-25", items: [
     "一起听最终收尾:单曲循环模式下,上一首/下一首按键改成重新播放当前歌(不是真的切歌);iOS锁屏/切应用后的续播延迟从0.8秒降到0.35秒;去掉排查用的屏幕调试条",
