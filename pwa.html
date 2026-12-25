@@ -4325,14 +4325,15 @@ function ltHighlightLyric(idx) {
 function npSupported() { return isIOSNative(); }
 function npSync(playing) {
   const title = lt_current_track ? ltTrackName(lt_current_track) : "";
-  if (npSupported()) npDebugStart(); else npDebugStop();
   sendRaw({ type: "np_update", to: "*", title, artist: cfg.me_name || "", playing: !!playing });
 }
-// 没有Mac/Xcode看不了设备日志,靠这个常驻小状态条在手机屏幕上直接看原生AVPlayer的实时状态——
-// 锁屏前记一下这行文字,解锁后马上再看一眼有没有变化,把这行文字截图/念给我就行
+// 排查锁屏播放问题时加的屏幕常驻调试条,问题已经解决,正式版不再显示——
+// 函数留着没删(NowPlaying.getStatus()原生那边也还在),以后真出问题了,
+// 把NP_DEBUG_ENABLED改成true就能立刻重新用这套诊断,不用再现写一遍。
+const NP_DEBUG_ENABLED = false;
 let np_debug_timer = null;
 function npDebugStart() {
-  if (np_debug_timer || !npSupported()) return;
+  if (np_debug_timer || !npSupported() || !NP_DEBUG_ENABLED) return;
   const box = document.createElement("div");
   box.id = "np-debug-box";
   box.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top) + 4px);left:4px;right:4px;z-index:99999;background:rgba(0,0,0,.75);color:#0f0;font-size:10px;font-family:monospace;padding:4px 6px;border-radius:6px;white-space:pre-wrap;pointer-events:none;";
@@ -4605,10 +4606,13 @@ setInterval(() => {
 
 // ===== 关于 =====
 // 每次改完东西上线前,把这里的版本号往上提一格,CHANGELOG 顶部加一条新记录
-const PWA_VERSION = "2.4.0";
+const PWA_VERSION = "2.5.0";
 // 下面这份是把网页/服务端(xiaochen-relay)和iOS/安卓原生壳(xiaochen-app)两个仓库的提交记录
 // 全部按日期对齐重新捋过一遍写的,确保没有漏掉原生那边(App壳子、CI、通话、分享、桌面小组件等)的内容
 const CHANGELOG = [
+  {v: "2.5.0", d: "2026-12-25", items: [
+    "一起听最终收尾:单曲循环模式下,上一首/下一首按键改成重新播放当前歌(不是真的切歌);iOS锁屏/切应用后的续播延迟从0.8秒降到0.35秒;去掉排查用的屏幕调试条",
+  ]},
   {v: "2.4.0", d: "2026-12-25", items: [
     "一起听新增播放模式(跟网易云一样):顺序播放/单曲循环/随机播放,一首放完自动接着放下一首,不用再手动点",
     "修复拖进度条往前拖时歌词不跟着同步的问题;播放按钮图标跟锁屏那边真实播放状态对齐",
