@@ -21,6 +21,9 @@ html.xc-dark { filter: invert(0.92) hue-rotate(180deg); background: #0c0c0c; }
 html.xc-dark img, html.xc-dark svg.pixel-dog, html.xc-dark canvas, html.xc-dark video {
   filter: invert(1) hue-rotate(180deg);
 }
+/* emoji是文字字形不是图片,天黑后被反相滤镜一扫颜色全变了(心情脸、撩TA按钮那些都很诡异)——
+   通用的img规则够不着文字,这里把心情按钮和全站通用的.emoji标签都单独反相抵消掉 */
+html.xc-dark .memmood-btn, html.xc-dark .emoji { filter: invert(1) hue-rotate(180deg); }
 /* 装饰小窝的房间背景是靠CSS的background-image画的,不是<img>标签,上面那条规则够不着它,
    暗黑模式下这块背景就只被最外层那层反相滤镜扫到一次,颜色全是错的。这里单独给它反相抵消掉,
    但这样一来房间背景底下那些摆件<img>就会被“反相两次”(外层一次+这层一次),颜色又会被改回去,
@@ -821,19 +824,19 @@ button.qa-opt:active { background: #f3e9d5; transform: scale(.98); }
   <div id="view-chat" class="view">
     <div class="view-head"><button class="back-btn" onclick="showView('home')">‹</button><span class="vtitle">💬 聊天</span>
       <span class="chat-call-btns">
-        <button class="chat-call-btn" id="pet-ai-btn" onclick="togglePetAI()">🐕</button>
-        <button class="chat-call-btn" onclick="CallMgr.start('voice')">🎤</button>
-        <button class="chat-call-btn" onclick="CallMgr.start('video')">📹</button>
+        <button class="chat-call-btn" id="pet-ai-btn" onclick="togglePetAI()"></button>
+        <button class="chat-call-btn" id="btn-call-voice" onclick="CallMgr.start('voice')"></button>
+        <button class="chat-call-btn" id="btn-call-video" onclick="CallMgr.start('video')"></button>
       </span>
     </div>
     <div class="view-body" id="chat"></div>
-    <div id="quote-bar"><span class="q-text" id="quote-text"></span><span class="q-x" onclick="clearQuote()">✕</span></div>
+    <div id="quote-bar"><span class="q-text" id="quote-text"></span><span class="q-x" id="btn-quote-x" onclick="clearQuote()"></span></div>
     <div class="chat-input-wrap">
       <div class="input-row">
         <input id="text-input" placeholder="悄悄话..." maxlength="500">
-        <button id="btn-img">📷</button>
-        <button class="mic" id="btn-mic">🎤</button>
-        <button id="btn-send">📨</button>
+        <button id="btn-img"></button>
+        <button class="mic" id="btn-mic"></button>
+        <button id="btn-send"></button>
       </div>
     </div>
   </div>
@@ -3883,6 +3886,9 @@ const CALL_ICON = {
   micOff:  '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 5a3 3 0 016 0v5.5M15 11a3 3 0 01-5.2 2.1M6 11a6 6 0 006.5 6M18 11a6 6 0 01-1 3.3M12 17v3.5M9 20.5h6M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>',
   camera:  '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="6" width="13" height="12" rx="2.2" fill="currentColor"/><path d="M16 10.3l5-2.7v9l-5-2.7z" fill="currentColor"/></svg>',
   screen:  '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="4.5" width="18" height="12" rx="1.8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M9 20.5h6M12 16.5v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  image:   '<svg viewBox="0 0 24 24" width="19" height="19"><rect x="3" y="4" width="18" height="16" rx="2.2" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="8.5" cy="9.5" r="1.6" fill="currentColor"/><path d="M4 17l5.5-5.5c.6-.6 1.4-.6 2 0L17 17M14.5 14.5l1.3-1.3c.6-.6 1.4-.6 2 0L20 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+  send:    '<svg viewBox="0 0 24 24" width="19" height="19"><path d="M4 11l16-7-6.5 16-2.5-7-7-2z" fill="currentColor"/></svg>',
+  paw:     '<svg viewBox="0 0 24 24" width="18" height="18"><ellipse cx="12" cy="16" rx="5" ry="4" fill="currentColor"/><circle cx="6.5" cy="9.5" r="2.1" fill="currentColor"/><circle cx="10.6" cy="6.3" r="2" fill="currentColor"/><circle cx="15.4" cy="6.3" r="2" fill="currentColor"/><circle cx="19" cy="9.8" r="2" fill="currentColor"/></svg>',
 };
 
 // 纯色 SVG 图标,不用 emoji(不同系统渲染不一致、风格也不统一)
@@ -3907,6 +3913,14 @@ function ltSetToggleIcon(playing) {
   set("#call-btn-share", CALL_ICON.screen);
   set("#call-btn-hangup1", CALL_ICON.hangup);
   set("#call-btn-hangup2", CALL_ICON.hangup);
+  // 聊天页头部的呼叫/语音消息按钮,原来也是裸emoji,同一套换法
+  set("#pet-ai-btn", CALL_ICON.paw);
+  set("#btn-call-voice", CALL_ICON.mic);
+  set("#btn-call-video", CALL_ICON.camera);
+  set("#btn-quote-x", CALL_ICON.decline);
+  set("#btn-img", CALL_ICON.image);
+  set("#btn-mic", CALL_ICON.mic);
+  set("#btn-send", CALL_ICON.send);
 })();
 
 (function ltInitIcons() {
