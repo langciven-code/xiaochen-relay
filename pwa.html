@@ -4209,27 +4209,49 @@ function ltHighlightLyric(idx) {
 // 锁屏/控制中心播放条(iOS独有,MPNowPlayingInfoCenter):只是把当前播放状态同步过去,
 // 不影响安卓或网页版,拿不到插件就什么也不做
 function npSupported() { return isNativeApp() && window.Capacitor.Plugins && window.Capacitor.Plugins.NowPlaying; }
-let np_debug_shown = false; // 手头没有Mac接不了Xcode调试,靠这个toast在手机上直接看到原生那边到底有没有报错
 function npSync(playing) {
   const title = lt_current_track ? ltTrackName(lt_current_track) : "";
   if (npSupported()) {
-    if (!np_debug_shown) toast("NowPlaying: 准备调用原生 · playing=" + !!playing);
     window.Capacitor.Plugins.NowPlaying.update({
       title, artist: cfg.peer_name || "小宸",
       durationSec: lt_audio.duration || 0,
       positionSec: lt_audio.currentTime || 0,
       playing: !!playing,
-    }).then(() => { if (!np_debug_shown) { np_debug_shown = true; toast("NowPlaying: 原生调用成功 ✓"); } })
-      .catch(e => { np_debug_shown = true; toast("NowPlaying 原生调用失败: " + (e && e.message ? e.message : JSON.stringify(e))); });
-  } else if (!np_debug_shown && isNativeApp()) {
-    np_debug_shown = true; toast("NowPlaying: 插件不存在(window.Capacitor.Plugins.NowPlaying 拿不到)");
+    }).catch(() => {});
+    npDebugStart();
+  } else {
+    npDebugStop();
   }
   // 广播给relay缓存一份,只读小组件读不到app内存,只能靠这个轮询(跟电量/亮屏共享同一套做法)
   sendRaw({ type: "np_update", to: "*", title, artist: cfg.me_name || "", playing: !!playing });
 }
+// 没有Mac/Xcode看不了设备日志,靠这个常驻小状态条在手机屏幕上直接看原生那边的实时状态——
+// 锁屏前记一下这行文字,解锁后马上再看一眼有没有变化(尤其engineRunning/playerPlaying这两项),
+// 把这行文字截图/念给我就行,不用再靠我瞎猜着改代码。
+let np_debug_timer = null;
+function npDebugStart() {
+  if (np_debug_timer || !npSupported()) return;
+  const box = document.createElement("div");
+  box.id = "np-debug-box";
+  box.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top) + 4px);left:4px;right:4px;z-index:99999;background:rgba(0,0,0,.75);color:#0f0;font-size:10px;font-family:monospace;padding:4px 6px;border-radius:6px;white-space:pre-wrap;pointer-events:none;";
+  document.body.appendChild(box);
+  const tick = () => {
+    window.Capacitor.Plugins.NowPlaying.status().then(s => {
+      box.textContent = "NP " + new Date().toLocaleTimeString() + " | want=" + s.wantPlaying + " engine=" + s.engineRunning + " player=" + s.playerPlaying + " cat=" + s.sessionCategory + " infoNil=" + s.nowPlayingInfoIsNil;
+    }).catch(e => { box.textContent = "NP status调用失败: " + (e && e.message ? e.message : e); });
+  };
+  tick();
+  np_debug_timer = setInterval(tick, 3000);
+}
+function npDebugStop() {
+  if (np_debug_timer) { clearInterval(np_debug_timer); np_debug_timer = null; }
+  const box = document.getElementById("np-debug-box");
+  if (box) box.remove();
+}
 function npClear() {
   if (npSupported()) window.Capacitor.Plugins.NowPlaying.clear().catch(() => {});
   sendRaw({ type: "np_update", to: "*", off: true });
+  npDebugStop();
 }
 (function bindNowPlayingCommands() {
   if (!npSupported()) return;
